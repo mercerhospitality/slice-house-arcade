@@ -241,7 +241,7 @@ async function flushScores(){let q=[];try{q=JSON.parse(localStorage.getItem('shA
 addEventListener('load',()=>setTimeout(()=>{flushScores().catch(()=>{})},2500));
 function boardRows(rows,game,mine){return rows.length?`<ol class="lbl">${rows.map((x,i)=>`<li class="${mine&&x._id===mine?'me':''}"><b>${i+1}</b><span>${escH(x.name)}</span><i>${fmtScore(game,x.score)}</i></li>`).join('')}</ol>`:'<p class="help" style="margin:6px 0">Nobody yet. Be the first.</p>'}
 let lbEl=null;
-function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=score>SCORE_CAP[game];
+function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
   if(!lbEl){lbEl=document.createElement('div');lbEl.className='revwrap';document.body.appendChild(lbEl);lbEl.addEventListener('click',e=>{if(e.target===lbEl||e.target.hasAttribute('data-x'))lbEl.classList.remove('on')})}
   let saved='';try{saved=localStorage.getItem('shArcade.name')||''}catch(e){}
   lbEl.innerHTML=`<div class="revbox lbbox"><img src="logo-red.png" alt="" class="revlogo"><h2>${escH(GAME_NAMES[game])}</h2><p class="lbscore">${fmtScore(game,score)}</p>
