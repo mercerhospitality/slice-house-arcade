@@ -398,9 +398,9 @@ function tip(html){let d=document.getElementById('shTip');if(!d){d=document.crea
 addEventListener('DOMContentLoaded',()=>{
   const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar||standalone)return;
   const b=document.createElement('button');b.className='snd shfs';
-  if(inFrame){b.textContent='⛶ Full screen';b.title='Open in its own tab';b.onclick=()=>{logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener')}}
-  else if(iOS){b.textContent='＋ Home Screen';b.onclick=()=>tip('<b>Put the arcade on your home screen</b><br>Tap the Share button <span style="font-size:18px">⎋</span> in Safari, then <b>Add to Home Screen</b>. It opens full screen like an app and works without signal.')}
-  else{b.textContent='⛶ Full screen';b.onclick=async()=>{if(installEvt&&!document.fullscreenElement){installEvt.prompt();installEvt=null;return}
+  const sm=innerWidth<600;if(inFrame){b.textContent=sm?'⛶':'⛶ Full screen';b.title='Open in its own tab';b.onclick=()=>{logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener')}}
+  else if(iOS){b.textContent=sm?'＋ Home':'＋ Home Screen';b.onclick=()=>tip('<b>Put the arcade on your home screen</b><br>Tap the Share button <span style="font-size:18px">⎋</span> in Safari, then <b>Add to Home Screen</b>. It opens full screen like an app and works without signal.')}
+  else{b.textContent=sm?'⛶':'⛶ Full screen';b.title='Full screen';b.onclick=async()=>{if(installEvt&&!document.fullscreenElement){installEvt.prompt();installEvt=null;return}
     try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){tip('Full screen isn\'t available in this browser.')}}}
   if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:12px;z-index:5'}
   bar.appendChild(b)});
@@ -417,4 +417,42 @@ function logVisitNow(){if(sent)return;if(lastShow){active+=Date.now()-lastShow;l
       body:JSON.stringify({dataCollectionId:'ArcadeVisits',dataItem:{data:{playerId:playerId(),page,pageName:page==='index'?'Arcade home':(GAME_NAMES[page]||page),seconds:Math.min(secs,4*3600),source:src,referrer:ref.slice(0,80),screen:innerWidth<700?'phone':'desktop'}}})})).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!lastShow)lastShow=Date.now();sent=false;active=0}else logVisitNow()});
 addEventListener('pagehide',logVisitNow);
+})();
+
+/* ---- Music and sound cues (tracks by Slice House, made in Suno) ---- */
+(()=>{
+const pg=(location.pathname.split('/').pop()||'index.html').replace('.html','')||'index';
+const TRACKS={index:['index'],dash:['dash','dash-night'],rush:['rush'],eighteen:['eighteen'],prep:['prep','prep-2'],stack:['stack'],toss:['toss'],peel:['peel'],catch:['catch'],
+  wordle:['wordle'],sudoku:['sudoku'],memory:['memory'],trivia:['trivia'],ferment:['ferment'],dough:['dough'],router:['router'],spin:['spin'],scratch:['scratch'],
+  tycoon:['tycoon'],season:['season'],build:['build']};
+const COUNTER=/^(rush|eighteen|dash|prep|tycoon|season|peel)$/.test(pg), PRIZE=/^(spin|scratch)$/.test(pg);
+let musicOn=true;try{musicOn=localStorage.getItem('shArcade.music')!=='0'}catch(e){}
+const list=TRACKS[pg]||[];let idx=0,audio=null,started=false;
+function track(){if(!list.length)return null;if(!audio){audio=new Audio();audio.preload='none';audio.volume=.32;
+  audio.addEventListener('ended',()=>{idx=(idx+1)%list.length;audio.src='music/'+list[idx]+'.mp3';audio.play().catch(()=>{})})}
+  if(!audio.src)audio.src='music/'+list[idx]+'.mp3';audio.loop=list.length===1;return audio}
+function startMusic(){if(!musicOn||document.hidden)return;const a=track();if(a)a.play().then(()=>{started=true}).catch(()=>{})}
+function stopMusic(){if(audio)audio.pause()}
+/* browsers only allow sound after a tap or key press */
+const kick=()=>{if(!started)startMusic();if(!cueReady){cueReady=true;if(/^(tycoon|season)$/.test(pg))cue('new-shift',.5)}};
+let cueReady=false;['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,kick,{passive:true}));
+document.addEventListener('visibilitychange',()=>{document.hidden?stopMusic():(started&&musicOn&&audio&&audio.play().catch(()=>{}))});
+/* short cues; they follow the Sound on/off button */
+const cache={};let lastCue=0;
+function cue(name,vol){if(muted)return;const now=Date.now();if(now-lastCue<250)return;lastCue=now;
+  try{const a=(cache[name]||(cache[name]=new Audio('sfx/'+name+'.mp3'))).cloneNode();a.volume=vol==null?.7:vol;
+    if(audio&&!audio.paused){audio.volume=.12;a.addEventListener('ended',()=>{if(audio)audio.volume=.32},{once:true})}
+    a.play().catch(()=>{})}catch(e){}}
+window.shCue=cue;
+let celebratedAt=0;
+const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();cue(PRIZE?'prize-win':'high-score');return _celebrate.apply(this,arguments)};
+const _jingle=jingle;jingle=function(){cue(COUNTER?'order-up':'level-up',.6)};
+const _openBoard=openBoard;openBoard=function(){if(Date.now()-celebratedAt>2500)setTimeout(()=>{if(Date.now()-celebratedAt>2500)cue('game-over',.6)},120);return _openBoard.apply(this,arguments)};
+/* Music on/off button next to Sound */
+addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar)return;
+  const b=document.createElement('button');b.className='snd shmus';const set=()=>{b.textContent=innerWidth<600?(musicOn?'♪ On':'♪ Off'):(musicOn?'♪ Music on':'♪ Music off');b.title=musicOn?'Music on':'Music off';b.setAttribute('aria-pressed',String(musicOn))};set();
+  b.onclick=e=>{e.stopPropagation();musicOn=!musicOn;try{localStorage.setItem('shArcade.music',musicOn?'1':'0')}catch(err){}set();musicOn?startMusic():stopMusic()};
+  if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:'+(bar.querySelector('.shfs')?(innerWidth<600?64:150):12)+'px;z-index:5'}
+  const fs=bar.querySelector('.shfs');fs&&!bar.classList.contains('hero')?bar.insertBefore(b,fs):bar.appendChild(b)});
+if(pg==='index')addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('emb');if(e)e.addEventListener('click',()=>cue('ready',.6))});
 })();
