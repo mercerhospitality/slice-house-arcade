@@ -1,5 +1,5 @@
 /* Offline cache for the Slice House Arcade. Bump VERSION on every deploy so phones pick up the new games. */
-const VERSION = 'sha-2026-12-21-10';
+const VERSION = 'sha-2026-12-21-11';
 const CORE = ['./', 'common.css', 'common.js', 'logo.png', 'logo-red.png', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'build.html', 'catch.html', 'dash.html', 'dough.html', 'eighteen.html', 'ferment.html', 'index.html', 'memory.html', 'peel.html', 'prep.html', 'router.html', 'rush.html', 'scratch.html', 'season.html', 'spin.html', 'stack.html', 'sudoku.html', 'toss.html', 'trivia.html', 'tycoon.html', 'wordle.html', ];

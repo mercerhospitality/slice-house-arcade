@@ -41,20 +41,23 @@
 {
 const $=id=>document.getElementById(id);
 const c=$('ec');let G=fit(c),L=null;
-const N=50,TR=.9,INCH=18,CRUST=1,MARGIN=.5,GOAL=.62,TIME=60;
+const N=50,TR=.9,INCH=18,CRUST=1,MARGIN=.5,GOAL=.34,TIME=60;
 const CW=CRUST/(INCH/2),Z=(INCH/2-CRUST-MARGIN)/(INCH/2),RR=TR/(INCH/2);
 let aiMs=135,running=false,t0=0,last=0,aiT=0,down=false,lastDrop=null,lastTime=0,sel=null,orders=[],score=0,taunt='',tauntT=0;
 let me,them;
 function mkOrders(){const o=[];for(let i=0;i<60;i++){const r=Math.random(),n=r<.32?1:r<.6?2:r<.82?3:4;o.push(TKEYS.slice().sort(()=>Math.random()-.5).slice(0,n))}return o}
 function mkPie(side){const g=new Uint8Array(N*N);let tot=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u=(i+.5)/N*2-1,v=(j+.5)/N*2-1;if(u*u+v*v<=Z*Z){tot++}else g[i*N+j]=255}
   return{side,g,tot,cnt:{},tops:[],n:0,done:0,order:null,t0:0,out:0,wrong:0,bad:0}}
-function loadOrder(p,now){p.order=orders[p.done%orders.length];p.g.forEach((v,i)=>{if(v!==255)p.g[i]=0});p.cnt={};TKEYS.forEach(k=>p.cnt[k]=0);p.tops=[];p.wrongDrops=0;p.t0=now;p.out=0}
+function loadOrder(p,now){p.order=orders[p.done%orders.length];p.g.forEach((v,i)=>{if(v!==255)p.g[i]=0});p.cnt={};p.xt={};TKEYS.forEach(k=>{p.cnt[k]=0;p.xt[k]=0});p.tops=[];p.wrongDrops=0;p.t0=now;p.out=0}
 const need=p=>Math.ceil(p.tot*GOAL/p.order.length);
-const fillOf=(p,k)=>Math.min(1,p.cnt[k]/need(p));
-const isDone=p=>p.order.every(k=>p.cnt[k]>=need(p));
+/* stacked pieces still count for half, so you don't have to spread every piece perfectly */
+const have=(p,k)=>p.cnt[k]+(p.xt?p.xt[k]||0:0);
+const fillOf=(p,k)=>Math.min(1,have(p,k)/need(p));
+const isDone=p=>p.order.every(k=>have(p,k)>=need(p));
 function drop(p,u,v,t){p.tops.push({u,v,t,a:Math.random()*6});const ki=TKEYS.indexOf(t)+1,gi=(u+1)/2*N,gj=(v+1)/2*N,ci=N*RR/2+1;let got=0;
   for(let i=Math.max(0,Math.floor(gi-ci));i<Math.min(N,Math.ceil(gi+ci));i++)for(let j=Math.max(0,Math.floor(gj-ci));j<Math.min(N,Math.ceil(gj+ci));j++){
-    const du=(i+.5)/N*2-1-u,dv=(j+.5)/N*2-1-v,id=i*N+j,old=p.g[id];if(old===255||du*du+dv*dv>RR*RR||old===ki)continue;if(old&&p.order.includes(TKEYS[old-1]))continue;if(old)p.cnt[TKEYS[old-1]]--;p.g[id]=ki;p.cnt[t]++;got++}return got}
+    const du=(i+.5)/N*2-1-u,dv=(j+.5)/N*2-1-v,id=i*N+j,old=p.g[id];if(old===255||du*du+dv*dv>RR*RR||old===ki)continue;if(old&&p.order.includes(TKEYS[old-1]))continue;if(old)p.cnt[TKEYS[old-1]]--;p.g[id]=ki;p.cnt[t]++;got++}
+  if(p.xt&&p.order&&p.order.includes(t)){const full=Math.PI*RR*RR*N*N/4;p.xt[t]+=Math.max(0,full*.5-got)}return got}
 function layout(){const {W,H}=G,narrow=W<600;
   if(narrow){const R=Math.min(W*.44,H*.44);L={narrow,c:[[W*.5,H*.53],[W-R*.32-8,R*.32+8]],R:[R,R*.3]}}
   else{const gap=Math.max(30,W*.06),R=Math.min(H*.43,(W-gap-40)/4);L={narrow,c:[[W/2-gap/2-R,H*.5],[W/2+gap/2+R,H*.5]],R:[R,R]}}}
@@ -71,11 +74,11 @@ function draw(dt){const {x,W,H}=G,now=performance.now();x.clearRect(0,0,W,H);bac
 /* tickets and bins */
 const icon=(k,sz)=>{const cv=document.createElement('canvas');cv.width=cv.height=sz*2;const x=cv.getContext('2d');x.scale(2,2);drawTop(x,k,sz/2,sz/2,sz*.42,0);return cv};
 function ticket(p,el,mine){if(!p||!p.order){el.innerHTML='';return}const nd=need(p);
-  el.innerHTML=`<h4>${mine?'Your ticket':'Rival ticket'} #${p.done+1}<small>${p.order.length===1?'1 topping':p.order.length+'-topping combo'}</small></h4>`+p.order.map(k=>`<div class="ln${p.cnt[k]>=nd?' ok':''}" data-k="${k}"><span class="ic"></span><span>${TOPS[k].n}</span><span class="pbar"><i style="width:${Math.round(fillOf(p,k)*100)}%"></i></span></div>`).join('')+(mine?'<div class="warn" id="warn"></div>':'');
+  el.innerHTML=`<h4>${mine?'Your ticket':'Rival ticket'} #${p.done+1}<small>${p.order.length===1?'1 topping':p.order.length+'-topping combo'}</small></h4>`+p.order.map(k=>`<div class="ln${have(p,k)>=nd?' ok':''}" data-k="${k}"><span class="ic"></span><span>${TOPS[k].n}</span><span class="pbar"><i style="width:${Math.round(fillOf(p,k)*100)}%"></i></span></div>`).join('')+(mine?'<div class="warn" id="warn"></div>':'');
   el.querySelectorAll('.ln').forEach(ln=>ln.querySelector('.ic').appendChild(icon(ln.dataset.k,18)))}
-function bars(p,el){if(!p.order)return;const nd=need(p);el.querySelectorAll('.ln').forEach(ln=>{const k=ln.dataset.k;ln.querySelector('i').style.width=Math.round(fillOf(p,k)*100)+'%';ln.classList.toggle('ok',p.cnt[k]>=nd)});
+function bars(p,el){if(!p.order)return;const nd=need(p);el.querySelectorAll('.ln').forEach(ln=>{const k=ln.dataset.k;ln.querySelector('i').style.width=Math.round(fillOf(p,k)*100)+'%';ln.classList.toggle('ok',have(p,k)>=nd)});
   if(el===$('tkr')){const h=el.querySelector('h4');if(h&&L&&L.narrow){const pct=Math.round(p.order.reduce((a,k)=>a+fillOf(p,k),0)/p.order.length*100);h.firstChild.textContent='Rival ticket #'+(p.done+1)+' · '+pct+'%'}}}
-function paintBins(){document.querySelectorAll('.bin').forEach(b=>{const k=b.dataset.k,on=me&&me.order&&me.order.includes(k);b.classList.toggle('on',k===sel);b.classList.toggle('need',!!(running&&on));b.classList.toggle('done',!!(running&&on&&me.cnt[k]>=need(me)))})}
+function paintBins(){document.querySelectorAll('.bin').forEach(b=>{const k=b.dataset.k,on=me&&me.order&&me.order.includes(k);b.classList.toggle('on',k===sel);b.classList.toggle('need',!!(running&&on));b.classList.toggle('done',!!(running&&on&&have(me,k)>=need(me)))})}
 function choose(k){sel=k;paintBins();beep(520,.03,'square',.03)}
 $('bins').innerHTML=TKEYS.map((k,i)=>`<button type="button" class="bin" data-k="${k}" aria-label="${TOPS[k].n}"><kbd>${i+1}</kbd><span class="ic"></span>${TOPS[k].n.replace('Black ','').replace('Green ','').replace('Red ','')}</button>`).join('');
 document.querySelectorAll('.bin').forEach(b=>{b.querySelector('.ic').appendChild(icon(b.dataset.k,38));b.addEventListener('click',()=>choose(b.dataset.k))});
@@ -100,8 +103,8 @@ c.addEventListener('pointerdown',e=>{down=true;try{c.setPointerCapture(e.pointer
 c.addEventListener('pointermove',e=>{if(down)tryDrop(e)});
 c.addEventListener('pointerup',()=>{down=false;lastDrop=null});c.addEventListener('pointercancel',()=>{down=false;lastDrop=null});
 /* rival: same size pie, same orders */
-function aiStep(){const p=them;if(p.out)return;const nd=need(p),todo=p.order.filter(k=>p.cnt[k]<nd);if(!todo.length)return;
-  const k=todo.reduce((a,b)=>p.cnt[a]<=p.cnt[b]?a:b);const open=[];for(let i=0;i<N*N;i++)if(p.g[i]===0)open.push(i);
+function aiStep(){const p=them;if(p.out)return;const nd=need(p),todo=p.order.filter(k=>have(p,k)<nd);if(!todo.length)return;
+  const k=todo.reduce((a,b)=>have(p,a)<=have(p,b)?a:b);const open=[];for(let i=0;i<N*N;i++)if(p.g[i]===0)open.push(i);
   if(!open.length)return;const idx=open[(Math.random()*open.length)|0];
   let u=((idx/N|0)+.5)/N*2-1,v=(idx%N+.5)/N*2-1;const lim=Z-RR*.35,d=Math.hypot(u,v);if(d>lim){u*=lim/d;v*=lim/d}drop(p,u,v,k);
   if(isDone(p))serve(p,performance.now())}
