@@ -37,24 +37,27 @@
 <script>
 {
 const $=id=>document.getElementById(id);const c=$('wc');let G=fit(c);
-let CFG=REW_FALLBACK,rot=0,spinning=false,lit=0;const LOGO=new Image();LOGO.onload=()=>draw();LOGO.src='logo.png';
+let CFG=REW_FALLBACK,rot=0,spinning=false,lit=0,spd=0,flap=0,lastRot=0,lastT=0;const LOGO=new Image();LOGO.onload=()=>draw();LOGO.src='logo.png';
 const COL=['#c8321c','#f2c04e'];
 function draw(){const {x,W,H}=G,cx=W/2,cy=H/2+8,R=Math.min(W,H)*.42,P=CFG.prizes,n=P.length,seg=Math.PI*2/n;x.clearRect(0,0,W,H);
   x.save();x.globalAlpha=.25;x.beginPath();x.arc(cx+5,cy+8,R+16,0,7);x.fillStyle='#000';x.fill();x.restore();
   x.beginPath();x.arc(cx,cy,R+16,0,7);x.fillStyle='#8f1f10';x.fill();
   for(let i=0;i<28;i++){const a=i/28*Math.PI*2;x.beginPath();x.arc(cx+Math.cos(a)*(R+8),cy+Math.sin(a)*(R+8),3.6,0,7);x.fillStyle=(spinning?(i+lit)%3===0:i%2===0)?'#ffe27a':'rgba(255,226,122,.3)';x.fill()}
+  const now0=performance.now();if(lastT){const dt=Math.max(.001,(now0-lastT)/1000);spd=spd*.6+Math.abs(rot-lastRot)/dt*.4}lastRot=rot;lastT=now0;flap*=.82;
+  x.save();if(spd>10&&!RM&&innerWidth>=700)x.filter=`blur(${Math.min(2.4,(spd-10)/10).toFixed(2)}px)`;
   P.forEach((p,i)=>{const a0=rot+i*seg-Math.PI/2,a1=a0+seg,kinds={sauce:['onion'],veg:['pepr','mush'],meat:['pep','saus'],top:['pep','olive'],bill10:['pep'],merch10:['olive'],pts25:['mush'],pts50:['pep']}[p.key]||[TKEYS[i%6]];
     drawSlice(x,cx,cy,R,a0,a1,{sauce:'red',cheese:2,crust:1,tops:scatter(kinds,3,i+1)});
     x.save();x.translate(cx,cy);x.rotate((a0+a1)/2);const fs=Math.max(12,Math.min(19,R*.075));x.font=`bold ${fs}px "American Typewriter","Courier Prime",ui-monospace,monospace`;x.textAlign='right';
     const t=p.wheel||p.label,tw=x.measureText(t).width;x.fillStyle='rgba(30,12,6,.78)';x.beginPath();x.roundRect?x.roundRect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45,8):x.rect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45);x.fill();
-    x.fillStyle=p.where==='points'?'#ffe27a':p.where==='merch'?'#9fe0ff':'#fff';x.fillText(t,R*.86,fs*.36);x.restore()});
+    x.fillStyle=p.where==='points'?'#ffe27a':p.where==='merch'?'#9fe0ff':'#fff';x.fillText(t,R*.86,fs*.36);x.restore()});x.restore();
+  if(spd>14&&!RM){x.save();x.globalAlpha=Math.min(.35,(spd-14)/60);x.strokeStyle='#fff';x.lineWidth=2;for(let k=0;k<10;k++){const a=rot*1.0+k*.63;x.beginPath();x.arc(cx,cy,R*(.35+k*.06),a,a+.5);x.stroke()}x.restore()}
   x.beginPath();x.arc(cx,cy,R*.18,0,7);x.fillStyle='#c8321c';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();if(LOGO.complete&&LOGO.naturalWidth){const lw=R*.25,lh=lw*LOGO.naturalHeight/LOGO.naturalWidth;x.drawImage(LOGO,cx-lw/2,cy-lh/2,lw,lh)}
-  x.fillStyle='#ffc23a';x.strokeStyle='#1e1612';x.lineWidth=2;x.beginPath();x.moveTo(cx-16,cy-R-24);x.lineTo(cx+16,cy-R-24);x.lineTo(cx,cy-R+12);x.closePath();x.fill();x.stroke()}
+  x.save();x.translate(cx,cy-R-24);x.rotate(-flap);x.fillStyle='#ffc23a';x.strokeStyle='#1e1612';x.lineWidth=2;x.beginPath();x.moveTo(-16,0);x.lineTo(16,0);x.lineTo(0,36);x.closePath();x.fill();x.stroke();x.restore()}
 function tick(){const P=CFG.prizes,seg=Math.PI*2/P.length,pa=(((-rot)%(Math.PI*2))+Math.PI*2)%(Math.PI*2);return Math.floor(pa/seg)}
 let lastI=-1,free=0,freeRaf=0;
-function freeSpin(){spinning=true;let last=performance.now();(function f(now){if(!spinning||free===2)return;const dt=(now-last)/1000;last=now;rot+=dt*9;lit=Math.floor(now/90);const ci=tick();if(ci!==lastI){lastI=ci;beep(900,.02,'square',.03)}draw();freeRaf=requestAnimationFrame(f)})(last)}
-function landOn(idx,done){free=2;cancelAnimationFrame(freeRaf);const P=CFG.prizes,seg=Math.PI*2/P.length,T=Math.PI*2,target=-(idx*seg+seg*(.2+Math.random()*.6)),from=rot,end=from+(((target-from)%T)+T)%T+T*3,dur=RM?10:3600,t0=performance.now();
-  (function f(now){const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,4);rot=from+(end-from)*e;lit=Math.floor(now/90);const ci=tick();if(ci!==lastI){lastI=ci;beep(900,.02,'square',.03)}draw();
+function freeSpin(){spinning=true;let last=performance.now();const st=last,r0=rot;(function f(now){if(!spinning||free===2)return;const dt=(now-last)/1000;last=now;const el=(now-st)/1000;if(el<.35&&!RM){rot=r0-Math.sin(el/.35*Math.PI/2)*.32}else rot+=dt*Math.min(22,6+(el-.35)*40);lit=Math.floor(now/90);const ci=tick();if(ci!==lastI){lastI=ci;flap=.38;beep(900,.02,'square',.025)}draw();freeRaf=requestAnimationFrame(f)})(last)}
+function landOn(idx,done){free=2;cancelAnimationFrame(freeRaf);const P=CFG.prizes,seg=Math.PI*2/P.length,T=Math.PI*2,target=-(idx*seg+seg*(.2+Math.random()*.6)),from=rot,end=from+(((target-from)%T)+T)%T+T*8,dur=RM?10:7200,t0=performance.now();
+  (function f(now){const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,5);rot=from+(end-from)*e;lit=Math.floor(now/(t<.7?60:140));const ci=tick();if(ci!==lastI){lastI=ci;flap=.45;beep(t>.8?760:900,.02,'square',t>.8?.04:.025)}draw();
     if(t<1)return requestAnimationFrame(f);spinning=false;free=0;draw();done()})(t0)}
 function stopFree(){free=2;cancelAnimationFrame(freeRaf);spinning=false;free=0;draw()}
 function showWin(res){$('out').innerHTML=rewardCardHTML(res);$('intro').hidden=true}
