@@ -255,7 +255,7 @@ let lbEl=null;
 function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
   if(!lbEl){lbEl=document.createElement('div');lbEl.className='revwrap';document.body.appendChild(lbEl);lbEl.addEventListener('click',e=>{if(e.target===lbEl||e.target.hasAttribute('data-x'))lbEl.classList.remove('on')})}
   let saved='';try{saved=localStorage.getItem('shArcade.name')||''}catch(e){}
-  lbEl.innerHTML=`<div class="revbox lbbox"><img src="logo-red.png" alt="" class="revlogo"><h2>${escH(GAME_NAMES[game])}</h2><p class="lbscore">${fmtScore(game,score)}</p><p class="help" style="margin:-4px 0 10px">🍕 Beta contest: top score at the end of each beta phase wins rewards and a free pizza.</p>
+  lbEl.innerHTML=`<div class="revbox lbbox"><img src="logo-red.png" alt="" class="revlogo"><h2>${escH(GAME_NAMES[game])}</h2><p class="lbscore">${fmtScore(game,score)}</p>
   ${capped?'<p class="help">That score is off the charts, so it can not go on the board. Nice try though.</p>':`<form class="lbform"><label class="fl">Put your name on the board<input name="n" maxlength="16" value="${escH(saved)}" placeholder="Your name or initials" autocomplete="nickname"></label><div class="row"><button class="btn pri" type="submit">Post my score</button><button class="btn" type="button" data-rn>🎲 Random name</button><button class="btn" type="button" data-x>No thanks</button></div><p class="revmsg" role="status"></p></form>`}
   <div class="lbtabs row"><button class="btn on" type="button" data-w="1">This week</button><button class="btn" type="button" data-w="0">All time</button></div><div class="lbbody"><p class="help">Loading the leaderboard…</p></div>
   <div class="row" style="margin-top:10px"><button class="btn" type="button" data-x>Close</button></div></div>`;
@@ -284,18 +284,38 @@ addEventListener('DOMContentLoaded',()=>{if(pageFile()!=='index.html')return;con
 
 /* ---------- Slice Rewards: shared by Spin and Win and the scratch card ---------- */
 const REWARDS_URL=window.__REWARDS_URL||'https://www.slice.house/_functions/sliceRewards';
-const REW_FALLBACK={ok:true,spinPoints:5,prizes:[
- {key:'sauce',label:'Free dipping sauce',wheel:'Free dip',where:'store',odds:24},{key:'veg',label:'Free veggie topping',wheel:'Free veggie',where:'store',odds:17},
- {key:'meat',label:'Free meat topping',wheel:'Free meat',where:'store',odds:11},{key:'top',label:'Free topping, any slice',wheel:'Free topping',where:'store',odds:8},
- {key:'bill10',label:'10% off your bill',wheel:'10% off',where:'store',odds:10},{key:'merch10',label:'10% off merch',wheel:'10% merch',where:'merch',odds:8},
- {key:'pts25',label:'+25 Slice Points',wheel:'+25 points',where:'points',odds:14},{key:'pts50',label:'+50 Slice Points',wheel:'+50 points',where:'points',odds:8}],
- ladder:[{key:'r100',cost:100,label:'Free dipping sauce',where:'store'},{key:'r200',cost:200,label:'Free topping, any slice',where:'store'},{key:'r300',cost:300,label:'10% off your bill',where:'store'},{key:'r400',cost:400,label:'15% off merch',where:'merch'}],
- rules:['One free spin per email, per day. Spins reset at midnight Central.','In-store prizes: show your code at any Slice House counter with any order. One prize per visit. Good for 14 days.','Merch prize: enter the code at checkout in the Slice House merch store. One use. Good for 30 days.','Slice Points have no cash value. No purchase needed to spin. Slice House can change or end Slice Rewards at any time.']};
+const REW_FALLBACK={ok:true,spinPoints:0,prizes:[
+ {key:'p5a',label:'5% off your order',wheel:'5% off',where:'store',odds:15},{key:'p10a',label:'10% off your order',wheel:'10% off',where:'store',odds:15},
+ {key:'p5b',label:'5% off your order',wheel:'5% off',where:'store',odds:15},{key:'p15a',label:'15% off your order',wheel:'15% off',where:'store',odds:9},
+ {key:'p5c',label:'5% off your order',wheel:'5% off',where:'store',odds:15},{key:'p10b',label:'10% off your order',wheel:'10% off',where:'store',odds:15},
+ {key:'p20',label:'20% off your order',wheel:'20% off',where:'store',odds:7},{key:'p15b',label:'15% off your order',wheel:'15% off',where:'store',odds:9}],
+ ladder:[],
+ rules:['Beta: one free play per device, per day. It resets at midnight Central.','Show the live prize screen at any Slice House counter with an order. One discount per visit. Good for 14 days.','No purchase needed to play. Slice House can change or end this at any time.']};
 let rewCfgP=null;
-function rewardsConfig(){if(!rewCfgP)rewCfgP=(window.__REWARDS_MOCK?Promise.resolve(window.__REWARDS_MOCK.cfg):fetch(REWARDS_URL).then(r=>r.json())).then(j=>j&&j.ok&&Array.isArray(j.prizes)&&j.prizes.length?j:REW_FALLBACK).catch(()=>REW_FALLBACK);return rewCfgP}
-async function claimReward(email,game){if(window.__REWARDS_MOCK)return window.__REWARDS_MOCK.claim(email,game);
+function rewardsConfig(){return Promise.resolve(REW_FALLBACK)}
+function rewardsConfigLive(){if(!rewCfgP)rewCfgP=(window.__REWARDS_MOCK?Promise.resolve(window.__REWARDS_MOCK.cfg):fetch(REWARDS_URL).then(r=>r.json())).then(j=>j&&j.ok&&Array.isArray(j.prizes)&&j.prizes.length?j:REW_FALLBACK).catch(()=>REW_FALLBACK);return rewCfgP}
+async function claimReward(email,game){if(window.__REWARDS_MOCK)return window.__REWARDS_MOCK.claim(email,game);return betaClaim(email,game)}
+async function claimRewardLive(email,game){
   let r,j={};try{r=await fetch(REWARDS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'spin',email,game,consent:true,playerId:playerId()})});try{j=await r.json()}catch(e){}}catch(e){}
-  if(!r||(!r.ok&&!j.error))j={ok:false,error:'Could not reach Slice Rewards right now. Try again in a minute.'};return j}
+  if(!r||(!r.ok&&!j.error)||r.status>=500)return betaClaim(email,game);return j}
+/* Beta mode: when the Wix rewards backend isn't live, the spin runs on this device.
+   One spin per device per day, a checkable code, a live clock on the prize so staff can tell it's not an old screenshot,
+   and a staff button that marks it used. Every win is logged to ArcadePlays for the daily report. */
+const BETA_SALT='slice-beta-2026';
+function betaHash(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h}
+function betaCode(day,key){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let h=betaHash(day+'|'+key+'|'+playerId()+'|'+BETA_SALT),c='';for(let i=0;i<4;i++){c+=A[h%A.length];h=Math.floor(h/A.length)}return 'SH-'+day.slice(5).replace('-','')+'-'+c}
+async function betaClaim(email,game){const day=ctDay(),w=lastWin();if(w&&w.day===day)return{ok:false,already:true,error:'You already played today. Next one in '+untilMidnightCT()+'.'};
+  const P=REW_FALLBACK.prizes,tot=P.reduce((a,p)=>a+p.odds,0);let r=Math.random()*tot,prize=P[0];for(const p of P){r-=p.odds;if(r<0){prize=p;break}}
+  let pts=0;try{pts=+localStorage.getItem('shArcade.betaPts')||0}catch(e){}const won=(REW_FALLBACK.spinPoints??5)+(prize.key==='pts25'?25:prize.key==='pts50'?50:0);pts+=won;try{localStorage.setItem('shArcade.betaPts',pts)}catch(e){}
+  const res={ok:true,beta:true,prize,code:prize.where==='points'?'':betaCode(day,prize.key),expires:Date.now()+14*864e5,points:pts,pointsWon:won,day};
+  try{const t=await wixToken();fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadePlays',dataItem:{data:{playerId:playerId(),game,gameName:(game==='scratch'?'Scratch':'Spin and Win')+' beta prize',score:0,lastName:'',prize:prize.label,code:res.code||'',screen:(innerWidth<700?'phone':'desktop')}}})}).catch(()=>{})}catch(e){}
+  return res}
+function betaCheck(code){const m=/^SH-(\d{4})-([A-Z0-9]{4})$/.exec(String(code||'').toUpperCase());return !!m}
+function betaUsed(code){try{return JSON.parse(localStorage.getItem('shArcade.betaUsed')||'[]').includes(code)}catch(e){return false}}
+function betaMarkUsed(code){try{const a=JSON.parse(localStorage.getItem('shArcade.betaUsed')||'[]');a.push(code);localStorage.setItem('shArcade.betaUsed',JSON.stringify(a.slice(-50)))}catch(e){}}
+let betaClock=0;function betaTick(){document.querySelectorAll('[data-live]').forEach(el=>{el.textContent=new Date().toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'})});if(!document.querySelector('[data-live]')){clearInterval(betaClock);betaClock=0}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-used]');if(!b)return;const code=b.dataset.used;if(!confirmUse(b))return;betaMarkUsed(code);const card=b.closest('.rcard');if(card)card.classList.add('used');b.remove()});
+function confirmUse(b){if(b.dataset.armed){return true}b.dataset.armed='1';b.textContent='Staff: tap again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Staff only: mark as used'}},4000);return false}
 function rewEmail(){try{return localStorage.getItem('shArcade.rewEmail')||''}catch(e){return''}}
 function setRewEmail(v){try{v?localStorage.setItem('shArcade.rewEmail',v):localStorage.removeItem('shArcade.rewEmail')}catch(e){}}
 function ctDay(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})}
@@ -303,10 +323,11 @@ function untilMidnightCT(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'Am
 function lastWin(){try{const w=JSON.parse(localStorage.getItem('shArcade.rewLast')||'null');return w&&w.day===ctDay()?w:null}catch(e){return null}}
 function saveWin(res){try{localStorage.setItem('shArcade.rewLast',JSON.stringify({...res,day:ctDay()}))}catch(e){}}
 function rewardCardHTML(res){const p=res.prize||{},exp=res.expires?new Date(res.expires).toLocaleDateString([], {month:'short',day:'numeric'}):'',
-  how=p.where==='merch'?'Use this code at checkout in the Slice House merch store on slice.house.':p.where==='points'?'Banked on your email. Save them up for bigger rewards.':'Beta tester prize: show this screen at any Slice House counter with any order and we\'ll honor it.';
-  return `<div class="rcard"><span class="kick">${res.redeemed?"Cashed in":"You won"}</span><h2>${escH(p.label||'')}</h2><p>${escH(p.detail||'')}</p>${res.code?`<div class="code">${escH(res.code)}</div>`:''}
-  <p class="how">${how}${exp?' Good through '+exp+'.':''}</p><p class="pts">${res.redeemed?"Used "+(-res.pointsWon)+" points":"+"+(res.pointsWon||0)+" Slice Points today"} · <b>${res.points||0}</b> ${res.redeemed?"left":"total"}</p>
-  <p class="help">${res.emailed?'We also emailed this to you.':'Screenshot this. Lost it? The crew can look it up by your email.'} Next spin in ${untilMidnightCT()}.</p></div>`}
+  how=p.where==='merch'?'Use this code at checkout in the Slice House merch store on slice.house.':p.where==='points'?'Banked on your email. Save them up for bigger rewards.':'Show this screen at any Slice House counter with your order and we\'ll take it off.';
+  if(res.beta&&!betaClock)setTimeout(()=>{betaTick();betaClock=setInterval(betaTick,1000)},0);
+  return `<div class="rcard${res.beta&&res.code&&betaUsed(res.code)?' used':''}"><span class="kick">${res.redeemed?"Cashed in":"You won"}</span><h2>${escH(p.label||'')}</h2><p>${escH(p.detail||'')}</p>${res.code?`<div class="code">${escH(res.code)}</div>`:''}
+  <p class="how">${how}${exp?' Good through '+exp+'.':''}</p>${(res.points||res.redeemed)?`<p class="pts">${res.redeemed?"Used "+(-res.pointsWon)+" points":"+"+(res.pointsWon||0)+" Slice Points today"} · <b>${res.points||0}</b> ${res.redeemed?"left":"total"}</p>`:''}
+  ${res.beta?`<div class="livebar"><span>LIVE</span><b data-live></b></div>`:''}<p class="help">${res.beta?'Show this live screen at the counter, not a screenshot. One prize per visit.':res.emailed?'We also emailed this to you.':'Screenshot this. Lost it? The crew can look it up by your email.'} Next spin in ${untilMidnightCT()}.</p>${res.beta&&res.code&&p.where==='store'&&!betaUsed(res.code)?`<button class="btn" type="button" data-used="${escH(res.code)}">Staff only: mark as used</button>`:''}</div>`}
 function rulesHTML(cfg){return `<details class="rules"><summary>Rules and odds</summary><ul>${cfg.rules.map(r=>`<li>${escH(r)}</li>`).join('')}</ul><table><tbody>${cfg.prizes.map(p=>`<tr><td>${escH(p.label)}</td><td>${p.odds}%</td></tr>`).join('')}</tbody></table><p class="help">Every spin also adds ${cfg.spinPoints||5} Slice Points.</p></details>`}
 /* email gate: calls onGo(email) when the player is ready */
 function rewardGate(el,{cta,onGo}){const saved=rewEmail();
@@ -365,11 +386,11 @@ function ladderHTML(cfg,points){const L=cfg.ladder||REW_FALLBACK.ladder;if(point
   const next=L.find(l=>l.cost>points),top=L[L.length-1].cost,pct=Math.min(100,points/(next?next.cost:top)*100);
   return `<div class="ladder"><h3>Your Slice Points: <span class="pts-n">${points}</span></h3>${next?`<div class="lbar"><div style="width:${pct}%"></div></div><p class="help">${next.cost-points} more for ${escH(next.label)}.</p>`:'<p class="help">You can cash in anything on the list.</p>'}
   <ul>${L.map(l=>`<li class="${points>=l.cost?'ok':''}"><b>${l.cost}</b> <span>${escH(l.label)}</span>${points>=l.cost?`<button class="btn pri sm" type="button" data-redeem="${l.key}">Cash in</button>`:''}</li>`).join('')}</ul><p class="revmsg" role="status"></p></div>`}
-function mountLadder(el,cfg,points,onWin){el.innerHTML=ladderHTML(cfg,points);el.querySelectorAll('[data-redeem]').forEach(b=>b.onclick=async()=>{const item=(cfg.ladder||REW_FALLBACK.ladder).find(l=>l.key===b.dataset.redeem),msg=el.querySelector('.revmsg');
+function mountLadder(el,cfg,points,onWin){if(!cfg.ladder||!cfg.ladder.length){el.innerHTML='';return}el.innerHTML=ladderHTML(cfg,points);el.querySelectorAll('[data-redeem]').forEach(b=>b.onclick=async()=>{const item=(cfg.ladder||REW_FALLBACK.ladder).find(l=>l.key===b.dataset.redeem),msg=el.querySelector('.revmsg');
   if(!confirmInline(b,`Use ${item.cost} points?`))return;b.disabled=true;msg.textContent='Cashing in…';const res=await rewardPost({action:'redeem',email:rewEmail(),key:item.key});
   if(!res.ok){msg.textContent=res.error||'Something went wrong.';b.disabled=false;return}mountLadder(el,cfg,res.points,onWin);onWin(res)})}
 function confirmInline(b,txt){if(b.dataset.armed){return true}b.dataset.armed='1';const t=b.textContent;b.textContent=txt+' Tap again';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t}},3500);return false}
-async function loadLadder(el,cfg,onWin){const e=rewEmail();if(!e){mountLadder(el,cfg,null,onWin);return}const st=await rewardPost({action:'status',email:e});mountLadder(el,cfg,st&&st.ok&&st.mine?st.points:null,onWin)}
+async function loadLadder(el,cfg,onWin){if(!cfg.ladder||!cfg.ladder.length){el.innerHTML='';return}const e=rewEmail();if(!e){mountLadder(el,cfg,null,onWin);return}const st=await rewardPost({action:'status',email:e});mountLadder(el,cfg,st&&st.ok&&st.mine?st.points:null,onWin)}
 
 /* ---------- How to play: a guide for every game ---------- */
 const HOWTO={

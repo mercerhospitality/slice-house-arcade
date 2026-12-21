@@ -68,13 +68,13 @@ const GAMES=[
  {s:'Behind the counter',f:'tycoon.html',k:'tycoon',n:'Slice House Operator',d:'The chill one. Run Slice House for 30 days on a walking street: set prices, prep dough, hire a crew and keep the line happy.',t:'saus',money:1,art:'beach'},
  {s:'Behind the counter',f:'season.html',k:'season',n:'Slice House Simulator',d:'The big one. Open your own Slice House on a startup budget and run it for 50 weeks: rent, ovens, vendors, crew, promos and a leaderboard.',t:'pep',money:1,art:'beach'},
  {s:'Behind the counter',f:'router.html',k:'router',n:'Rush Hour Router',d:'Plan the shortest delivery route across town before the pies get cold.',t:'olive',art:'beach'},
- {s:'Slice Rewards',f:'spin.html',k:null,n:'Spin and Win',d:'Beta testers spin once a day. Prizes honored at Slice House counters.',t:'pep',art:'brick',tag:'Beta'},
- {s:'Slice Rewards',f:'scratch.html',k:null,n:'Scratch the Lid',d:'Slice Rewards scratch card. Same daily prize, rub the foil to reveal it. Made for a QR on the box.',t:'onion',art:'brick',tag:'New'}];
+ {s:'Slice Rewards',f:'spin.html',k:null,n:'Spin and Win',d:'Spin once a day for 5 to 20% off at any Slice House.',t:'pep',art:'brick',tag:'Beta'},
+ {s:'Slice Rewards',f:'scratch.html',k:null,n:'Scratch the Lid',d:'Daily scratch card for 5 to 20% off. Rub the foil to reveal it. Made for a QR on the box.',t:'onion',art:'brick',tag:'New'}];
 const SEC=['Arcade','Brain games','Behind the counter','Slice Rewards'];
 const g=document.getElementById('grid');
 const FAV=['dash','rush','prep','eighteen'];
 const cardHTML=(x,big)=>`<a class="card${big?' big':''}" href="${x.f}"><canvas class="thumb" data-art="${x.art||'kitchen'}" data-t="${x.t}" data-f="${x.f}" aria-hidden="true"></canvas>${x.tag?`<span class="tag">${x.tag}</span>`:''}<h3><span class="dot" style="background:${TOPS[x.t].c}"></span>${x.n}</h3><p>${x.d}</p><div class="ft"><span>${x.k?'Best: '+(x.money?'$':'')+getHi(x.k).toLocaleString():'No score'}</span><span class="play">Play</span></div></a>`;
-g.innerHTML=`<a class="rewband" href="spin.html"><canvas class="thumb" data-art="brick" data-t="pep" data-f="spin.html" aria-hidden="true"></canvas><div><span class="tag" style="background:#ffd23a;color:#1e1612">🧪 Beta testers wanted</span><h2>Daily spin, prizes honored in store</h2><p>Spin once a day while we test Slice Rewards and show your prize at any Slice House. Top arcade score at the end of each beta phase wins rewards and a free pizza.</p></div><span class="btn pri">Spin and Win</span></a>`
+g.innerHTML=`<a class="rewband" href="spin.html"><canvas class="thumb" data-art="brick" data-t="pep" data-f="spin.html" aria-hidden="true"></canvas><div><span class="tag" style="background:#ffd23a;color:#1e1612">🧪 Beta testers wanted</span><h2>Spin daily for a little discount</h2><p>Every spin wins 5 to 20% off your order. Show the prize screen at any Slice House counter.</p></div><span class="btn pri">Spin and Win</span></a>`
  +`<h2 class="sec">Fan favorites</h2><div class="grid fav">${FAV.map(k=>cardHTML(GAMES.find(x=>x.k===k),1)).join('')}</div>`
  +SEC.map(sec=>`<h2 class="sec">${sec}</h2><div class="grid">${GAMES.filter(x=>x.s===sec).map(x=>cardHTML(x)).join('')}</div>`).join('');
 /* ---- Game covers: box-art style, drawn in code ---- */

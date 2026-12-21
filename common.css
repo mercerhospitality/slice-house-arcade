@@ -98,3 +98,10 @@ canvas{display:block;touch-action:none}
 .howto .hhead{display:flex;align-items:center;gap:10px}.howto .hhead img{width:38px}.howto h2{margin:0;color:#c8321c;font-size:26px}
 .howto .goal{font-weight:600;margin:10px 0}.howto ol{margin:0 0 12px;padding-left:22px;display:grid;gap:6px}.howto .ctl2{background:#f1e6d6;border-radius:12px;padding:8px 12px;margin-bottom:10px}.howto .ctl2 p{margin:4px 0}
 .howto .sc{margin:0 0 14px}.howto .btn{width:100%}
+
+.rcard{position:relative}
+.livebar{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,#ffd23a,#ff9a3c,#ff5a8a,#7ad3ff,#ffd23a);background-size:300% 100%;animation:livebar 3s linear infinite;color:#1e1612;font:bold 14px Rubik,sans-serif}
+.livebar span{background:#d2361c;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;letter-spacing:.1em;animation:livedot 1s steps(2) infinite}
+@keyframes livebar{to{background-position:300% 0}}@keyframes livedot{50%{opacity:.35}}
+.rcard.used::after{content:"USED";position:absolute;inset:auto 0 40% 0;margin:auto;width:max-content;transform:rotate(-12deg);border:6px solid #d2361c;color:#d2361c;background:rgba(255,248,236,.85);font:bold 54px "American Typewriter","Courier Prime",monospace;padding:2px 22px;border-radius:12px;letter-spacing:.1em}
+@media (prefers-reduced-motion:reduce){.livebar,.livebar span{animation:none}}
