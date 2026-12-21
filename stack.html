@@ -24,7 +24,7 @@ const $=id=>document.getElementById(id);
 const c=$('kc');let G=fit(c);
 let held=null,canHold=true,streak=0;
 let tins,cur,nxt,lane=1,p=0,fast=false,score=0,pies=0,strikes=0,running=false,last=0,flash=[0,0,0,0],flashC=['','','',''];
-const level=()=>1+Math.floor(pies/4),dropMs=()=>Math.max(1300,4200-(level()-1)*420);
+const level=()=>1+Math.floor(pies/4),dropMs=()=>Math.max(1000,3000-(level()-1)*320);
 const name=t=>t==='cheese'?'Cheese':TOPS[t].n;
 function pick(){if(Math.random()<.12)return'cheese';const n=Math.min(6,2+level());return TKEYS[(Math.random()*n)|0]}
 function geo(){const {W,H}=G,lw=W/4,R=Math.min(lw*.42,H*.17);return{lw,R,cy:H-R-28,top:H-R*2-40}}
