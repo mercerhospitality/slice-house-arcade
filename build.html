@@ -33,6 +33,7 @@ input:focus-visible{outline:3px solid var(--cheese)}
 <div class="lbl">Cheese</div><div class="row" data-g="cheese"><button class="btn" data-v="0">None</button><button class="btn" data-v="1">Light</button><button class="btn" data-v="2">Regular</button><button class="btn" data-v="3">Extra</button></div>
 <div class="lbl">Toppings</div><div class="row" id="tray"></div>
 <div class="row" style="margin-top:10px"><button class="btn" id="sprinkle">Sprinkle a handful</button><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear toppings</button></div>
+<div class="lbl">Drizzles <span style="font-weight:400;opacity:.75">(after the bake, pick up to 3)</span></div><div class="row" id="drz"></div>
 <div class="lbl">Name your slice</div><input type="text" id="nm" maxlength="40" placeholder="The St. Andrews Special">
 <div class="row" style="margin-top:12px"><button class="btn pri" id="taste" style="flex:1">Taste test</button><button class="btn" id="copy">Copy recipe</button></div>
 <div class="row" style="margin-top:8px"><button class="btn" id="pick" style="flex:1">Chef’s pick</button><button class="btn" id="keep" style="flex:1">Save to gallery</button></div>
@@ -82,11 +83,29 @@ function menuSprites(){buildSprites();if(TSPR.ham)return;const R=rng(99);
     leaf(-.5,36);leaf(.6,32);if(v!==1)leaf(2.6,26)});
 }
 menuSprites();
+
+const DRIZ=[['balsamic','Balsamic glaze','#3a1a12','#7a3a26'],['buffalo','Buffalo','#e2521c','#f58a4a'],['bbq','BBQ','#5c2410','#8f4320'],['pesto','Pesto','#4a8a2a','#7cbf52'],['ranch','Ranch','#f6f2e4','#ffffff'],['blue','Blue cheese','#eef0e4','#ffffff'],['boom','Boom boom','#f19a55','#ffc08a'],['thai','Sweet Thai','#ea5a2a','#ff9a6a'],['jerk','Jerk','#6e2b12','#a34a22'],['truffle','Truffle oil','rgba(214,178,70,.75)','rgba(255,240,170,.9)']];
+const DN=Object.fromEntries(DRIZ.map(d=>[d[0],d]));
+function drawDrizzles(x,cx,cy,r,a0,a1,list){if(!list||!list.length)return;x.save();wedge(x,cx,cy,r*.9,a0,a1);x.clip();
+  list.forEach((k,li)=>{const d=DN[k];if(!d)return;const R=rng(300+li*17+k.length*7),mid=(a0+a1)/2,half=(a1-a0)/2,w=Math.max(3,r*.016);
+    const pts=[];const n=9;for(let i=0;i<=n;i++){const f=.18+.72*(i/n)+ (R()-.5)*.03,side=(i%2?1:-1)*(.75+R()*.2),a=mid+half*side*(f>.8?.85:1)+(li-.5*(list.length-1))*.05;pts.push([cx+Math.cos(a)*r*f,cy+Math.sin(a)*r*f])}
+    const path=()=>{x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){const p0=pts[i-1],p1=pts[i];x.quadraticCurveTo((p0[0]+p1[0])/2+(R()-.5)*r*.05,(p0[1]+p1[1])/2,p1[0],p1[1])}};
+    x.lineCap='round';x.lineJoin='round';
+    if(k!=='truffle'){x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=w*1.15;x.save();x.translate(1.5,2.5);path();x.stroke();x.restore()}
+    x.strokeStyle=d[2];x.lineWidth=k==='truffle'?w*1.8:w;path();x.stroke();
+    x.strokeStyle=d[3];x.lineWidth=w*.3;x.globalAlpha=.8;x.save();x.translate(-w*.2,-w*.2);path();x.stroke();x.restore();x.globalAlpha=1;
+    if(k==='blue'){x.fillStyle='#5f7fa8';pts.forEach(p=>{for(let j=0;j<2;j++){x.beginPath();x.arc(p[0]+(R()-.5)*w*2,p[1]+(R()-.5)*w*2,w*.35,0,7);x.fill()}})}
+    if(k==='thai'){x.fillStyle='#b81e10';pts.forEach(p=>{x.beginPath();x.arc(p[0]+(R()-.5)*w,p[1]+(R()-.5)*w,w*.25,0,7);x.fill()})}
+    if(k==='pesto'){x.fillStyle='#2c5a18';pts.forEach(p=>{x.beginPath();x.arc(p[0]+(R()-.5)*w,p[1]+(R()-.5)*w,w*.3,0,7);x.fill()})}
+    if(k==='truffle'){x.fillStyle='rgba(255,248,200,.8)';pts.forEach(p=>{x.beginPath();x.ellipse(p[0],p[1],w*.9,w*.5,R()*3,0,7);x.fill()})}
+  });x.restore()}
 function basilLast(t){return (t||[]).filter(p=>p.t!=='basil').concat((t||[]).filter(p=>p.t==='basil'))}
+if(!Array.isArray(S.drz))S.drz=[];$('drz').innerHTML=DRIZ.map(d=>`<button class="btn" data-d="${d[0]}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${d[2]};border:1px solid rgba(0,0,0,.25);margin-right:6px;vertical-align:-1px"></span>${d[1]}</button>`).join('');
+$('drz').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=b.dataset.d,i=S.drz.indexOf(k);if(i>=0)S.drz.splice(i,1);else{if(S.drz.length>=3)S.drz.shift();S.drz.push(k)}beep(620,.05,'triangle');sync()});
 $('tray').innerHTML=MKEYS.map(k=>`<button class="btn" data-t="${k}">${BN(k)}</button>`).join('');
 function save(){try{localStorage.setItem('shArcade.build',JSON.stringify(S))}catch(e){}}
 let GAL=[];try{GAL=JSON.parse(localStorage.getItem('shArcade.gallery')||'[]');if(!Array.isArray(GAL))GAL=[]}catch(e){}
-function thumb(cv,st){const f=fit(cv),{x,W,H}=f,r=H*.92,sp=Math.min(.5,Math.asin(Math.min(.99,(W*.46)/r)));drawSlice(x,W/2,H*.97,r,-Math.PI/2-sp,-Math.PI/2+sp,{sauce:st.sauce||null,cheese:st.cheese,crust:st.crust,tops:basilLast(st.tops),ts:.75})}
+function thumb(cv,st){const f=fit(cv),{x,W,H}=f,r=H*.92,sp=Math.min(.5,Math.asin(Math.min(.99,(W*.46)/r)));drawSlice(x,W/2,H*.97,r,-Math.PI/2-sp,-Math.PI/2+sp,{sauce:st.sauce||null,cheese:st.cheese,crust:st.crust,tops:basilLast(st.tops),ts:.75});drawDrizzles(x,W/2,H*.97,r,-Math.PI/2-sp,-Math.PI/2+sp,st.drz)}
 function renderGal(){$('gal').innerHTML=GAL.length?GAL.map((g,i)=>`<div class="gi" tabindex="0" role="button" data-i="${i}" aria-label="Load ${esc(g.name||'Untitled slice')}"><canvas></canvas><div>${esc(g.name||'Untitled slice')}</div><button class="x" data-del="${i}" aria-label="Delete">×</button></div>`).join(''):'<p class="empty">Nothing saved yet. Build something you are proud of and hit Save to gallery.</p>';
   document.querySelectorAll('.gi canvas').forEach((cv,i)=>thumb(cv,GAL[i]))}
 function esc(t){return String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m])}
@@ -96,12 +115,12 @@ function draw(){
   const r=H*.9,cx=W/2,cy=H*.95,sp=Math.min(.5,Math.asin(Math.min(.99,(W*.46)/r)));
   geo={cx,cy,r,a0:-Math.PI/2-sp,a1:-Math.PI/2+sp,ir:r*(1-[.08,.13,.2][S.crust])};
   x.save();x.translate(4,8);x.globalAlpha=.25;wedge(x,cx,cy,r,geo.a0,geo.a1);x.fillStyle='#000';x.fill();x.restore();
-  drawSlice(x,cx,cy,r,geo.a0,geo.a1,{sauce:S.sauce||null,cheese:S.cheese,crust:S.crust,tops:basilLast(S.tops),ts:.75});
+  drawSlice(x,cx,cy,r,geo.a0,geo.a1,{sauce:S.sauce||null,cheese:S.cheese,crust:S.crust,tops:basilLast(S.tops),ts:.75});drawDrizzles(x,cx,cy,r,geo.a0,geo.a1,S.drz);
   $('hint').style.display=S.tops.length?'none':'';
 }
 function sync(){
   document.querySelectorAll('[data-g]').forEach(g=>g.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',String(S[g.dataset.g]??'')===b.dataset.v)));
-  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===sel));
+  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===sel));document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',(S.drz||[]).includes(b.dataset.d)));
   draw();save();
 }
 document.querySelectorAll('[data-g]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;const k=g.dataset.g;S[k]=k==='sauce'?b.dataset.v:+b.dataset.v;beep(400,.05);sync()}));
@@ -115,18 +134,19 @@ c.addEventListener('pointerdown',e=>{
 });
 $('sprinkle').onclick=()=>{for(let i=0;i<12;i++)place(.25+Math.random()*.68,.12+Math.random()*.76);sync()};
 $('undo').onclick=()=>{S.tops.pop();sync()};
-$('clear').onclick=()=>{S.tops=[];sync()};
+$('clear').onclick=()=>{S.tops=[];S.drz=[];sync()};
 $('nm').oninput=()=>{S.name=$('nm').value;save()};
 $('keep').onclick=()=>{GAL.unshift(JSON.parse(JSON.stringify(S)));GAL=GAL.slice(0,8);saveGal();renderGal();$('keep').textContent='Saved';jingle();setTimeout(()=>$('keep').textContent='Save to gallery',1200)};
 $('gal').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();GAL.splice(+d.dataset.del,1);saveGal();renderGal();return}const g=e.target.closest('.gi');if(!g)return;S=JSON.parse(JSON.stringify(GAL[+g.dataset.i]));$('nm').value=S.name||'';sync();window.scrollTo({top:0,behavior:'smooth'})});
 $('gal').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('gi')){e.preventDefault();e.target.click()}});
 const NAMES1=['The','Big','Salty','Late Night','Sunday','Bay','Harbor','Old School','Smoky','Wild'],NAMES2=['Classic','Special','Supreme','Combo','Deluxe','Number Nine','Heater','Favorite','Stack','Situation'];
-$('pick').onclick=()=>{const kinds=MKEYS.filter(k=>k!=='basil').sort(()=>Math.random()-.5).slice(0,2+((Math.random()*2)|0));if(Math.random()<.4)kinds.push('basil');S.crust=(Math.random()*3)|0;S.sauce=['red','red','white','pesto'][(Math.random()*4)|0];S.cheese=2+((Math.random()*2)|0);S.tops=[];
+$('pick').onclick=()=>{const kinds=MKEYS.filter(k=>k!=='basil').sort(()=>Math.random()-.5).slice(0,2+((Math.random()*2)|0));if(Math.random()<.4)kinds.push('basil');S.drz=Math.random()<.55?[DRIZ[(Math.random()*DRIZ.length)|0][0]]:[];S.crust=(Math.random()*3)|0;S.sauce=['red','red','white','pesto'][(Math.random()*4)|0];S.cheese=2+((Math.random()*2)|0);S.tops=[];
   kinds.forEach(k=>{for(let i=0;i<14+((Math.random()*8)|0);i++)S.tops.push({t:k,f:.25+Math.random()*.68,g:.12+Math.random()*.76})});S.name=NAMES1[(Math.random()*10)|0]+' '+NAMES2[(Math.random()*10)|0];$('nm').value=S.name;sync();beep(700,.08,'triangle')};
 function counts(){const m={};S.tops.forEach(p=>m[p.t]=(m[p.t]||0)+1);return m}
 function recipe(){const m=counts(),crust=['Thin','Classic sourdough','Thick edge'][S.crust],ch=['no cheese','light cheese','regular cheese','extra cheese'][S.cheese],sa=S.sauce?S.sauce+' sauce':'no sauce';
   const t=Object.keys(m).map(k=>`${BN(k).toLowerCase()} x${m[k]}`).join(', ')||'no toppings';
-  return `${S.name||'My dream slice'}: ${crust} crust, ${sa}, ${ch}, ${t}. Built in the Slice House Arcade.`}
+  const dz=(S.drz||[]).map(k=>DN[k][1].toLowerCase()).join(' and ');
+  return `${S.name||'My dream slice'}: ${crust} crust, ${sa}, ${ch}, ${t}${dz?', finished with a '+dz+' drizzle':''}. Built in the Slice House Arcade.`}
 $('taste').onclick=()=>{
   const m=counts(),kinds=Object.keys(m).length,n=S.tops.length,notes=[];let s=6;
   if(n===0){s=S.cheese>0&&S.sauce==='red'?7.5:5;notes.push(S.cheese>0&&S.sauce==='red'?'A plain cheese slice. Nothing to hide behind, and the sourdough carries it.':'Bold move serving it this bare. The crust is doing all the work.')}
@@ -137,6 +157,19 @@ $('taste').onclick=()=>{
   if(m.bacon&&m.jal){s+=.7;notes.push('Bacon and jalapeño, smoky with a kick.')}
   if(m.mozz&&m.tom&&m.basil){s+=.9;notes.push('Fresh mozz, tomato and basil. A margherita move, and the basil going on after the bake keeps it bright.')}
   else if(m.basil){s+=.3;notes.push('Fresh basil after the bake, the way we do it.')}
+  const D=new Set(S.drz||[]);
+  if(D.size){s+=.3;notes.push('A drizzle after the bake, nice finishing touch.')}
+  if(D.size>=3){s-=.4;notes.push('Three drizzles is a lot of sauce traffic.')}
+  if(D.has('buffalo')&&m.chik){s+=.8;notes.push('Buffalo chicken. Grab a napkin.')}
+  if(D.has('blue')&&D.has('buffalo')){s+=.4;notes.push('Buffalo with blue cheese, the right call.')}
+  if(D.has('bbq')&&m.chik){s+=.6;notes.push('BBQ chicken, a backyard classic on sourdough.')}
+  if(D.has('balsamic')&&m.mozz&&m.tom){s+=.7;notes.push('Balsamic over fresh mozz and tomato, very caprese.')}
+  if(D.has('jerk')&&m.pine){s+=.7;notes.push('Jerk and pineapple, sweet heat straight from the islands.')}
+  if(D.has('thai')&&m.chik){s+=.5;notes.push('Sweet Thai chicken, a little sticky in the best way.')}
+  if(D.has('boom')&&(m.chik||m.bacon)){s+=.4;notes.push('Boom boom sauce brings the creamy kick.')}
+  if(D.has('truffle')&&m.mush){s+=.8;notes.push('Truffle oil and mushroom. Fancy.')}
+  if(D.has('ranch')&&m.bacon&&m.chik){s+=.5;notes.push('Chicken bacon ranch, a top seller for a reason.')}
+  if(D.has('pesto')&&m.tom){s+=.4;notes.push('Pesto drizzle and tomato, bright and herby.')}
   if(m.chik&&m.bacon){s+=.5;notes.push('Chicken and bacon, a crowd pleaser.')}
   if(m.ched&&(m.ham||m.bacon)){s+=.3;notes.push('Cheddar brings a sharp edge to the cured meat.')}
   if(S.sauce==='pesto'&&m.mush){s+=.7;notes.push('Pesto and mushroom is an earthy combo that works.')}
