@@ -38,8 +38,8 @@ function buildSprites(){if(TSPR.ok)return;TSPR.ok=1;const R=rng(42);
     x.fillStyle='#e8d9a0';for(let i=0;i<6;i++){x.fillRect((R2()-.5)*36,(R2()-.5)*36,3,1.5)}x.fillStyle='rgba(255,220,180,.3)';x.beginPath();x.arc(-8,-8,4,0,7);x.fill()});
   for(let v=0;v<3;v++)mk('onion',v,(x)=>{x.rotate(v*1.3);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=6;x.beginPath();x.arc(3,18,34,Math.PI*1.1,Math.PI*1.9);x.stroke();
     x.strokeStyle='#8e2f6e';x.lineWidth=8;x.beginPath();x.arc(0,14,34,Math.PI*1.1,Math.PI*1.9);x.stroke();x.strokeStyle='#f3e2ee';x.lineWidth=4;x.beginPath();x.arc(0,14,29,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#b8578f';x.lineWidth=2;x.beginPath();x.arc(0,14,25,Math.PI*1.15,Math.PI*1.85);x.stroke()})}
-function drawTop(x,t,px,py,s,rot){buildSprites();const arr=TSPR[t];if(!arr){x.fillStyle='#999';x.beginPath();x.arc(px,py,s,0,7);x.fill();return}
-  const v=arr[Math.abs(Math.floor(px*7.3+py*3.1))%arr.length];x.save();x.translate(px,py);x.rotate(rot||0);const k=s*1.12;x.drawImage(v,-k*1.2,-k*1.2,k*2.4,k*2.4);x.restore()}
+function drawTop(x,t,px,py,s,rot,vi){buildSprites();const arr=TSPR[t];if(!arr){x.fillStyle='#999';x.beginPath();x.arc(px,py,s,0,7);x.fill();return}
+  const v=arr[Math.abs(Math.floor(vi!=null?vi:px*7.3+py*3.1))%arr.length];x.save();x.translate(px,py);x.rotate(rot||0);const k=s*1.12;x.drawImage(v,-k*1.2,-k*1.2,k*2.4,k*2.4);x.restore()}
 
 const SZ={pep:.082,saus:.075,mush:.085,pepr:.1,onion:.1,olive:.055};
 function wedge(x,cx,cy,r,a0,a1){x.beginPath();if(a1-a0<6.28)x.moveTo(cx,cy);x.arc(cx,cy,r,a0,a1);x.closePath()}
@@ -69,7 +69,7 @@ function drawSlice(x,cx,cy,r,a0,a1,o){
   x.restore();
   const big=r<60?1.6:r<110?1.3:1;let tops=o.tops||[];if(tops._kinds)tops=autoTops(tops._kinds,span,tops._seed,1/(big*big));
   x.save();wedge(x,cx,cy,ir*1.0,a0,a1);x.clip();
-  tops.forEach(p=>{const g=a0+span*p.g,f=ir*p.f;drawTop(x,p.t,cx+Math.cos(g)*f,cy+Math.sin(g)*f,r*(SZ[p.t]||.08)*big*(o.ts||1)*(p.z||1),g*3+p.f*7+p.z*9)});
+  tops.forEach(p=>{const g=a0+span*p.g,f=ir*p.f;drawTop(x,p.t,cx+Math.cos(g)*f,cy+Math.sin(g)*f,r*(SZ[p.t]||.08)*big*(o.ts||1)*(p.z||1),g*3+p.f*7+p.z*9,p.f*97+p.g*131+(p.z||1)*17)});
   if(tops.some(p=>p.t==='pep')){x.fillStyle='rgba(230,120,30,.12)';wedge(x,cx,cy,ir,a0,a1);x.fill()}
   x.restore();
   wedge(x,cx,cy,r,a0,a1);x.strokeStyle='rgba(90,45,10,.35)';x.lineWidth=Math.max(1,r*.008);x.stroke();
