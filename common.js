@@ -255,7 +255,7 @@ let lbEl=null;
 function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
   if(!lbEl){lbEl=document.createElement('div');lbEl.className='revwrap';document.body.appendChild(lbEl);lbEl.addEventListener('click',e=>{if(e.target===lbEl||e.target.hasAttribute('data-x'))lbEl.classList.remove('on')})}
   let saved='';try{saved=localStorage.getItem('shArcade.name')||''}catch(e){}
-  lbEl.innerHTML=`<div class="revbox lbbox"><img src="logo-red.png" alt="" class="revlogo"><h2>${escH(GAME_NAMES[game])}</h2><p class="lbscore">${fmtScore(game,score)}</p>
+  lbEl.innerHTML=`<div class="revbox lbbox"><img src="logo-red.png" alt="" class="revlogo"><h2>${escH(GAME_NAMES[game])}</h2><p class="lbscore">${fmtScore(game,score)}</p><p class="help" style="margin:-4px 0 10px">🍕 Beta contest: top score at the end of each beta phase wins rewards and a free pizza.</p>
   ${capped?'<p class="help">That score is off the charts, so it can not go on the board. Nice try though.</p>':`<form class="lbform"><label class="fl">Put your name on the board<input name="n" maxlength="16" value="${escH(saved)}" placeholder="Your name or initials" autocomplete="nickname"></label><div class="row"><button class="btn pri" type="submit">Post my score</button><button class="btn" type="button" data-rn>🎲 Random name</button><button class="btn" type="button" data-x>No thanks</button></div><p class="revmsg" role="status"></p></form>`}
   <div class="lbtabs row"><button class="btn on" type="button" data-w="1">This week</button><button class="btn" type="button" data-w="0">All time</button></div><div class="lbbody"><p class="help">Loading the leaderboard…</p></div>
   <div class="row" style="margin-top:10px"><button class="btn" type="button" data-x>Close</button></div></div>`;
@@ -303,7 +303,7 @@ function untilMidnightCT(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'Am
 function lastWin(){try{const w=JSON.parse(localStorage.getItem('shArcade.rewLast')||'null');return w&&w.day===ctDay()?w:null}catch(e){return null}}
 function saveWin(res){try{localStorage.setItem('shArcade.rewLast',JSON.stringify({...res,day:ctDay()}))}catch(e){}}
 function rewardCardHTML(res){const p=res.prize||{},exp=res.expires?new Date(res.expires).toLocaleDateString([], {month:'short',day:'numeric'}):'',
-  how=p.where==='merch'?'Use this code at checkout in the Slice House merch store on slice.house.':p.where==='points'?'Banked on your email. Save them up for bigger rewards.':'Show this code at any Slice House counter with any order.';
+  how=p.where==='merch'?'Use this code at checkout in the Slice House merch store on slice.house.':p.where==='points'?'Banked on your email. Save them up for bigger rewards.':'Beta tester prize: show this screen at any Slice House counter with any order and we\'ll honor it.';
   return `<div class="rcard"><span class="kick">${res.redeemed?"Cashed in":"You won"}</span><h2>${escH(p.label||'')}</h2><p>${escH(p.detail||'')}</p>${res.code?`<div class="code">${escH(res.code)}</div>`:''}
   <p class="how">${how}${exp?' Good through '+exp+'.':''}</p><p class="pts">${res.redeemed?"Used "+(-res.pointsWon)+" points":"+"+(res.pointsWon||0)+" Slice Points today"} · <b>${res.points||0}</b> ${res.redeemed?"left":"total"}</p>
   <p class="help">${res.emailed?'We also emailed this to you.':'Screenshot this. Lost it? The crew can look it up by your email.'} Next spin in ${untilMidnightCT()}.</p></div>`}
