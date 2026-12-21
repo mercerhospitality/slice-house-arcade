@@ -265,7 +265,7 @@ addEventListener('DOMContentLoaded',()=>{if(pageFile()!=='index.html')return;con
   s.innerHTML=`<div class="lbhead"><h2 class="sec" style="margin:0">Arcade leaderboard</h2><div class="row"><button class="btn on" type="button" data-aw="1">This week</button><button class="btn" type="button" data-aw="0">All time</button></div></div><div id="aboard"></div>`;
   first.parentNode.insertBefore(s,first);const el=s.querySelector('#aboard');s.querySelectorAll('[data-aw]').forEach(b=>b.onclick=()=>{s.querySelectorAll('[data-aw]').forEach(x=>x.classList.toggle('on',x===b));arcadeBoard(el,b.dataset.aw==='1')});arcadeBoard(el,true)});
 
-/* ---------- Slice Rewards: shared by Spin the Slice and the scratch card ---------- */
+/* ---------- Slice Rewards: shared by Spin and Win and the scratch card ---------- */
 const REWARDS_URL=window.__REWARDS_URL||'https://www.slice.house/_functions/sliceRewards';
 const REW_FALLBACK={ok:true,spinPoints:5,prizes:[
  {key:'sauce',label:'Free dipping sauce',wheel:'Free dip',where:'store',odds:24},{key:'veg',label:'Free veggie topping',wheel:'Free veggie',where:'store',odds:17},
