@@ -105,3 +105,7 @@ canvas{display:block;touch-action:none}
 @keyframes livebar{to{background-position:300% 0}}@keyframes livedot{50%{opacity:.35}}
 .rcard.used::after{content:"USED";position:absolute;inset:auto 0 40% 0;margin:auto;width:max-content;transform:rotate(-12deg);border:6px solid #d2361c;color:#d2361c;background:rgba(255,248,236,.85);font:bold 54px "American Typewriter","Courier Prime",monospace;padding:2px 22px;border-radius:12px;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){.livebar,.livebar span{animation:none}}
+/* Phones: one compact score strip so the game and its buttons fit on screen without scrolling */
+@media(max-width:600px){.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px;margin:0 0 10px}.stat{min-width:0;padding:3px 7px;border-radius:10px;border-width:1.5px}.stat b{font-size:16px;overflow:hidden;text-overflow:ellipsis}.stat span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* Phones: long how-to text on a game's start screen scrolls instead of hiding the start button */
+@media(max-width:600px){.overlay{display:flex;overflow-y:auto;overscroll-behavior:contain;padding:14px}.overlay>div{margin:auto}.overlay h2{font-size:28px;margin-bottom:6px}.overlay p{font-size:14.5px;line-height:1.4;margin-bottom:12px}}
