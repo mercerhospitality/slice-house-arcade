@@ -401,15 +401,42 @@ const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 function tip(html){let d=document.getElementById('shTip');if(!d){d=document.createElement('div');d.id='shTip';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,420px);background:#1c1208;color:#f6e3a8;border:2px solid #f6e3a8;border-radius:14px;padding:14px 16px;font:15px/1.4 var(--type,monospace);box-shadow:0 8px 30px rgba(0,0,0,.4)';d.onclick=()=>d.remove();document.body.appendChild(d)}d.innerHTML=html+'<div style="opacity:.7;font-size:12px;margin-top:6px">Tap to close</div>'}
+/* Home screen app: one button everywhere, a sheet with steps for each phone, and the native prompt where the browser has one */
+const APP_URL='https://arcade.slice.house/';
+const android=/Android/i.test(navigator.userAgent),iosOther=iOS&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent),inApp=/FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat/i.test(navigator.userAgent);
+function appSheet(){let d=document.getElementById('shApp');if(d)d.remove();d=document.createElement('div');d.id='shApp';
+  d.style.cssText='position:fixed;inset:0;z-index:9998;background:rgba(20,10,6,.66);display:grid;place-items:end center;padding:12px';
+  const step=(n,t)=>`<li style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><b style="flex:none;width:26px;height:26px;border-radius:50%;background:#cf3a1c;color:#fff;display:grid;place-items:center;font:bold 14px Rubik,sans-serif">${n}</b><span>${t}</span></li>`;
+  const shareIc='<svg width="18" height="20" viewBox="0 0 18 22" style="vertical-align:-4px" aria-label="Share"><path d="M9 1v13M4.5 5.5 9 1l4.5 4.5" fill="none" stroke="#2a7bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9H2v12h14V9h-3" fill="none" stroke="#2a7bff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  let body;
+  if(installEvt)body=`<p style="margin:4px 0 14px">One tap and it lives on your home screen with the slice icon. Opens full screen, plays offline.</p><button class="btn pri" id="shAppGo" style="width:100%;font-size:17px;padding:12px">Add Slice House Arcade</button>`;
+  else if(inApp)body=`<ol style="list-style:none;padding:0;margin:6px 0">${step(1,'Tap the <b>⋯</b> menu at the top of this screen.')}${step(2,`Choose <b>Open in ${iOS?'Safari':'browser'}</b>.`)}${step(3,'Then tap <b>Get the app</b> again on the arcade.')}</ol>`;
+  else if(iOS)body=`<ol style="list-style:none;padding:0;margin:6px 0">${step(1,`Tap the Share button ${shareIc} ${iosOther?'next to the address bar':'at the bottom of Safari (top on iPad)'}.`)}${step(2,'Scroll down and tap <b>Add to Home Screen</b>.')}${step(3,'Tap <b>Add</b>. The slice icon shows up on your home screen.')}</ol>${iosOther?'<p class="help" style="margin:4px 0 0">Don\'t see it? Open arcade.slice.house in Safari and try there.</p>':''}`;
+  else if(android)body=`<ol style="list-style:none;padding:0;margin:6px 0">${step(1,'Tap the <b>⋮</b> menu in the top corner of your browser.')}${step(2,'Tap <b>Add to Home screen</b> or <b>Install app</b>.')}${step(3,'Tap <b>Install</b>. The slice icon shows up on your home screen.')}</ol>`;
+  else body=`<ol style="list-style:none;padding:0;margin:6px 0">${step(1,'In Chrome or Edge, click the install icon <b>⊕</b> at the right end of the address bar.')}${step(2,'Click <b>Install</b>. The arcade opens in its own window with the slice icon.')}${step(3,'On a phone it\'s even better: open <b>arcade.slice.house</b> and tap <b>Get the app</b>.')}</ol>`;
+  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Get the Slice House Arcade app" style="width:min(440px,100%);background:#fff8ec;color:#1e1612;border-radius:20px 20px 16px 16px;padding:18px 18px 16px;font:15px/1.45 Rubik,sans-serif;box-shadow:0 -10px 40px rgba(0,0,0,.35);margin-bottom:max(0px,env(safe-area-inset-bottom))">
+   <div style="display:flex;gap:14px;align-items:center;margin-bottom:6px"><img src="icons/apple-touch-icon.png?v=2" alt="" width="64" height="64" style="border-radius:15px;box-shadow:0 4px 14px rgba(0,0,0,.25)"><div><b style="font:bold 19px 'American Typewriter','Courier Prime',ui-monospace,monospace">Slice House Arcade</b><div style="color:#7a6a5a;font-size:13px">All 20 games on your home screen. Free, no ads.</div></div></div>
+   ${body}<button class="btn" id="shAppX" style="width:100%;margin-top:10px">Not now</button></div>`;
+  document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d)d.remove()});d.querySelector('#shAppX').onclick=()=>d.remove();
+  const go=d.querySelector('#shAppGo');if(go)go.onclick=async()=>{const ev=installEvt;installEvt=null;d.remove();try{ev.prompt();await ev.userChoice}catch(e){}}}
+function getApp(){if(inFrame){logVisitNow();window.open(APP_URL+(pageFile()==='index.html'?'':pageFile())+'?install=1','_blank','noopener');return}appSheet()}
+window.shGetApp=getApp;
+addEventListener('appinstalled',()=>{const d=document.getElementById('shApp');if(d)d.remove();tip('<b>Done.</b> Look for the slice icon on your home screen.')});
 addEventListener('DOMContentLoaded',()=>{
-  const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar||standalone)return;
-  const b=document.createElement('button');b.className='snd shfs';
-  const sm=innerWidth<600;if(inFrame){b.textContent=sm?'⛶':'⛶ Full screen';b.title='Open in its own tab';b.onclick=()=>{logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener')}}
-  else if(iOS){b.textContent=sm?'＋ Home':'＋ Home Screen';b.onclick=()=>tip('<b>Put the arcade on your home screen</b><br>Tap the Share button <span style="font-size:18px">⎋</span> in Safari, then <b>Add to Home Screen</b>. It opens full screen like an app and works without signal.')}
-  else{b.textContent=sm?'⛶':'⛶ Full screen';b.title='Full screen';b.onclick=async()=>{if(installEvt&&!document.fullscreenElement){installEvt.prompt();installEvt=null;return}
-    try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){tip('Full screen isn\'t available in this browser.')}}}
-  if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:12px;z-index:5'}
-  bar.appendChild(b)});
+  const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar||standalone)return;const sm=innerWidth<600,hero=bar.classList.contains('hero');
+  const a=document.createElement('button');a.className=hero?'btn shapp':'snd shapp';a.type='button';a.textContent=hero?'📲 Get the app':(sm?'📲 App':'📲 Get the app');a.title='Put the arcade on your home screen';a.onclick=e=>{e.stopPropagation();getApp()};
+  if(hero){a.style.cssText='margin-top:12px;background:#fff8ec;color:#cf3a1c;border-color:#fff8ec;font-weight:700';const col=bar.querySelector(':scope>div:not(.rays):not(.dots)');(col||bar).appendChild(a)}
+  if(!iOS&&!android){const b=document.createElement('button');b.className='snd shfs';b.textContent=sm?'⛶':'⛶ Full screen';b.title=inFrame?'Open in its own tab':'Full screen';
+    b.onclick=async()=>{if(inFrame){logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener');return}try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){tip('Full screen isn\'t available in this browser.')}};
+    if(hero)b.style.cssText='position:absolute;top:12px;right:12px;z-index:5';bar.appendChild(b)}
+  if(!hero&&!sm){const fs=bar.querySelector('.shfs');fs?bar.insertBefore(a,fs):bar.appendChild(a)}
+  if(/[?&]install=1/.test(location.search)){setTimeout(appSheet,installEvt?0:900);history.replaceState(null,'',location.pathname)}
+  /* gentle nudge on phones, once every two weeks, after a game or two */
+  else if((iOS||android)&&!inFrame){let n=0,last=0;try{n=+localStorage.getItem('shArcade.pages')||0;last=+localStorage.getItem('shArcade.appNudge')||0;localStorage.setItem('shArcade.pages',n+1)}catch(e){}
+    if(n>=2&&Date.now()-last>14*864e5)setTimeout(()=>{try{localStorage.setItem('shArcade.appNudge',Date.now())}catch(e){}const t=document.createElement('div');t.id='shNudge';t.style.cssText='position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:9997;display:flex;gap:10px;align-items:center;background:#1c1208;color:#f6e3a8;border:2px solid #f6e3a8;border-radius:14px;padding:10px 12px;font:14px/1.3 Rubik,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+      t.innerHTML='<img src="icons/favicon-64.png?v=2" width="36" height="36" alt="" style="border-radius:9px"><span style="flex:1">Play faster. Put the arcade on your home screen.</span><button class="btn pri" type="button" style="padding:7px 12px">Add</button><button type="button" aria-label="Close" style="background:none;border:0;color:#f6e3a8;font-size:20px;cursor:pointer">×</button>';
+      t.querySelector('.btn').onclick=()=>{t.remove();appSheet()};t.querySelector('[aria-label=Close]').onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),15000)},4000)}
+});
 /* visit stats: one row per page view with seconds spent, sent when the page is hidden */
 const page=(location.pathname.split('/').pop()||'index.html').replace('.html','')||'index';
 const t0=Date.now();let active=0,lastShow=document.visibilityState==='visible'?Date.now():0,sent=false;
