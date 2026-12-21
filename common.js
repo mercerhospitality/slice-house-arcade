@@ -1,0 +1,420 @@
+/* Shared pizza drawing, scores and sound for the Slice House Arcade */
+const TOPS={
+  pep:{n:'Pepperoni',c:'#b5261a'},
+  mush:{n:'Mushroom',c:'#cdb89a'},
+  olive:{n:'Black olive',c:'#2a2422'},
+  pepr:{n:'Green pepper',c:'#3f8a3a'},
+  saus:{n:'Sausage',c:'#7a4a2c'},
+  onion:{n:'Red onion',c:'#a8558f'}
+};
+const TKEYS=Object.keys(TOPS);
+const SAUCE={red:'#c23a22',white:'#f3ead8',pesto:'#5d8a34'};
+
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---- Toppings: pre-rendered detailed sprites, drawn fast ---- */
+const TSPR={};
+function sprCanvas(){const c=document.createElement('canvas');c.width=c.height=96;return c}
+function buildSprites(){if(TSPR.ok)return;TSPR.ok=1;const R=rng(42);
+  const mk=(t,v,fn)=>{const c=sprCanvas(),x=c.getContext('2d');x.translate(48,48);fn(x,v);(TSPR[t]=TSPR[t]||[]).push(c)};
+  for(let v=0;v<4;v++)mk('pep',v,(x)=>{const r=40;x.fillStyle='rgba(60,10,0,.25)';x.beginPath();x.arc(3,4,r,0,7);x.fill();
+    let g=x.createRadialGradient(-8,-10,4,0,0,r);g.addColorStop(0,'#d4422a');g.addColorStop(.55,'#b52b1a');g.addColorStop(.85,'#8e1c10');g.addColorStop(1,'#5a1208');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();
+    x.strokeStyle='rgba(40,8,0,.75)';x.lineWidth=5;x.beginPath();x.arc(0,0,r-2,0,7);x.stroke();
+    x.fillStyle='rgba(255,230,200,.35)';for(let i=0;i<14;i++){const a=R()*7,d=R()*r*.75;x.beginPath();x.ellipse(Math.cos(a)*d,Math.sin(a)*d,1.5+R()*2.5,1+R()*2,R()*3,0,7);x.fill()}
+    x.fillStyle='rgba(30,6,0,.35)';for(let i=0;i<8;i++){const a=R()*7,d=R()*r*.7;x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a)*d,1+R()*2,0,7);x.fill()}
+    g=x.createRadialGradient(-12,-14,1,-12,-14,22);g.addColorStop(0,'rgba(255,190,120,.55)');g.addColorStop(1,'rgba(255,190,120,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();
+    if(v%2){x.fillStyle='rgba(255,170,60,.5)';x.beginPath();x.ellipse(4,6,r*.45,r*.3,.4,0,7);x.fill()}});
+  for(let v=0;v<3;v++)mk('mush',v,(x)=>{x.rotate(v*.7);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(3,4,34,28,0,0,7);x.fill();
+    const g=x.createLinearGradient(0,-30,0,30);g.addColorStop(0,'#efe2c8');g.addColorStop(1,'#c9b08a');x.fillStyle=g;x.beginPath();x.moveTo(-34,-2);x.bezierCurveTo(-34,-34,34,-34,34,-2);x.lineTo(14,-2);x.lineTo(12,28);x.quadraticCurveTo(0,34,-12,28);x.lineTo(-14,-2);x.closePath();x.fill();
+    x.strokeStyle='#8a6d48';x.lineWidth=3;x.stroke();x.strokeStyle='rgba(110,80,50,.55)';x.lineWidth=1.5;for(let i=-3;i<=3;i++){x.beginPath();x.moveTo(i*8,-4);x.lineTo(i*4,-22+Math.abs(i)*3);x.stroke()}
+    x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(-12,-18,10,4,-.4,0,7);x.fill()});
+  for(let v=0;v<3;v++)mk('olive',v,(x)=>{const sx=1+v*.08;x.scale(sx,1/sx);x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.arc(3,4,26,0,7);x.fill();x.fillStyle='#1d1a19';x.beginPath();x.arc(0,0,26,0,7);x.arc(0,0,11,0,7,true);x.fill('evenodd');
+    x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=3;x.beginPath();x.arc(0,0,20,Math.PI*1.1,Math.PI*1.5);x.stroke()});
+  for(let v=0;v<3;v++)mk('pepr',v,(x)=>{x.rotate(v*1.1);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=13;x.beginPath();x.arc(3,14,30,Math.PI*1.12,Math.PI*1.88);x.stroke();
+    x.strokeStyle='#2a6f2a';x.lineWidth=15;x.beginPath();x.arc(0,10,30,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#5fae4a';x.lineWidth=6;x.beginPath();x.arc(0,8,32,Math.PI*1.18,Math.PI*1.82);x.stroke();
+    x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(0,6,34,Math.PI*1.3,Math.PI*1.6);x.stroke()});
+  for(let v=0;v<4;v++)mk('saus',v,(x)=>{const R2=rng(7+v);x.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<5;i++){x.beginPath();x.arc(3+(R2()-.5)*30,4+(R2()-.5)*30,10+R2()*6,0,7);x.fill()}
+    for(let i=0;i<5;i++){const cx=(R2()-.5)*30,cy=(R2()-.5)*30,r=10+R2()*7;const g=x.createRadialGradient(cx-3,cy-3,1,cx,cy,r);g.addColorStop(0,'#9a6440');g.addColorStop(1,'#5e3620');x.fillStyle=g;x.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,rr=r*(.75+R2()*.35);x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()}
+    x.fillStyle='#e8d9a0';for(let i=0;i<6;i++){x.fillRect((R2()-.5)*36,(R2()-.5)*36,3,1.5)}x.fillStyle='rgba(255,220,180,.3)';x.beginPath();x.arc(-8,-8,4,0,7);x.fill()});
+  for(let v=0;v<3;v++)mk('onion',v,(x)=>{x.rotate(v*1.3);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=6;x.beginPath();x.arc(3,18,34,Math.PI*1.1,Math.PI*1.9);x.stroke();
+    x.strokeStyle='#8e2f6e';x.lineWidth=8;x.beginPath();x.arc(0,14,34,Math.PI*1.1,Math.PI*1.9);x.stroke();x.strokeStyle='#f3e2ee';x.lineWidth=4;x.beginPath();x.arc(0,14,29,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#b8578f';x.lineWidth=2;x.beginPath();x.arc(0,14,25,Math.PI*1.15,Math.PI*1.85);x.stroke()})}
+function drawTop(x,t,px,py,s,rot){buildSprites();const arr=TSPR[t];if(!arr){x.fillStyle='#999';x.beginPath();x.arc(px,py,s,0,7);x.fill();return}
+  const v=arr[Math.abs(Math.floor(px*7.3+py*3.1))%arr.length];x.save();x.translate(px,py);x.rotate(rot||0);const k=s*1.12;x.drawImage(v,-k*1.2,-k*1.2,k*2.4,k*2.4);x.restore()}
+
+const SZ={pep:.082,saus:.075,mush:.085,pepr:.1,onion:.1,olive:.055};
+function wedge(x,cx,cy,r,a0,a1){x.beginPath();if(a1-a0<6.28)x.moveTo(cx,cy);x.arc(cx,cy,r,a0,a1);x.closePath()}
+const DENS={pep:82,saus:120,mush:66,pepr:58,onion:58,olive:70};
+/* dense, even topping placement for a wedge; returns [{t,f,g,z}] */
+function autoTops(kinds,span,seed,dk){const R=rng(seed||11),out=[];dk=dk||1;const share=kinds.length>2?.5:kinds.length>1?.66:1;
+  kinds.forEach((t,ki)=>{const n=Math.max(2,Math.round((DENS[t]||30)*share*dk*span/(Math.PI*2)));const off=R();
+    for(let i=0;i<n;i++){const f=.08+.84*Math.sqrt((i+.5)/n)+(R()-.5)*.08,g=((i*.618034+off+ki*.31)%1)*.9+.05+(R()-.5)*.05;out.push({t,f:Math.min(.92,f),g,z:.85+R()*.3})}});
+  return out.sort((a,b)=>(a.t==='pep')-(b.t==='pep'))}
+function drawSlice(x,cx,cy,r,a0,a1,o){
+  o=o||{};const cw=o.cw||[.08,.13,.2][o.crust==null?1:o.crust],span=a1-a0,R=rng(Math.round((o.seed||0)+r*13+a0*100));
+  // crust with char
+  wedge(x,cx,cy,r,a0,a1);const gr=x.createRadialGradient(cx,cy,r*(1-cw),cx,cy,r);
+  gr.addColorStop(0,'#eab768');gr.addColorStop(.5,'#d8984c');gr.addColorStop(1,'#a8622a');x.fillStyle=gr;x.fill();
+  const ir=r*(1-cw);x.save();wedge(x,cx,cy,r,a0,a1);x.clip();
+  x.fillStyle='rgba(70,30,10,.55)';const nc=Math.max(3,Math.round(span*r*.12));for(let i=0;i<nc;i++){const a=a0+R()*span,d=ir+R()*(r-ir);x.beginPath();x.ellipse(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.012+R()*r*.02,r*.008+R()*r*.012,a,0,7);x.fill()}
+  x.fillStyle='rgba(255,235,190,.35)';for(let i=0;i<nc/2;i++){const a=a0+R()*span,d=ir+(r-ir)*(.2+R()*.4);x.beginPath();x.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.012,0,7);x.fill()}
+  // sauce
+  wedge(x,cx,cy,ir,a0,a1);x.fillStyle=o.sauce?SAUCE[o.sauce]:'#ecc98f';x.fill();
+  const ch=o.cheese==null?2:o.cheese;
+  if(ch>0){wedge(x,cx,cy,ir*.985,a0,a1);const cg=x.createRadialGradient(cx,cy,0,cx,cy,ir);cg.addColorStop(0,ch===1?'rgba(250,224,150,.85)':'#f8db8a');cg.addColorStop(1,ch===1?'rgba(240,200,110,.85)':'#efc160');x.fillStyle=cg;x.fill();
+    if(o.sauce==='red'){x.fillStyle='rgba(194,58,34,.55)';for(let i=0;i<span*r*.05;i++){const a=a0+R()*span,d=ir*(.3+R()*.66);x.beginPath();x.ellipse(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.02+R()*r*.03,r*.015+R()*r*.02,R()*3,0,7);x.fill()}}
+    x.fillStyle='rgba(196,120,40,.45)';const ns=span*r*(ch>=3?.16:.09);for(let i=0;i<ns;i++){const a=a0+R()*span,d=ir*(.15+R()*.8);x.beginPath();x.ellipse(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.01+R()*r*.025,r*.008+R()*r*.018,R()*3,0,7);x.fill()}
+    x.fillStyle='rgba(255,250,225,.5)';for(let i=0;i<ns*.6;i++){const a=a0+R()*span,d=ir*(.1+R()*.85);x.beginPath();x.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.008+R()*r*.012,0,7);x.fill()}
+    x.fillStyle='rgba(60,80,30,.55)';for(let i=0;i<ns*.4;i++){const a=a0+R()*span,d=ir*(.1+R()*.85);x.fillRect(cx+Math.cos(a)*d,cy+Math.sin(a)*d,Math.max(1,r*.008),Math.max(1,r*.008))}}
+  else if(o.sauce==='red'){x.fillStyle='rgba(120,20,10,.25)';for(let i=0;i<span*r*.05;i++){const a=a0+R()*span,d=ir*(.2+R()*.75);x.beginPath();x.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.012,0,7);x.fill()}}
+  x.restore();
+  const big=r<60?1.6:r<110?1.3:1;let tops=o.tops||[];if(tops._kinds)tops=autoTops(tops._kinds,span,tops._seed,1/(big*big));
+  x.save();wedge(x,cx,cy,ir*1.0,a0,a1);x.clip();
+  tops.forEach(p=>{const g=a0+span*p.g,f=ir*p.f;drawTop(x,p.t,cx+Math.cos(g)*f,cy+Math.sin(g)*f,r*(SZ[p.t]||.08)*big*(o.ts||1)*(p.z||1),g*3+p.f*7+p.z*9)});
+  if(tops.some(p=>p.t==='pep')){x.fillStyle='rgba(230,120,30,.12)';wedge(x,cx,cy,ir,a0,a1);x.fill()}
+  x.restore();
+  wedge(x,cx,cy,r,a0,a1);x.strokeStyle='rgba(90,45,10,.35)';x.lineWidth=Math.max(1,r*.008);x.stroke();
+}
+
+/* scatter: returns a marker list that drawSlice fills densely (old n is ignored) */
+function scatter(list,n,seed){const a=[];a._kinds=list;a._seed=seed||11;return a}
+
+function getHi(k){try{return +localStorage.getItem('shArcade.'+k)||0}catch(e){return 0}}
+function setHi(k,v){try{if(v>getHi(k))localStorage.setItem('shArcade.'+k,v)}catch(e){}return Math.max(v,getHi(k))}
+
+let AC=null,muted=false;
+function beep(f,d,type,vol){if(muted)return;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=vol||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.1));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.1))}catch(e){}}
+
+/* size a canvas to its box at device pixels; returns 2d context in CSS px */
+function fit(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
+
+/* ---- Shared juice: particles, screen shake, celebration, sound toggle ---- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PARTS=[];
+function burst(px,py,col,n,spd){if(RM)n=Math.min(n||14,4);for(let i=0;i<(n||14);i++){const a=Math.random()*6.283,v=(spd||170)*(.35+Math.random());PARTS.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-70,life:1,c:Array.isArray(col)?col[i%col.length]:col,s:2+Math.random()*4,r:Math.random()*6})}}
+function partsStep(x,dt){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.vy+=480*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.5;p.r+=dt*8;if(p.life<=0){PARTS.splice(i,1);continue}
+  x.save();x.globalAlpha=Math.max(0,p.life);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()}}
+let SHAKE=0;function shake(m){if(!RM)SHAKE=Math.max(SHAKE,m)}
+function applyShake(x,dt){if(SHAKE>0){x.translate((Math.random()-.5)*SHAKE,(Math.random()-.5)*SHAKE);SHAKE=Math.max(0,SHAKE-dt*45)}}
+/* floating score text */
+const FLOATS=[];
+function floatText(px,py,s,c,size){FLOATS.push({x:px,y:py,s,c:c||'#ffc23a',t:900,size:size||24})}
+function floatsStep(x,dt){for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i];f.t-=dt*1000;f.y-=dt*40;if(f.t<=0){FLOATS.splice(i,1);continue}
+  x.save();x.globalAlpha=Math.min(1,f.t/350);x.font=`bold ${f.size}px "American Typewriter","Courier Prime",ui-monospace,monospace`;x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(30,15,8,.7)';x.strokeText(f.s,f.x,f.y);x.fillStyle=f.c;x.fillText(f.s,f.x,f.y);x.restore()}}
+/* full-screen confetti for big moments */
+function celebrate(){if(RM)return;const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';document.body.appendChild(cv);
+  const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*d;cv.height=H*d;const x=cv.getContext('2d');x.scale(d,d);
+  const cols=['#c8321c','#ffc23a','#3f8a3a','#fff','#f6d27a'],ps=[...Array(140)].map(()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*900,vy:-300-Math.random()*700,r:Math.random()*6,c:cols[(Math.random()*5)|0],w:6+Math.random()*6}));
+  const t0=performance.now();let last=t0;(function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;x.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.vy+=900*dt;p.vx*=.99;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*10;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore()});
+    if(now-t0<2200)requestAnimationFrame(f);else cv.remove()})(t0)}
+/* sound toggle in every header */
+try{muted=localStorage.getItem('shArcade.mute')==='1'}catch(e){}
+addEventListener('DOMContentLoaded',()=>{const top=document.querySelector('.top');if(!top)return;const b=document.createElement('button');b.className='snd';const set=()=>{b.textContent=muted?'Sound off':'Sound on';b.setAttribute('aria-pressed',String(!muted))};set();
+  b.onclick=()=>{muted=!muted;try{localStorage.setItem('shArcade.mute',muted?'1':'0')}catch(e){}set();if(!muted)beep(660,.06,'triangle')};top.appendChild(b)});
+/* a short rising jingle */
+function jingle(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.06),i*90))}
+function bump(el){if(!el)return;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
+
+/* ---- Sharing and beta reviews ---- */
+const ARCADE_HOME='https://www.slice.house/arcade';
+const WIX_CLIENT_ID=window.__WIX_CLIENT_ID||'00dad153-a9e4-4c0c-9b9c-4e789679336e';
+const pageFile=()=>window.__page||(location.pathname.split('/').pop()||'index.html');
+function shareURL(){const f=pageFile();return f&&f!=='index.html'?`${ARCADE_HOME}?game=${f.replace('.html','')}`:ARCADE_HOME}
+function gameName(){const h=document.querySelector('.top h1');return h?h.textContent.trim():'Slice House Arcade'}
+function shareLinks(msg,url){const u=encodeURIComponent(url),m=encodeURIComponent(msg),mu=encodeURIComponent(msg+' '+url);
+  return[['Facebook',`https://www.facebook.com/sharer/sharer.php?u=${u}`,'#1877f2'],['X',`https://twitter.com/intent/tweet?text=${m}&url=${u}`,'#111'],['WhatsApp',`https://wa.me/?text=${mu}`,'#25d366'],['Text',`sms:?&body=${mu}`,'#3f8a3a'],['Email',`mailto:?subject=${encodeURIComponent('Play this pizza game')}&body=${mu}`,'#6b5a50']]}
+function shareRow(msg,url,small,withReview){const d=document.createElement('div');d.className='share'+(small?' sm':'');
+  d.innerHTML=(withReview?`<button class="sb rv" type="button">★ Review this game</button>`:'')+`<button class="sb copy" type="button">Copy link</button>`+shareLinks(msg,url).map(([n,h,c])=>`<a class="sb" href="${h}" target="_blank" rel="noopener" style="--c:${c}">${n}</a>`).join('');
+  d.querySelector('.copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(url);b.textContent='Copied'}catch(err){b.textContent=url}setTimeout(()=>b.textContent='Copy link',1800)};
+  const rv=d.querySelector('.rv');if(rv)rv.onclick=openReview;return d}
+/* review form */
+let revEl=null;
+function openReview(){if(!revEl){revEl=document.createElement('div');revEl.className='revwrap';revEl.innerHTML=`<form class="revbox" novalidate><img src="logo-red.png" alt="" class="revlogo"><h2>Review ${gameName().replace(/[<>&]/g,'')}</h2><p class="help" style="margin:0 0 10px">We are in beta. Tell us the truth, it helps.</p>
+  <fieldset><legend>How fun was it?</legend><div class="stars5">${[5,4,3,2,1].map(n=>`<input type="radio" name="r" id="rs${n}" value="${n}"><label for="rs${n}" aria-label="${n} star${n>1?'s':''}">★</label>`).join('')}</div></fieldset>
+  <fieldset class="seg"><legend>Would you play it again?</legend>${['Yes','Maybe','No'].map(v=>`<input type="radio" name="p" id="rp${v}" value="${v}"><label for="rp${v}">${v}</label>`).join('')}</fieldset>
+  <label class="fl">What did you like?<textarea name="l" rows="2" maxlength="600"></textarea></label>
+  <label class="fl">What should we fix or add?<textarea name="f" rows="3" maxlength="1000"></textarea></label>
+  <label class="fl">Your name (optional)<input name="n" maxlength="60" autocomplete="name"></label>
+  <p class="revmsg" role="status"></p><div class="row"><button class="btn pri" type="submit">Send review</button><button class="btn" type="button" data-x>Close</button></div></form>`;
+  document.body.appendChild(revEl);const f=revEl.querySelector('form');revEl.addEventListener('click',e=>{if(e.target===revEl||e.target.hasAttribute('data-x'))closeReview()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&revEl.classList.contains('on'))closeReview()});
+  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),r=+fd.get('r')||0,msg=f.querySelector('.revmsg');if(!r){msg.textContent='Tap a star rating first.';return}
+    const data={game:gameName(),rating:r,replay:fd.get('p')||'',liked:String(fd.get('l')||'').slice(0,600),fix:String(fd.get('f')||'').slice(0,1000),name:String(fd.get('n')||'').slice(0,60),playerId:playerId(),device:(innerWidth<700?'phone':'desktop')+' · '+navigator.userAgent.slice(0,120)};
+    const btn=f.querySelector('[type=submit]');btn.disabled=true;msg.textContent='Sending…';
+    try{await sendReview(data);msg.textContent='Got it. Thank you, that goes straight to the Slice House crew.';jingle();setTimeout(closeReview,1600);f.reset()}
+    catch(err){try{const q=JSON.parse(localStorage.getItem('shArcade.reviewQueue')||'[]');q.push(data);localStorage.setItem('shArcade.reviewQueue',JSON.stringify(q))}catch(e2){}msg.textContent='Could not reach the server, so we saved it on this device and will send it next time you open a game.'}
+    btn.disabled=false}}
+  revEl.classList.add('on');setTimeout(()=>revEl.querySelector('input').focus(),50)}
+function closeReview(){if(revEl)revEl.classList.remove('on')}
+let tokP=null;
+async function wixToken(){if(!WIX_CLIENT_ID)throw new Error('no client');if(!tokP)tokP=fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:WIX_CLIENT_ID,grantType:'anonymous'})}).then(r=>{if(!r.ok)throw new Error('token');return r.json()}).then(j=>j.access_token).catch(e=>{tokP=null;throw e});return tokP}
+async function sendReview(data){const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadeFeedback',dataItem:{data}})});if(!r.ok)throw new Error('insert '+r.status);return r.json()}
+async function flushReviews(){let q=[];try{q=JSON.parse(localStorage.getItem('shArcade.reviewQueue')||'[]')}catch(e){}if(!q.length)return;const left=[];for(const d of q){try{await sendReview(d)}catch(e){left.push(d)}}try{localStorage.setItem('shArcade.reviewQueue',JSON.stringify(left))}catch(e){}}
+addEventListener('DOMContentLoaded',()=>{const main=document.querySelector('main');if(!main)return;const inGame=!!document.querySelector('.top h1'),title=gameName();
+  setTimeout(flushReviews,3000);
+  const box=document.createElement('section');box.className='sharebox';box.innerHTML=`<h3>${inGame?'Share '+title.replace(/[<>&]/g,''):'Share the arcade'}</h3>`;
+  box.appendChild(shareRow(inGame?`Come play ${title} at the Slice House Arcade.`:'Free pizza games from Slice House. No ads, no catch. Come play.',shareURL(),false,inGame));main.appendChild(box);
+  if(inGame)document.querySelectorAll('.overlay').forEach(ov=>{if(ov.id==='title')return;const inner=ov.firstElementChild;
+    if(inner&&!inner.querySelector('.ovlogo')){const im=document.createElement('img');im.src='logo.png';im.alt='';im.className='ovlogo';inner.prepend(im)}
+    new MutationObserver(()=>{if(ov.hidden){const o=ov.querySelector('.share');if(o)o.remove();return}
+    const p=ov.querySelector('p'),h=ov.querySelector('h2');if(!p||ov.querySelector('.share'))return;const go=ov.querySelector('.btn,.gb');if(go&&!/again|back|run it|new|play|start a new/i.test(go.textContent))return;
+    const sc=(p.textContent.match(/\d[\d,]*/)||[''])[0];const msg=`${h?h.textContent.replace(/\s+/g,' ').trim()+'! ':''}I just played ${title}${sc?' and scored '+sc:''} at the Slice House Arcade. Your turn.`;
+    ov.firstElementChild.appendChild(shareRow(msg,shareURL(),true,true))}).observe(ov,{attributes:true,attributeFilter:['hidden']})})});
+
+/* ---- Leaderboards (scores saved to slice.house) ---- */
+const SCORE_CAP={prep:20000,rush:30000,eighteen:6000,dough:300,stack:30000,dash:60000,toss:12000,peel:6000,catch:4000,memory:1500,trivia:2000,ferment:500,router:400,tycoon:200000,season:2000000};
+const GAME_NAMES={prep:'Prep Ninja',rush:'Slice Rush',eighteen:'The 18-Inch Challenge',dough:'Dough Master',stack:'Slice Stack',dash:'Delivery Dash',toss:'Dough Toss',peel:'Peel Pull',catch:'Topping Catch',memory:'Topping Memory',trivia:'Pizza Trivia',ferment:'Guess the Ferment',router:'Rush Hour Router',tycoon:'Slice House Operator',season:'Slice House Simulator'};
+const MONEY_GAMES={tycoon:1,season:1};
+const fmtScore=(g,v)=>(MONEY_GAMES[g]?'$':'')+Math.round(v).toLocaleString();
+const escH=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+/* Slice House Arcade name check v2: shared by the games, the home widget and the server guard */
+const NC_SUB=['pedo','paedo','pedofil','pdfile','pedobear','rape','rapist','raping','molest','incest','grope','groping','porn','sex','nude','naked','boob','tits','titty','titties','penis','vagina','dick','cock','pussy','cunt','fuck','fuk','fck','phuck','fvck','fuq','shit','sht','bitch','biatch','bich','bastard','whore','hoar','slut','skank','niga','niger','nigr','nigg','nibba','nikka','niglet','fagot','faggot','fagg','tranny','shemale','retard','spic','chink','chingchong','kike','kyke','wetback','beaner','gook','raghead','towelhead','sandnig','junglebunny','porchmonkey','jigaboo','golliwog','nazi','hitler','heil','siegheil','whitepower','whitepride','gasthe','lynch','jihad','hamas','alqaeda','taliban','terror','suicide','killyou','killall','killurself','killyourself','neckyourself','murder','shooter','schoolshoot','epstein','diddy','trump','biden','obama','kamala','putin','desantis','pelosi','libtard','cocaine','heroin','fentanyl','dildo','horny','jizz','orgasm','blowjob','handjob','rimjob','milf','booty','bootyc','hooker','pimp','genital','scrot','testic','wank','asshole','asswipe','asshat','dumbass','jackass','fatass','smartass','arsehole','butthole','buttplug','cumshot','cumslut','cumdump','creampie','deepthroat','ligma','sugma','deeznut','bofa','bendover','8008','boner','erection','clit','labia','anal','pegging','bdsm','fetish','onlyfans','admin','moderator','official','discordgg'];
+const NC_WORD=['ass','asses','azz','hoe','hoes','ho','cum','coon','coons','tit','fag','fags','kys','kms','homo','nig','nigs','rapes','kill','kills','die','dies','sexy','sexx','kkk','arse','twat','prick','meth','weed','crack','gay','gays','dyke','dykes','bomb','bombs','bomber','isis','maga','anus','semen','fap','wtf','stfu','gtfo','milfs','thot','thots','incel','simp','poon','puta','puto','pendejo','verga','mierda','chinga','culo','merde','putain','scheisse','cazzo','staff','owner','mod','mods','nsfw','xxx','lsd','pcp'];
+const NC_OK=['grape','drape','scrape','trapez','parapet','therapist','hancock','peacock','babcock','hitchcock','shuttlecock','cockburn','cockrell','cockatoo','cockatiel','cocker','dickens','dickson','dickinson','dickey','dickie','sussex','essex','middlesex','sexton','sextet','shiitake','shitake','matsushita','spice','spicy','spicer','spicu','spicol','vandyke','auspic','despicab','scunthorpe','bombay','bombshell','trumpet','cocktail','cockpit','assassin','nigeria','swank','pimple','analys','analog','canal','banal','arsenal','classic','sassy','assist','assum','assort','assembl','essay','hassle','lasso','tassel','embassy','cassid','massachu','kassand','bassett','tissue','titan','titus','title','petit','constitu','institu','substitu','stitch','dickerson','scuttle','hello','shell','michelle','rochelle','sheila'];
+/* the worst words, also checked backwards and with sound-alike spellings */
+const NC_SEVERE=['nigger','nigga','niga','nigr','faggot','fagot','kike','chink','tranny','retard','rape','pedo','cunt','fuck','shit','bitch','whore','slut','pussy','porn','nazi','hitler'];
+const NC_CONF={'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k','м':'m','т':'t','в':'b','н':'h','і':'i','ј':'j','ѕ':'s','ԁ':'d','ɡ':'g','α':'a','ε':'e','ο':'o','ρ':'p','τ':'t','υ':'u','ν':'v','κ':'k','ι':'i','χ':'x','ß':'ss','æ':'ae','œ':'oe','ø':'o','ð':'d','þ':'th','ł':'l','đ':'d','ı':'i','ⓐ':'a'};
+function ncNorm(s){return String(s||'').normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').toLowerCase().replace(/[^\x00-\x7F]/g,c=>NC_CONF[c]||c).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[0@4]/g,m=>({'0':'o','@':'a','4':'a'}[m])).replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/[7+]/g,'t').replace(/8/g,'b').replace(/9/g,'g').replace(/6/g,'g').replace(/2/g,'z')}
+function ncCollapse(s){return s.replace(/(.)\1+/g,'$1')}
+function ncLoose(s){return ncCollapse(s.replace(/ph/g,'f').replace(/ck/g,'k').replace(/q/g,'g').replace(/v/g,'u').replace(/c/g,'k').replace(/z/g,'s').replace(/kw/g,'qu').replace(/(uh|ah|ur|er|a)$/,'a'))}
+function ncStrip(flat){let f=flat;NC_OK.forEach(w=>{f=f.split(w).join('_')});return f.split('_').filter(Boolean)}
+function ncHit(parts,terms){return terms.some(b=>{const cb=ncCollapse(b);return parts.some(p=>p.includes(b)||ncCollapse(p).includes(cb))})}
+const NC_BAD='That name will not fly here. Pick something friendly.';
+function nameProblem(n){
+  const raw=String(n||'').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').trim();
+  if(!raw)return 'Type a name or initials first.';
+  if(raw.length>16)return 'Keep it to 16 characters.';
+  if(!/^[\p{L}\p{N} ._'-]+$/u.test(raw))return 'Letters, numbers and spaces only.';
+  if(!/\p{L}/u.test(raw))return 'Use at least one letter.';
+  if(raw.split(/\s+/).length>3)return 'Keep it to three words or fewer.';
+  if(/(^|\D)(69|420|666|1488|14\s?88|88\s?14|8008|80085|5318008|58008)(\D|$)/.test(raw)||/hh\s?88/i.test(raw))return NC_BAD;
+  if(/\.(com|net|org|gg|io|xyz|tv|me|co|ly)\b|www|http/i.test(raw))return 'No web addresses in names.';
+  const n0=ncNorm(raw).replace(/van\s+dyke/g,'vandyke');
+  let words=n0.split(/[^a-z]+/).filter(Boolean);
+  /* spaced or dotted letters like "a s s" or "f.u.c.k" count as one word */
+  const singles=words.filter(w=>w.length===1).length;
+  if(singles>=2&&singles>=words.length-1)words=words.concat(words.join(''));
+  const base=words.slice();for(let i=0;i<base.length-1;i++)words.push(base[i]+base[i+1]);
+  const flat=n0.replace(/[^a-z]/g,''),parts=ncStrip(flat);
+  const looseParts=parts.map(ncLoose),looseSev=NC_SEVERE.map(ncLoose);
+  const rev=parts.map(p=>p.split('').reverse().join(''));
+  const wordHit=w=>NC_WORD.includes(w)||NC_WORD.includes(ncCollapse(w))||NC_WORD.includes(ncLoose(w));
+  const bad=ncHit(parts,NC_SUB)
+    ||looseParts.some(p=>looseSev.some(b=>p.includes(b)))
+    ||ncHit(rev,NC_SEVERE)
+    ||words.some(w=>wordHit(w)||(w.length>2&&w.endsWith('s')&&wordHit(w.slice(0,-1))))
+    ||/k{3,}/.test(flat);
+  return bad?NC_BAD:'';
+}
+function nameOk(n){return !nameProblem(n)}
+const CZ_A=['Crusty','Saucy','Cheesy','Spicy','Doughy','Toasty','Zesty','Garlic','Golden','Flaky','Hot','Basil','Turbo','Dusty','Lucky'],CZ_B=['Carl','Rita','Pete','Gina','Tony','Lou','Vinny','Mo','Dee','Sal','Bo','Jax','Nico','Tess','Gus'];
+function pizzaName(seed){let h=0;const s=String(seed==null?Math.random():seed);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return CZ_A[h%CZ_A.length]+' '+CZ_B[(h>>>8)%CZ_B.length]}
+function censorName(n,seed){const c=String(n||'').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').replace(/[^\p{L}\p{N} ._'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);return c&&nameOk(c)?c:pizzaName(seed==null?c:seed)}
+
+
+/* Player ID: a random tag kept on this device so the crew can see play history and ban a device */
+function playerId(){let id='';try{id=localStorage.getItem('shArcade.pid')||''}catch(e){}
+  if(!/^P-[A-Z0-9]{6}$/.test(id)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';id='P-';for(let i=0;i<6;i++)id+=A[(Math.random()*A.length)|0];try{localStorage.setItem('shArcade.pid',id)}catch(e){}}return id}
+let banP=null;
+function bannedSet(){if(!banP)banP=wixQuery('ArcadeBans',{paging:{limit:1000}}).then(r=>new Set(r.map(x=>String(x.playerId||'').trim().toUpperCase()).filter(Boolean))).catch(()=>new Set());return banP}
+async function amBanned(){return (await bannedSet()).has(playerId())}
+async function cleanRows(rows){const b=await bannedSet();return rows.filter(x=>!b.has(String(x.playerId||'').toUpperCase())).map(x=>nameOk(x.name)?x:{...x,name:pizzaName(x._id||x.name)})}
+const RN_A=['Crusty','Saucy','Cheesy','Spicy','Doughy','Toasty','Zesty','Garlic','Golden','Flaky','Hot','Basil','Turbo','Dusty','Lucky'],RN_B=['Carl','Rita','Pete','Gina','Tony','Lou','Vinny','Mo','Dee','Sal','Bo','Jax','Nico','Tess','Gus'];
+function randomName(){return pizzaName(Math.random())}
+/* play history: one row per finished game, with the player tag */
+async function logPlay(game,score){try{let last=0;try{last=+localStorage.getItem('shArcade.lastLog.'+game)||0}catch(e){}if(Date.now()-last<8000)return;try{localStorage.setItem('shArcade.lastLog.'+game,Date.now())}catch(e){}
+  if(!WIX_CLIENT_ID)return;const t=await wixToken();let nm='';try{nm=localStorage.getItem('shArcade.name')||''}catch(e){}
+  await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadePlays',dataItem:{data:{playerId:playerId(),game,gameName:GAME_NAMES[game]||game,score:Math.round(score)||0,lastName:nm.slice(0,16),screen:(innerWidth<700?'phone':'desktop')}}})})}catch(e){}}
+
+function cleanName(n){return String(n||'').replace(/\s+/g,' ').trim().slice(0,16)}
+async function wixQuery(col,query){const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items/query',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:col,query})});if(!r.ok)throw new Error('query '+r.status);return((await r.json()).dataItems||[]).map(x=>x.data)}
+function weekStart(){const d=new Date();const day=(d.getDay()+6)%7;d.setHours(0,0,0,0);d.setDate(d.getDate()-day);return d.toISOString()}
+async function topScores(game,weekly,limit){const filter={game:{$eq:game}};if(weekly)filter._createdDate={$gte:{$date:weekStart()}};
+  try{return await wixQuery('ArcadeScores',{filter,sort:[{fieldName:'score',order:'DESC'}],paging:{limit:limit||10}})}catch(e){if(weekly){const all=await wixQuery('ArcadeScores',{filter:{game:{$eq:game}},sort:[{fieldName:'score',order:'DESC'}],paging:{limit:200}});const ws=weekStart();return all.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=ws).slice(0,limit||10)}throw e}}
+async function postScore(game,score,name){const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadeScores',dataItem:{data:{game,gameName:GAME_NAMES[game]||game,name,score:Math.round(score),playerId:playerId()}}})});if(!r.ok)throw new Error('score '+r.status);return(await r.json()).dataItem}
+function boardRows(rows,game,mine){return rows.length?`<ol class="lbl">${rows.map((x,i)=>`<li class="${mine&&x._id===mine?'me':''}"><b>${i+1}</b><span>${escH(x.name)}</span><i>${fmtScore(game,x.score)}</i></li>`).join('')}</ol>`:'<p class="help" style="margin:6px 0">Nobody yet. Be the first.</p>'}
+let lbEl=null;
+function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=score>SCORE_CAP[game];
+  if(!lbEl){lbEl=document.createElement('div');lbEl.className='revwrap';document.body.appendChild(lbEl);lbEl.addEventListener('click',e=>{if(e.target===lbEl||e.target.hasAttribute('data-x'))lbEl.classList.remove('on')})}
+  let saved='';try{saved=localStorage.getItem('shArcade.name')||''}catch(e){}
+  lbEl.innerHTML=`<div class="revbox lbbox"><img src="logo-red.png" alt="" class="revlogo"><h2>${escH(GAME_NAMES[game])}</h2><p class="lbscore">${fmtScore(game,score)}</p>
+  ${capped?'<p class="help">That score is off the charts, so it can not go on the board. Nice try though.</p>':`<form class="lbform"><label class="fl">Put your name on the board<input name="n" maxlength="16" value="${escH(saved)}" placeholder="Your name or initials" autocomplete="nickname"></label><div class="row"><button class="btn pri" type="submit">Post my score</button><button class="btn" type="button" data-rn>🎲 Random name</button><button class="btn" type="button" data-x>No thanks</button></div><p class="revmsg" role="status"></p></form>`}
+  <div class="lbtabs row"><button class="btn on" type="button" data-w="1">This week</button><button class="btn" type="button" data-w="0">All time</button></div><div class="lbbody"><p class="help">Loading the leaderboard…</p></div>
+  <div class="row" style="margin-top:10px"><button class="btn" type="button" data-x>Close</button></div></div>`;
+  let weekly=true,mine=null;const body=lbEl.querySelector('.lbbody');
+  const load=async()=>{body.innerHTML='<p class="help">Loading the leaderboard…</p>';try{body.innerHTML=boardRows((await cleanRows(await topScores(game,weekly,25))).slice(0,10),game,mine)}catch(e){body.innerHTML='<p class="help">Leaderboards show up on slice.house/arcade. They are not available in this preview.</p>'}};
+  lbEl.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{weekly=b.dataset.w==='1';lbEl.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b));load()});
+  const f=lbEl.querySelector('.lbform');if(f)f.onsubmit=async e=>{e.preventDefault();const msg=f.querySelector('.revmsg'),typed=f.n.value.trim();if(!typed){msg.textContent='Type a name or initials first.';return}const name=censorName(typed,Math.random()),swapped=name!==cleanName(typed);if(await amBanned()){msg.textContent='Posting scores is turned off for this device.';return}
+    let last=0;try{last=+localStorage.getItem('shArcade.lastPost.'+game)||0}catch(e2){}if(Date.now()-last<20000){msg.textContent='Easy there. Try again in a few seconds.';return}
+    const btn=f.querySelector('[type=submit]');btn.disabled=true;msg.textContent='Posting…';
+    try{const it=await postScore(game,score,name);mine=it&&it.id;try{localStorage.setItem('shArcade.name',name);localStorage.setItem('shArcade.lastPost.'+game,Date.now())}catch(e3){}f.innerHTML=`<p class="revmsg">${swapped?'That name got bleeped. ':''}You are on the board as ${escH(name)}.</p>`;jingle();load()}
+    catch(err){msg.textContent='Could not reach the leaderboard right now. Your best is still saved on this device.';btn.disabled=false}};
+  {const rn=lbEl.querySelector('[data-rn]');if(rn)rn.onclick=()=>{f.n.value=randomName();f.querySelector('.revmsg').textContent=''}}
+  lbEl.classList.add('on');load();const inp=lbEl.querySelector('input');if(inp)setTimeout(()=>inp.focus(),60)}
+{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off)setTimeout(()=>openBoard(k,v),1300);return r}}
+const RM_LB={off:false};
+/* Arcade-wide leaderboard on the menu page */
+async function arcadeBoard(el,weekly){el.innerHTML='<p class="help">Loading champions…</p>';
+  try{const filter=weekly?{_createdDate:{$gte:{$date:weekStart()}}}:{};let rows;try{rows=await wixQuery('ArcadeScores',{filter,sort:[{fieldName:'score',order:'DESC'}],paging:{limit:1000}})}catch(e){rows=await wixQuery('ArcadeScores',{sort:[{fieldName:'score',order:'DESC'}],paging:{limit:1000}});if(weekly){const ws=weekStart();rows=rows.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=ws)}}
+    rows=await cleanRows(rows);const champ={};rows.forEach(x=>{if(GAME_NAMES[x.game]&&!champ[x.game])champ[x.game]=x});const g=Object.keys(GAME_NAMES).filter(k=>champ[k]);
+    const plays={};rows.forEach(x=>{plays[x.name]=(plays[x.name]||0)+1});const crowns={};g.forEach(k=>{crowns[champ[k].name]=(crowns[champ[k].name]||0)+1});const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    el.innerHTML=g.length?`<div class="champs">${g.map(k=>`<div class="champ"><span>${escH(GAME_NAMES[k])}</span><b>${escH(champ[k].name)}</b><i>${fmtScore(k,champ[k].score)}</i></div>`).join('')}</div>${kings.length?`<p class="help" style="margin-top:12px">Most crowns: ${kings.map(([n,c])=>`${escH(n)} (${c})`).join(', ')}</p>`:''}`:`<p class="help">No scores ${weekly?'this week':'yet'}. Play a game and grab the first crown.</p>`}
+  catch(e){el.innerHTML='<p class="help">The live leaderboard shows up on slice.house/arcade.</p>'}}
+addEventListener('DOMContentLoaded',()=>{if(pageFile()!=='index.html')return;const first=document.querySelector('main .sec,main #grid');if(!first)return;const s=document.createElement('section');s.className='lbhome';
+  s.innerHTML=`<div class="lbhead"><h2 class="sec" style="margin:0">Arcade leaderboard</h2><div class="row"><button class="btn on" type="button" data-aw="1">This week</button><button class="btn" type="button" data-aw="0">All time</button></div></div><div id="aboard"></div>`;
+  first.parentNode.insertBefore(s,first);const el=s.querySelector('#aboard');s.querySelectorAll('[data-aw]').forEach(b=>b.onclick=()=>{s.querySelectorAll('[data-aw]').forEach(x=>x.classList.toggle('on',x===b));arcadeBoard(el,b.dataset.aw==='1')});arcadeBoard(el,true)});
+
+/* ---------- Slice Rewards: shared by Spin the Slice and the scratch card ---------- */
+const REWARDS_URL=window.__REWARDS_URL||'https://www.slice.house/_functions/sliceRewards';
+const REW_FALLBACK={ok:true,spinPoints:5,prizes:[
+ {key:'sauce',label:'Free dipping sauce',wheel:'Free dip',where:'store',odds:24},{key:'veg',label:'Free veggie topping',wheel:'Free veggie',where:'store',odds:17},
+ {key:'meat',label:'Free meat topping',wheel:'Free meat',where:'store',odds:11},{key:'top',label:'Free topping, any slice',wheel:'Free topping',where:'store',odds:8},
+ {key:'bill10',label:'10% off your bill',wheel:'10% off',where:'store',odds:10},{key:'merch10',label:'10% off merch',wheel:'10% merch',where:'merch',odds:8},
+ {key:'pts25',label:'+25 Slice Points',wheel:'+25 points',where:'points',odds:14},{key:'pts50',label:'+50 Slice Points',wheel:'+50 points',where:'points',odds:8}],
+ ladder:[{key:'r100',cost:100,label:'Free dipping sauce',where:'store'},{key:'r200',cost:200,label:'Free topping, any slice',where:'store'},{key:'r300',cost:300,label:'10% off your bill',where:'store'},{key:'r400',cost:400,label:'15% off merch',where:'merch'}],
+ rules:['One free spin per email, per day. Spins reset at midnight Central.','In-store prizes: show your code at any Slice House counter with any order. One prize per visit. Good for 14 days.','Merch prize: enter the code at checkout in the Slice House merch store. One use. Good for 30 days.','Slice Points have no cash value. No purchase needed to spin. Slice House can change or end Slice Rewards at any time.']};
+let rewCfgP=null;
+function rewardsConfig(){if(!rewCfgP)rewCfgP=(window.__REWARDS_MOCK?Promise.resolve(window.__REWARDS_MOCK.cfg):fetch(REWARDS_URL).then(r=>r.json())).then(j=>j&&j.ok&&Array.isArray(j.prizes)&&j.prizes.length?j:REW_FALLBACK).catch(()=>REW_FALLBACK);return rewCfgP}
+async function claimReward(email,game){if(window.__REWARDS_MOCK)return window.__REWARDS_MOCK.claim(email,game);
+  let r,j={};try{r=await fetch(REWARDS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'spin',email,game,consent:true,playerId:playerId()})});try{j=await r.json()}catch(e){}}catch(e){}
+  if(!r||(!r.ok&&!j.error))j={ok:false,error:'Could not reach Slice Rewards right now. Try again in a minute.'};return j}
+function rewEmail(){try{return localStorage.getItem('shArcade.rewEmail')||''}catch(e){return''}}
+function setRewEmail(v){try{v?localStorage.setItem('shArcade.rewEmail',v):localStorage.removeItem('shArcade.rewEmail')}catch(e){}}
+function ctDay(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})}
+function untilMidnightCT(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'numeric',second:'numeric',hour12:false}).formatToParts(new Date()),g=t=>+(p.find(q=>q.type===t)||{value:0}).value;const s=86400-((g('hour')%24)*3600+g('minute')*60+g('second'));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+'h '+m+'m'}
+function lastWin(){try{const w=JSON.parse(localStorage.getItem('shArcade.rewLast')||'null');return w&&w.day===ctDay()?w:null}catch(e){return null}}
+function saveWin(res){try{localStorage.setItem('shArcade.rewLast',JSON.stringify({...res,day:ctDay()}))}catch(e){}}
+function rewardCardHTML(res){const p=res.prize||{},exp=res.expires?new Date(res.expires).toLocaleDateString([], {month:'short',day:'numeric'}):'',
+  how=p.where==='merch'?'Use this code at checkout in the Slice House merch store on slice.house.':p.where==='points'?'Banked on your email. Save them up for bigger rewards.':'Show this code at any Slice House counter with any order.';
+  return `<div class="rcard"><span class="kick">${res.redeemed?"Cashed in":"You won"}</span><h2>${escH(p.label||'')}</h2><p>${escH(p.detail||'')}</p>${res.code?`<div class="code">${escH(res.code)}</div>`:''}
+  <p class="how">${how}${exp?' Good through '+exp+'.':''}</p><p class="pts">${res.redeemed?"Used "+(-res.pointsWon)+" points":"+"+(res.pointsWon||0)+" Slice Points today"} · <b>${res.points||0}</b> ${res.redeemed?"left":"total"}</p>
+  <p class="help">${res.emailed?'We also emailed this to you.':'Screenshot this. Lost it? The crew can look it up by your email.'} Next spin in ${untilMidnightCT()}.</p></div>`}
+function rulesHTML(cfg){return `<details class="rules"><summary>Rules and odds</summary><ul>${cfg.rules.map(r=>`<li>${escH(r)}</li>`).join('')}</ul><table><tbody>${cfg.prizes.map(p=>`<tr><td>${escH(p.label)}</td><td>${p.odds}%</td></tr>`).join('')}</tbody></table><p class="help">Every spin also adds ${cfg.spinPoints||5} Slice Points.</p></details>`}
+/* email gate: calls onGo(email) when the player is ready */
+function rewardGate(el,{cta,onGo}){const saved=rewEmail();
+  el.innerHTML=saved?`<p class="who">Playing as <b>${escH(saved)}</b> · <button class="linkb" type="button" data-chg>change</button></p><button class="btn pri big" type="button" data-go>${escH(cta)}</button><p class="revmsg" role="status"></p>`
+   :`<form class="gate"><label>Your email<input type="email" name="e" required autocomplete="email" placeholder="you@example.com"></label>
+     <label class="chk"><input type="checkbox" name="ok" required> Sign me up for Slice Rewards emails and Slice House deals. Unsubscribe anytime.</label>
+     <button class="btn pri big" type="submit">${escH(cta)}</button><p class="revmsg" role="status"></p></form>`;
+  const msg=el.querySelector('.revmsg');
+  if(saved){el.querySelector('[data-chg]').onclick=()=>{setRewEmail('');rewardGate(el,{cta,onGo})};el.querySelector('[data-go]').onclick=e=>onGo(saved,e.currentTarget,msg)}
+  else el.querySelector('form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,v=f.e.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){msg.textContent='That email does not look right.';return}if(!f.ok.checked){msg.textContent='Check the box to join Slice Rewards first.';return}setRewEmail(v);onGo(v,f.querySelector('[type=submit]'),msg)}}
+
+/* ---------- shared scene backdrops (drawn once per size, then reused) ---------- */
+const BDC={};
+function backdrop(x,W,H,kind){const d=window.devicePixelRatio||1,key=kind+W+'x'+H;let cv=BDC[key];
+  if(!cv){cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(W*d));cv.height=Math.max(1,Math.round(H*d));const b=cv.getContext('2d');b.scale(d,d);const R=rng(7);let g;
+    if(kind==='brick'||kind==='oven'){
+      b.fillStyle=kind==='oven'?'#2a1710':'#4a2418';b.fillRect(0,0,W,H);
+      const bh=kind==='oven'?18:22,bw=bh*2.3;for(let y=0,r=0;y<H;y+=bh,r++)for(let xx=-(r%2)*bw/2;xx<W;xx+=bw){const t=R();b.fillStyle=kind==='oven'?`rgb(${60+t*25|0},${32+t*14|0},${22+t*10|0})`:`rgb(${110+t*40|0},${48+t*20|0},${34+t*14|0})`;b.fillRect(xx+1.5,y+1.5,bw-3,bh-3)}
+      b.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<40;i++)b.fillRect(R()*W,R()*H,2+R()*4,1+R()*2);
+      if(kind==='oven'){g=b.createLinearGradient(0,H*.55,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');b.fillStyle=g;b.fillRect(0,0,W,H);
+        // stone deck
+        g=b.createLinearGradient(0,H*.62,0,H);g.addColorStop(0,'#8a6a4a');g.addColorStop(1,'#5a4230');b.fillStyle=g;b.fillRect(0,H*.62,W,H*.38);
+        for(let i=0;i<220;i++){b.fillStyle=`rgba(${R()<.5?'30,20,10':'200,170,120'},${.08+R()*.12})`;b.beginPath();b.arc(R()*W,H*.62+R()*H*.38,.8+R()*2.2,0,7);b.fill()}
+        b.fillStyle='rgba(20,10,5,.35)';for(let i=0;i<14;i++){b.beginPath();b.ellipse(R()*W,H*.65+R()*H*.33,8+R()*16,3+R()*5,0,0,7);b.fill()}
+        g=b.createLinearGradient(0,0,0,H*.3);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=g;b.fillRect(0,0,W,H*.3)}
+      // warm glow
+      g=b.createRadialGradient(W/2,H*1.05,10,W/2,H*1.05,Math.max(W,H)*.8);g.addColorStop(0,'rgba(255,150,50,.55)');g.addColorStop(.4,'rgba(255,110,30,.18)');g.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+      g=b.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');b.fillStyle=g;b.fillRect(0,0,W,H)}
+    else if(kind==='beach'){g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3e8fcf');g.addColorStop(.55,'#9fd3ee');g.addColorStop(.72,'#ffe0b0');b.fillStyle=g;b.fillRect(0,0,W,H);
+      b.fillStyle='rgba(255,245,210,.9)';b.beginPath();b.arc(W*.78,H*.2,Math.min(W,H)*.07,0,7);b.fill();g=b.createRadialGradient(W*.78,H*.2,2,W*.78,H*.2,Math.min(W,H)*.3);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(1,'rgba(255,240,190,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+      for(let i=0;i<5;i++){const cx=R()*W,cy=H*(.08+R()*.28),s=20+R()*30;b.fillStyle='rgba(255,255,255,.85)';[[0,0,1],[s*.7,s*.1,.8],[-s*.7,s*.15,.75],[s*.25,-s*.3,.7]].forEach(([dx,dy,k])=>{b.beginPath();b.arc(cx+dx,cy+dy,s*.5*k,0,7);b.fill()})}
+      const sea=H*.62;g=b.createLinearGradient(0,sea,0,H*.78);g.addColorStop(0,'#2f86a8');g.addColorStop(1,'#5fb3c9');b.fillStyle=g;b.fillRect(0,sea,W,H*.16);
+      b.strokeStyle='rgba(255,255,255,.35)';b.lineWidth=1.5;for(let i=0;i<30;i++){const xx=R()*W,yy=sea+4+R()*H*.14;b.beginPath();b.moveTo(xx,yy);b.lineTo(xx+8+R()*12,yy);b.stroke()}
+      // pier and boats on the bay
+      b.fillStyle='#7d6040';b.fillRect(W*.05,sea+H*.03,W*.28,4);for(let k=0;k<8;k++)b.fillRect(W*.06+k*W*.035,sea+H*.03,2,H*.04);
+      [[.55,.04],[.7,.08],[.88,.03]].forEach(([fx,fy],i)=>{const bx=W*fx,by=sea+H*fy;b.fillStyle='#fff';b.beginPath();b.moveTo(bx-14,by);b.lineTo(bx+14,by);b.lineTo(bx+10,by+5);b.lineTo(bx-10,by+5);b.fill();b.beginPath();b.moveTo(bx,by-1);b.lineTo(bx,by-22);b.lineTo(bx+(i%2?12:-12),by-4);b.closePath();b.fillStyle=i===1?'#c8321c':'#f4ead6';b.fill()});
+      // sand + palms
+      g=b.createLinearGradient(0,H*.78,0,H);g.addColorStop(0,'#f0dfb4');g.addColorStop(1,'#e2c98f');b.fillStyle=g;b.fillRect(0,H*.78,W,H*.22);
+      for(let i=0;i<120;i++){b.fillStyle='rgba(160,120,60,.18)';b.fillRect(R()*W,H*.78+R()*H*.22,1.5,1.5)}
+      [[.06,1],[.94,-1]].forEach(([fx,dir])=>{const px=W*fx,py=H*.95,h=H*.5;b.strokeStyle='#7a5a34';b.lineWidth=6;b.beginPath();b.moveTo(px,py);b.quadraticCurveTo(px+dir*20,py-h*.6,px+dir*10,py-h);b.stroke();
+        for(let f=0;f<7;f++){const a=f/7*Math.PI*2;b.strokeStyle=f%2?'#3f8a3a':'#2e6e2c';b.lineWidth=6;b.lineCap='round';b.beginPath();b.moveTo(px+dir*10,py-h);b.quadraticCurveTo(px+dir*10+Math.cos(a)*30,py-h+Math.sin(a)*14-10,px+dir*10+Math.cos(a)*55,py-h+Math.sin(a)*28+6);b.stroke()}b.lineCap='butt'})}
+    else if(kind==='kitchen'){b.fillStyle='#f1ebe0';b.fillRect(0,0,W,H);b.strokeStyle='rgba(120,100,80,.16)';b.lineWidth=1;
+      for(let y=0,r=0;y<H*.72;y+=16,r++){b.beginPath();b.moveTo(0,y);b.lineTo(W,y);b.stroke();for(let xx=(r%2)*16;xx<W;xx+=32){b.beginPath();b.moveTo(xx,y);b.lineTo(xx,y+16);b.stroke()}}
+      g=b.createRadialGradient(W*.5,H*.1,5,W*.5,H*.1,W*.6);g.addColorStop(0,'rgba(255,240,200,.5)');g.addColorStop(1,'rgba(255,240,200,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+      b.fillStyle='#7a4a2c';b.fillRect(W*.06,H*.2,W*.26,6);[['#c8321c',.08],['#e0a91f',.15],['#f4ead6',.22]].forEach(([c,fx])=>{b.fillStyle=c;b.fillRect(W*fx,H*.2-26,W*.05,26);b.fillStyle='rgba(255,255,255,.4)';b.fillRect(W*fx+3,H*.2-22,3,18)});
+      g=b.createLinearGradient(0,H*.72,0,H*.76);g.addColorStop(0,'#e9edf1');g.addColorStop(1,'#9aa3ab');b.fillStyle=g;b.fillRect(0,H*.72,W,H*.04);
+      g=b.createLinearGradient(0,H*.76,0,H);g.addColorStop(0,'#c99a62');g.addColorStop(1,'#a87645');b.fillStyle=g;b.fillRect(0,H*.76,W,H*.24);
+      b.strokeStyle='rgba(90,55,25,.25)';for(let xx=0;xx<W;xx+=28){b.beginPath();b.moveTo(xx,H*.76);b.lineTo(xx,H);b.stroke()}
+      for(let i=0;i<140;i++){b.fillStyle=`rgba(255,255,255,${.1+R()*.2})`;b.beginPath();b.arc(W*.5+(R()-.5)*W*.5,H*.76+R()*H*.22,.8+R()*2.4,0,7);b.fill()}}
+    BDC[key]=cv}
+  x.drawImage(cv,0,0,W,H)}
+
+/* points ladder: status + cash in */
+async function rewardPost(body){if(window.__REWARDS_MOCK&&window.__REWARDS_MOCK.post)return window.__REWARDS_MOCK.post(body);let r,j={};try{r=await fetch(REWARDS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,consent:true,playerId:playerId()})});try{j=await r.json()}catch(e){}}catch(e){}if(!r||(!r.ok&&!j.error))j={ok:false,error:'Could not reach Slice Rewards right now.'};return j}
+function ladderHTML(cfg,points){const L=cfg.ladder||REW_FALLBACK.ladder;if(points==null)return `<div class="ladder"><h3>Slice Points rewards</h3><p class="help">Every play banks points on your email. Cash them in for:</p><ul>${L.map(l=>`<li><b>${l.cost}</b> ${escH(l.label)}</li>`).join('')}</ul></div>`;
+  const next=L.find(l=>l.cost>points),top=L[L.length-1].cost,pct=Math.min(100,points/(next?next.cost:top)*100);
+  return `<div class="ladder"><h3>Your Slice Points: <span class="pts-n">${points}</span></h3>${next?`<div class="lbar"><div style="width:${pct}%"></div></div><p class="help">${next.cost-points} more for ${escH(next.label)}.</p>`:'<p class="help">You can cash in anything on the list.</p>'}
+  <ul>${L.map(l=>`<li class="${points>=l.cost?'ok':''}"><b>${l.cost}</b> <span>${escH(l.label)}</span>${points>=l.cost?`<button class="btn pri sm" type="button" data-redeem="${l.key}">Cash in</button>`:''}</li>`).join('')}</ul><p class="revmsg" role="status"></p></div>`}
+function mountLadder(el,cfg,points,onWin){el.innerHTML=ladderHTML(cfg,points);el.querySelectorAll('[data-redeem]').forEach(b=>b.onclick=async()=>{const item=(cfg.ladder||REW_FALLBACK.ladder).find(l=>l.key===b.dataset.redeem),msg=el.querySelector('.revmsg');
+  if(!confirmInline(b,`Use ${item.cost} points?`))return;b.disabled=true;msg.textContent='Cashing in…';const res=await rewardPost({action:'redeem',email:rewEmail(),key:item.key});
+  if(!res.ok){msg.textContent=res.error||'Something went wrong.';b.disabled=false;return}mountLadder(el,cfg,res.points,onWin);onWin(res)})}
+function confirmInline(b,txt){if(b.dataset.armed){return true}b.dataset.armed='1';const t=b.textContent;b.textContent=txt+' Tap again';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t}},3500);return false}
+async function loadLadder(el,cfg,onWin){const e=rewEmail();if(!e){mountLadder(el,cfg,null,onWin);return}const st=await rewardPost({action:'status',email:e});mountLadder(el,cfg,st&&st.ok&&st.mine?st.points:null,onWin)}
+
+/* ---------- How to play: a guide for every game ---------- */
+const HOWTO={
+ rush:{goal:'Serve every customer the slice they ordered before they get tired of waiting.',steps:['Read the bubble over each customer: the base (Base, Red or OG) and the toppings.','Tap that base on the rack to put a slice on the board.','Tap the topping bins to add toppings. Tap a bin again to take it back off.','Tap the board or Fire it to put the slice in the oven.','Pull it when the oven says PULL IT and the ring turns green. It goes to the customer who ordered it.'],phone:'Tap the rack, the bins, the board and the oven right in the picture, or use the buttons below it.',keys:'A, S, D pick Base, Red, OG. 1 to 6 add toppings. Space fires. Q and E pull oven 1 and 2. X trashes the slice.',score:'Faster and perfectly baked slices score more and earn tips. A gold star order is a VIP worth double. Three customers walking out ends the rush.'},
+ eighteen:{goal:'Top more 18-inch pies than the rival in 60 seconds.',steps:['Each pie comes with an order ticket: one topping, or a combo of 2 to 4.','Tap a topping bin (or press 1 to 6), then drag across your pie to load it up.','Fill every bar on the ticket and the pie goes out. The next ticket comes in right away.','Toppings that are not on the ticket do not count. Clean pies, fast pies and bigger combos score more.','The rival works the same tickets on the same 18-inch pie.'],phone:'Drag across the big pie.',keys:'Hold the mouse button and drag.',score:'Scored in square inches of topping area. Your 18-inch has about 177 square inches inside the crust, theirs has 64, so keep moving.'},
+ stack:{goal:'Build whole pies by dropping falling slices into four tins.',steps:['A slice falls from the top. Move it over a tin and drop it.','Eight slices of one topping make a full pie for 800 points.','Two toppings in a tin make a half and half for 300.','A third topping in the same tin ruins it and costs a strike. Plain cheese fits anywhere.','Hold a slice you do not want right now and swap it back later.'],phone:'Tap a tin to move there, tap it again to drop. Use the Hold button to save a slice.',keys:'Left and right arrows move. Down arrow or Space drops. H or Shift holds.',score:'Finish pies back to back for streak bonuses. Three strikes ends the game.'},
+ dash:{goal:'Ride your scooter across Bay County, deliver pies and stay in one piece.',steps:['Switch lanes to dodge cars, cones and potholes. Cars with a blinking light are about to change lanes.','Houses with a pizza pin want a delivery: ride the lane right next to them to drop a pie.','You carry up to six pies. Grab pizza boxes on the road to reload.','Grab toppings in a row to raise your multiplier, and pass close to cars for close-call points.','Power-ups: lightning is turbo, the blue diamond is a shield, the U is a magnet, the heart gives a hit back.','Every shift has three missions in the corner for bonus points. Deliver while the bag is still hot (the little bar next to your pies) for bigger tips. Rain puddles make you slide for a moment.'],phone:'Tap the left or right side of the road, or swipe. The arrow buttons work too.',keys:'Left and right arrows or A and D switch lanes. P pauses.',score:'Each mission is worth 300. Each lap gets faster, then sunset, then the night shift. Three hits ends the shift.'},
+ toss:{goal:'Stretch each dough ball from 8 inches to a full 18 without tearing it.',steps:['Watch the meter on the right sweep up and down.','Toss when it is in the green to stretch the dough.','Hit the thin white line for a perfect trick and a streak bonus.','Yellow stretches a little. Red tears the dough.'],phone:'Tap anywhere on the game to toss.',keys:'Space or click to toss.',score:'Pies finished in fewer tosses score more. The meter speeds up every pie. Three tears ends your shift.'},
+ peel:{goal:'Pull every pie out of the oven at a perfect golden bake.',steps:['Pies slide into the oven by themselves.','The ring around each pie fills as it bakes.','Tap a pie to pull it when its ring turns green.','Too early is doughy. If the ring goes black, it burned. Watch out for flare-ups.'],phone:'Tap the pie you want to pull.',keys:'Keys 1 to 6 pull the matching spot, left to right, top to bottom.',score:'Back-to-back perfect pulls multiply your points. Three burnt pies ends the game.'},
+ prep:{goal:'Prep the fresh toppings for the prep list before they hit the floor.',steps:['Whole toppings get tossed up over the prep table: black olives, mushrooms, green peppers, red and yellow onions, pineapple, tomatoes and cucumbers.','Swipe across them to cut them. Cut several in one swipe for a combo.','Fill the prep list in the corner for a big bonus, then a bigger list comes in.','Pineapples are tough and take two cuts. Sparkly farm-fresh ones are worth five times as much.','Leave anything rotten or moldy alone. Cutting it, or letting fresh food hit the floor, costs a life.']},
+ catch:{goal:'Catch only the toppings on the order in 60 seconds.',steps:['The order card above the game shows what this pie needs.','Slide the pie to catch those toppings and dodge the rest.','Fill the order for a bonus and a fresh order.','Gold coins are 50 points. Blue arrows make your pie wider for a bit.'],phone:'Drag anywhere on the game to slide the pie.',keys:'Left and right arrows.',score:'A wrong topping costs points. Keep a streak of good catches for extra points.'},
+ wordle:{goal:'Guess the five-letter pizza word in six tries.',steps:['Type any five letters and press Enter.','Green means the right letter in the right spot.','Yellow means the letter is in the word but in a different spot.','Gray means the letter is not in the word.','A new word comes out every day at midnight. Practice word gives you extra rounds.'],phone:'Use the keyboard on the screen.',keys:'Type letters, Enter to guess, Backspace to delete.',score:'Copy result shares your grid without spoiling the word. Keep your streak going day after day.'},
+ memory:{goal:'Match every pair of topping cards in as few flips as you can.',steps:['Pick Easy, Normal or Hard.','Flip two cards. If they match, they stay face up.','If they do not match, they flip back. Remember where they were.','Match every pair to finish.'],phone:'Tap a card to flip it.',keys:'Tab to a card and press Enter or Space.',score:'Fewer wasted flips and a faster time score higher.'},
+ sudoku:{goal:'Fill the board so every row, column and outlined box has one of each topping.',steps:['Pick a board size and difficulty.','Tap an empty square, then tap a topping in the tray below.','Shaded squares are given and cannot change.','Use Undo to take a move back, Hint for help, and Check to see mistakes.'],phone:'Tap a square, then tap a topping.',keys:'Number keys pick a topping from the tray.',score:'Solve it with fewer hints for a better finish.'},
+ trivia:{goal:'Answer ten pizza questions as fast as you can.',steps:['Tap Start the round.','Each question gives you 15 seconds.','Tap the answer you think is right.','Stuck? Use the 50/50 once a round to remove two wrong answers.'],phone:'Tap an answer.',keys:'Tab to an answer and press Enter.',score:'Faster answers and answer streaks earn more points.'},
+ ferment:{goal:'Look at a cut dough ball and guess how many hours it fermented.',steps:['Study the bubbles and how tall the ball sits.','Slide to your guess in hours.','Tap Lock it in to see how close you were.','Show reference doughs anytime if you want a refresher.'],phone:'Drag the slider, then tap Lock it in.',keys:'Arrow keys move the slider. Enter locks it in.',score:'Closer guesses score more over five rounds.'},
+ dough:{goal:'Get every batch of dough to a perfect rise before dinner service.',steps:['Set the walk-in temperature. Colder is slower and tastes better.','Let the hours tick by and watch the rise in the tub.','Pull and bake when it has about doubled, right on the target band.','Go past the collapse line and the dough is ruined. Miss service time and you lose the batch.'],phone:'Drag the temperature slider, tap Pull and bake.',keys:'Arrow keys move the slider. Enter pulls the dough.',score:'Longer ferments that land on target score the most.'},
+ build:{goal:'Build your own perfect slice. No timer, no pressure.',steps:['Pick a crust, sauce and cheese.','Pick a topping, then tap the slice to drop it where you want.','Sprinkle a handful or Chef’s pick to fill it fast.','Name your slice and hit Taste test for a verdict.','Save to gallery keeps up to eight slices on this device.'],phone:'Tap buttons, then tap the slice.',keys:'Tab through the buttons, Enter to choose.',score:'Just for fun. Copy recipe shares it as text.'},
+ tycoon:{goal:'Run Slice House on a walking street for 30 days and finish with the most money.',steps:['Each morning, set prices, prep dough balls and choose your crew.','Base pies bake in the morning. Slices get topped to order and finished in the oven.','Tap Open the doors and watch the day play out.','Spend on upgrades and marketing between days. Pay back any loan.'],phone:'Tap the buttons and sliders in each panel.',keys:'Tab through controls, Enter to press.',score:'Your score is the money you have after 30 days. Your game saves in this browser every morning.'},
+ season:{goal:'Open your own Slice House on a startup budget and run it for 50 weeks.',steps:['Pick a location, ovens, vendors and crew. Every choice is a trade-off between cost and quality.','Each week, plan prep, prices and promos with the forecast in mind.','Run the week, then read the report: sales, costs and what customers thought.','Save your shop to a file or get a save code to keep playing on another device.'],phone:'Tap the buttons in each panel. Speed up or skip to the report while a week runs.',keys:'Tab through controls, Enter to press.',score:'Finish 50 weeks with the most money for the leaderboard.'},
+ router:{goal:'Plan the shortest delivery route across town.',steps:['The red square is the shop.','Tap each delivery stop in the order you would drive them.','After the last stop, the driver heads back and we compare your route to the shortest one.','Undo last stop fixes a misclick.'],phone:'Tap the stops on the map.',keys:'Tab to a stop and press Enter.',score:'Three rounds, up to 100 points each for the route plus up to 30 for speed.'},
+ spin:{goal:'Spin once a day for free Slice House prizes.',steps:['Type your email and check the box to join Slice Rewards.','Tap Spin the wheel.','Whatever it lands on is yours. In-store prizes come with a code to show at the counter.','Every spin adds Slice Points. Cash them in for rewards below the wheel.'],phone:'Tap Spin the wheel.',keys:'Tab to the button and press Enter.',score:'One spin or scratch per email per day. Codes are good for 14 days, merch codes for 30.'},
+ scratch:{goal:'Scratch a Slice House box lid once a day for a free prize.',steps:['Type your email and check the box to join Slice Rewards.','Tap Get today’s card.','Rub the foil with your finger or mouse to reveal your prize.','Every card adds Slice Points you can cash in for rewards.'],phone:'Rub the foil with your finger.',keys:'Tab to the card and press Enter to reveal it.',score:'One spin or scratch per email per day.'}};
+(function(){const k=(pageFile()||'').replace('.html',''),h=HOWTO[k];if(!h)return;const top=document.querySelector('.top');if(!top)return;
+  const b=document.createElement('button');b.type='button';b.className='snd howbtn';b.innerHTML='<span aria-hidden="true">?</span><em> How to play</em>';b.setAttribute('aria-label','How to play');
+  const snd=top.querySelector('.snd');snd?top.insertBefore(b,snd):top.appendChild(b);
+  function open(){const d=document.createElement('div');d.className='howto';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','How to play');
+    d.innerHTML=`<div class="hbox"><div class="hhead"><img src="logo-red.png" alt=""><h2>How to play</h2></div><p class="goal">${escH(h.goal)}</p><ol>${h.steps.map(s=>`<li>${escH(s)}</li>`).join('')}</ol>
+      <div class="ctl2"><p><b>On a phone:</b> ${escH(h.phone)}</p><p><b>On a computer:</b> ${escH(h.keys)}</p></div><p class="sc"><b>Scoring:</b> ${escH(h.score)}</p><button class="btn pri" type="button">Let's play</button></div>`;
+    const close=()=>{d.remove();document.removeEventListener('keydown',esc);b.focus()},esc=e=>{if(e.key==='Escape')close()};
+    d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelector('button').onclick=close;document.addEventListener('keydown',esc);document.body.appendChild(d);const hb=d.querySelector('.hbox');hb.tabIndex=-1;hb.focus({preventScroll:true});hb.scrollTop=0}
+  b.onclick=open;let seen=false;try{seen=!!localStorage.getItem('shArcade.how.'+k);localStorage.setItem('shArcade.how.'+k,'1')}catch(e){seen=true}
+  if(!seen)setTimeout(open,350)})();
+
+/* ---- Standalone site (arcade.slice.house): offline install, full screen, visit stats ---- */
+(()=>{
+const inFrame=(()=>{try{return self!==top}catch(e){return true}})();
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+function tip(html){let d=document.getElementById('shTip');if(!d){d=document.createElement('div');d.id='shTip';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,420px);background:#1c1208;color:#f6e3a8;border:2px solid #f6e3a8;border-radius:14px;padding:14px 16px;font:15px/1.4 var(--type,monospace);box-shadow:0 8px 30px rgba(0,0,0,.4)';d.onclick=()=>d.remove();document.body.appendChild(d)}d.innerHTML=html+'<div style="opacity:.7;font-size:12px;margin-top:6px">Tap to close</div>'}
+addEventListener('DOMContentLoaded',()=>{
+  const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar||standalone)return;
+  const b=document.createElement('button');b.className='snd shfs';
+  if(inFrame){b.textContent='⛶ Full screen';b.title='Open in its own tab';b.onclick=()=>{logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener')}}
+  else if(iOS){b.textContent='＋ Home Screen';b.onclick=()=>tip('<b>Put the arcade on your home screen</b><br>Tap the Share button <span style="font-size:18px">⎋</span> in Safari, then <b>Add to Home Screen</b>. It opens full screen like an app and works without signal.')}
+  else{b.textContent='⛶ Full screen';b.onclick=async()=>{if(installEvt&&!document.fullscreenElement){installEvt.prompt();installEvt=null;return}
+    try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){tip('Full screen isn\'t available in this browser.')}}}
+  if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:12px;z-index:5'}
+  bar.appendChild(b)});
+/* visit stats: one row per page view with seconds spent, sent when the page is hidden */
+const page=(location.pathname.split('/').pop()||'index.html').replace('.html','')||'index';
+const t0=Date.now();let active=0,lastShow=document.visibilityState==='visible'?Date.now():0,sent=false;
+const src=standalone?'home-screen app':inFrame?'slice.house embed':'arcade.slice.house';
+let ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+if(typeof WIX_CLIENT_ID!=='undefined'&&WIX_CLIENT_ID)wixToken().catch(()=>{});
+function logVisitNow(){if(sent)return;if(lastShow){active+=Date.now()-lastShow;lastShow=0}
+  const secs=Math.round(active/1000);if(secs<2)return;sent=true;
+  try{if(typeof WIX_CLIENT_ID==='undefined'||!WIX_CLIENT_ID||!tokP)return;
+    tokP.then(t=>fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',keepalive:true,headers:{Authorization:t,'Content-Type':'application/json'},
+      body:JSON.stringify({dataCollectionId:'ArcadeVisits',dataItem:{data:{playerId:playerId(),page,pageName:page==='index'?'Arcade home':(GAME_NAMES[page]||page),seconds:Math.min(secs,4*3600),source:src,referrer:ref.slice(0,80),screen:innerWidth<700?'phone':'desktop'}}})})).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!lastShow)lastShow=Date.now();sent=false;active=0}else logVisitNow()});
+addEventListener('pagehide',logVisitNow);
+})();

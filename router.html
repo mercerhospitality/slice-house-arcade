@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rush Hour Router</title>
+<meta name="claude:search" content="A delivery route puzzle. Tap the delivery stops on a little town map in the order you want to drive them, then see how your route compares to the shortest possible one. Three rounds with more stops each time. Like a traveling salesman puzzle.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Rush Hour Router</h1><span class="beta">Beta</span></header>
+<style>#mc{width:100%;height:480px;cursor:pointer}.msg{font-weight:600;min-height:26px;margin:10px 0}@media(max-width:600px){#mc{height:420px}}</style>
+<main class="wrap">
+<div class="hud"><div class="stat"><span>Round</span><b id="rd">1 of 3</b></div><div class="stat"><span>Your route</span><b id="yd">0.0 mi</b></div><div class="stat"><span>Clock</span><b id="clk">0s</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="board"><canvas id="mc" aria-label="Town map with the shop and delivery stops"></canvas>
+<div class="overlay" id="ov"><div><h2 id="ovT">Hot pies, short routes</h2><p id="ovP">The shop is the red square. Tap each delivery stop in the order you would drive them. When the last one is tapped, the driver heads back to the shop and we compare your route to the shortest one possible. Three rounds, up to 100 points each for the route plus up to 30 for speed.</p><button class="btn pri" id="go">Load the car</button></div></div></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="row"><button class="btn" id="undo">Undo last stop</button><button class="btn pri" id="next" hidden>Next round</button></div>
+<p class="help">The map is made up for the beta. Distances are straight lines, so think of it as a bird with a pizza box.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const c=$('mc');let G=fit(c);
+let rt0=0,clk=null,hov=null;
+let shop,stops,route=[],rd=0,total=0,best=null,done=false,running=false;
+const P=p=>({x:p.x*G.W,y:p.y*G.H});
+const dist=(a,b)=>Math.hypot((a.x-b.x)*1.6,(a.y-b.y))*6;
+const len=ord=>{let d=0,p=shop;ord.forEach(i=>{d+=dist(p,stops[i]);p=stops[i]});return d+dist(p,shop)};
+function perms(a){if(a.length<=1)return[a];return a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(r=>[x,...r]))}
+function newRound(){const n=4+rd;shop={x:.12+Math.random()*.1,y:.15+Math.random()*.5};stops=[];
+  while(stops.length<n){const p={x:.1+Math.random()*.82,y:.08+Math.random()*.62};if([shop,...stops].every(q=>Math.hypot(q.x-p.x,q.y-p.y)>.13))stops.push(p)}
+  let b=Infinity;perms(stops.map((_,i)=>i)).forEach(o=>{const l=len(o);if(l<b){b=l;best=o}});best.d=b;route=[];done=false;rt0=performance.now();clearInterval(clk);clk=setInterval(()=>{if(!done)$('clk').textContent=Math.floor((performance.now()-rt0)/1000)+'s'},250);$('next').hidden=true;$('rd').textContent=(rd+1)+' of 3';$('msg').textContent=`${n} deliveries. Tap them in order.`;upd();draw()}
+function upd(){let d=0,p=shop;route.forEach(i=>{d+=dist(p,stops[i]);p=stops[i]});if(done)d+=dist(p,shop);$('yd').textContent=d.toFixed(1)+' mi'}
+function line(ord,col,w,dash){const {x}=G;x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.beginPath();let p=P(shop);x.moveTo(p.x,p.y);ord.forEach(i=>{p=P(stops[i]);x.lineTo(p.x,p.y)});if(done){p=P(shop);x.lineTo(p.x,p.y)}x.stroke();x.setLineDash([])}
+function draw(){const {x,W,H}=G;x.clearRect(0,0,W,H);x.fillStyle='light-dark(#eef0e4,#1d211b)';x.fillStyle=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#1d211b':'#eef0e4';x.fillRect(0,0,W,H);
+  x.fillStyle='#8cc3dd';x.beginPath();x.moveTo(0,H*.8);for(let i=0;i<=10;i++)x.lineTo(W*i/10,H*(.8+Math.sin(i*1.3)*.03));x.lineTo(W,H);x.lineTo(0,H);x.fill();
+  x.strokeStyle='rgba(150,150,140,.35)';x.lineWidth=6;for(let i=1;i<6;i++){x.beginPath();x.moveTo(W*i/6,0);x.lineTo(W*i/6+20,H*.8);x.stroke();x.beginPath();x.moveTo(0,H*i/7);x.lineTo(W,H*i/7-10);x.stroke()}
+  if(!stops)return;
+  if(done)line(best,'rgba(63,138,58,.85)',4,[8,6]);line(route,'#c8321c',4);
+  if(!done&&hov&&running){const a=route.length?P(stops[route[route.length-1]]):P(shop);x.strokeStyle='rgba(200,50,28,.45)';x.lineWidth=3;x.setLineDash([4,6]);x.beginPath();x.moveTo(a.x,a.y);x.lineTo(hov.x,hov.y);x.stroke();x.setLineDash([])}
+  const s=P(shop);x.fillStyle='#c8321c';x.fillRect(s.x-14,s.y-14,28,28);x.fillStyle='#fff';x.font='bold 13px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';x.fillText('SH',s.x,s.y+5);
+  partsStep(x,1/60);stops.forEach((p,i)=>{const q=P(p),k=route.indexOf(i);x.beginPath();x.arc(q.x,q.y,16,0,7);x.fillStyle=k>=0?'#ffc23a':'#fff';x.fill();x.lineWidth=3;x.strokeStyle='#1e1612';x.stroke();
+    x.fillStyle='#1e1612';x.font='bold 15px "American Typewriter","Courier Prime",ui-monospace,monospace';x.fillText(k>=0?String(k+1):'',q.x,q.y+5)})}
+c.addEventListener('pointerdown',e=>{if(!running||done)return;const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  stops.forEach((p,i)=>{const q=P(p);if(route.indexOf(i)<0&&Math.hypot(px-q.x,py-q.y)<26){route.push(i);beep(500+route.length*60,.05,'triangle')}});
+  if(route.length===stops.length){done=true;clearInterval(clk);const secs=(performance.now()-rt0)/1000,bonus=Math.max(0,Math.round(30-secs*2)),y=len(route),base=Math.round(best.d/y*100),sc=base+bonus;total+=sc;if(base>=100){const s0=P(shop);burst(s0.x,s0.y,['#ffc23a','#c8321c','#3f8a3a'],30,260);(function a(){draw();if(PARTS.length)requestAnimationFrame(a)})();jingle()}$('score').textContent=total;
+    $('msg').textContent=sc>=100?`Perfect route, ${y.toFixed(1)} miles, the shortest one possible. +100 and a speed bonus of ${bonus}`:`Your route was ${y.toFixed(1)} miles and the shortest is ${best.d.toFixed(1)} (dashed green). +${base} and a speed bonus of ${bonus}`;beep(sc>=100?990:600,.15);
+    if(rd<2){$('next').hidden=false;$('next').focus()}else{running=false;const prev=getHi('router'),b=setHi('router',total);if(total>prev)celebrate();$('best').textContent=b;setTimeout(()=>{$('ovT').textContent='Deliveries done';$('ovP').textContent=`You scored ${total} out of a possible 390. ${total>=b?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='New shift';$('ov').hidden=false},1600)}}
+  upd();draw()});
+c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();hov={x:e.clientX-r.left,y:e.clientY-r.top};if(running&&!done)draw()});c.addEventListener('pointerleave',()=>{hov=null;draw()});
+$('undo').onclick=()=>{if(!done&&route.length){route.pop();upd();draw()}};
+$('next').onclick=()=>{rd++;newRound()};
+$('go').onclick=()=>{rd=0;total=0;$('score').textContent=0;running=true;$('ov').hidden=true;newRound()};
+$('best').textContent=getHi('router');const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);
+}
+</script></body></html>

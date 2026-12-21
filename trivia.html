@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pizza Trivia</title>
+<meta name="claude:search" content="A timed multiple-choice quiz on pizza history, sourdough science and a little Bay County, Florida. Ten questions per round, faster answers score more, and each answer comes with a short explanation. A trivia night or pub quiz game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Pizza Trivia</h1><span class="beta">Beta</span></header>
+<style>
+.qcard{max-width:720px;margin:0 auto;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.qcard h2{font-size:clamp(24px,4vw,32px);margin:6px 0 16px}
+.tbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.tbar div{height:100%;background:var(--basil);width:100%}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;font:600 17px Rubik,sans-serif;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:52px}
+.opt:focus-visible{outline:3px solid var(--cheese)}
+.opt.right{background:#3f8a3a;border-color:#3f8a3a;color:#fff}.opt.wrong{background:var(--red);border-color:var(--red);color:#fff}
+.note{margin:14px 0 0;color:var(--mut)}.note[hidden]{display:none}
+</style>
+<main class="wrap">
+<div class="hud" style="justify-content:center"><div class="stat"><span>Question</span><b id="qn">1/10</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="qcard" id="card"><div class="tbar"><div id="tb"></div></div><h2 id="q">Ready for ten questions?</h2><div class="opts" id="opts"></div><p class="note" id="note" hidden></p><button class="btn" id="fifty" hidden style="margin-top:12px">50/50, once per round</button>
+<div class="row" style="margin-top:16px"><button class="btn pri" id="go">Start the round</button></div></div>
+<p class="help" style="text-align:center">You get 15 seconds a question. Faster answers and answer streaks earn more, and you get one 50/50 per round. Beta question set, which we can swap for your own trivia-night questions.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const Q=[
+['How long does a classic Neapolitan pizza bake in a very hot wood-fired oven?',['60 to 90 seconds','About 5 minutes','About 12 minutes','About 20 minutes'],0,'Those ovens run around 900 degrees Fahrenheit, so it is over in about a minute and a half.'],
+['Hawaiian pizza, ham and pineapple, was invented in which country?',['Hawaii, USA','Canada','Italy','Australia'],1,'A Greek-Canadian restaurant owner in Ontario is credited with it in the early 1960s.'],
+['Lombardi’s, often called the first licensed pizzeria in the US, opened in 1905 in which city?',['Chicago','Boston','New York','New Haven'],2,'It opened in Manhattan’s Little Italy.'],
+['The story goes that the Margherita’s red, white and green toppings were chosen to match which flag?',['Mexico','Ireland','Italy','Hungary'],2,'Tomato, mozzarella and basil, named for Queen Margherita in the late 1800s, at least according to legend.'],
+['Traditional mozzarella di bufala is made from the milk of which animal?',['Cow','Goat','Sheep','Water buffalo'],3,'It is especially associated with Campania, the region around Naples.'],
+['What makes a sourdough crust rise?',['Baking soda','Eggs','Wild yeast and bacteria from a starter','Beer'],2,'A starter is a living culture of wild yeast and lactic acid bacteria.'],
+['Where does most of sourdough’s tangy flavor come from?',['Added vinegar','Acids made by bacteria in the starter','Extra salt','The cheese'],1,'Lactic and acetic acid bacteria do that work during fermentation.'],
+['What does a long cold ferment in the fridge mostly do to pizza dough?',['Kills the yeast','Slows the yeast down and builds flavor','Makes it gluten free','Bleaches the flour'],1,'Slow fermentation gives the flavor time to develop and makes the dough easier to work.'],
+['About how many times more pizza is in an 18-inch pie than a 12-inch pie?',['1.5 times','2.25 times','3 times','The same'],1,'Area grows with the square of the size, so 18 squared over 12 squared is 2.25.'],
+['What does unbromated flour mean?',['No potassium bromate added','No gluten','Stone ground','Organic'],0,'Potassium bromate is a dough conditioner some bakers avoid.'],
+['What is the little plastic tripod in a pizza box usually called?',['A box spider','A pizza saver','A cheese guard','A lid lifter'],1,'It was patented in the 1980s to keep the lid off the cheese.'],
+['Which topping tops most US surveys of favorite pizza toppings?',['Mushroom','Sausage','Pepperoni','Pineapple'],2,'Pepperoni is the perennial winner.'],
+['Panama City and St. Andrews sit on which body of water?',['Choctawhatchee Bay','St. Andrew Bay','Pensacola Bay','Tampa Bay'],1,'St. Andrew Bay opens onto the Gulf.'],
+['Hurricane Michael made landfall near Panama City as a Category 5 storm in which year?',['2004','2012','2018','2021'],2,'It hit in October 2018.'],
+['In Italian, what does calzone literally mean?',['Little pillow','Pant leg','Folded bread','Hot pocket'],1,'It comes from the word for trousers or a stocking.'],
+['On Italian flour bags, what does 00 describe?',['How finely it is milled','Zero salt','Zero sugar','The protein brand'],0,'Italian flour is graded by how fine the grind is, and 00 is the finest.'],
+['Pizza people talk about leopard spotting on a crust. What is it?',['Burnt cheese','Small dark charred spots from high heat','A dough disease','A topping pattern'],1,'Those spots show up on well fermented dough baked hot.'],
+['When a pizza maker talks about dough hydration, what do they mean?',['How long it rested','Water compared to the weight of flour','How much oil is in it','Sauce thickness'],1,'A 65 percent dough has 65 grams of water for every 100 grams of flour.'],
+['Which Italian city is considered the birthplace of modern pizza?',['Rome','Milan','Naples','Venice'],2,'Naples gave the world the Margherita and the marinara.'],
+['Deep-dish pizza is most associated with which US city?',['Chicago','Detroit','Philadelphia','St. Louis'],0,'Chicago deep dish is baked in a tall, oiled pan.'],
+['In New Haven, Connecticut, locals call their pizza what?',['Pie','Apizza','Tomato pie','Grandma'],1,'Usually pronounced something like ah-beets.'],
+['Detroit-style pizza is famous for baking in what?',['Cast-iron skillets','Rectangular steel pans','Wood-fired domes','Paper trays'],1,'The pans are often traced back to auto industry parts trays.'],
+['What gas made by yeast makes dough rise?',['Oxygen','Nitrogen','Carbon dioxide','Helium'],2,'Yeast eats sugars and gives off carbon dioxide, which gets trapped in the gluten.'],
+['Gluten forms when water meets which two proteins in wheat flour?',['Casein and whey','Glutenin and gliadin','Keratin and collagen','Albumin and globulin'],1,'Kneading and time line them up into a stretchy network.'],
+['San Marzano tomatoes are grown in the shadow of which volcano?',['Etna','Stromboli','Vesuvius','Fuji'],2,'The volcanic soil near Naples is part of their reputation.'],
+['Pepperoni as we know it is generally considered an invention of which country?',['Italy','United States','Spain','Germany'],1,'Italian-American butchers created it, and it is not a classic topping in Italy.'],
+['Besides flavor, what does salt do in pizza dough?',['Makes it rise faster','Tightens the gluten and slows fermentation','Turns it brown','Nothing else'],1,'Salt strengthens the dough and keeps the yeast in check.'],
+['Panama City Beach is in which Florida county?',['Walton County','Gulf County','Bay County','Okaloosa County'],2,'Bay County is home to Panama City, Panama City Beach, Lynn Haven and Callaway.'],
+['Which cheese goes on a classic Margherita?',['Cheddar','Mozzarella','Parmesan only','Provolone'],1,'Fresh mozzarella, tomato and basil.'],
+['What does the word pizza most likely trace back to?',['A Latin or Old Italian word for a flatbread or a pinch','The name of a baker','A Greek god','A Neapolitan street'],0,'The origin is debated, but it is first recorded in southern Italy around the year 997.']];
+let streak=0,used50=false;
+let round=[],qi=0,score=0,t0=0,timer=null,answered=false;
+function show(){answered=false;const [q,o]=round[qi];$('qn').textContent=(qi+1)+'/10';$('q').textContent=q;$('note').hidden=true;$('go').hidden=true;
+  $('opts').innerHTML=o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('');$('fifty').hidden=used50;$('fifty').disabled=false;t0=performance.now();clearInterval(timer);
+  timer=setInterval(()=>{const f=1-(performance.now()-t0)/15000;$('tb').style.width=Math.max(0,f*100)+'%';$('tb').style.background=f<.3?'#c8321c':'#3f8a3a';if(f<=0)answer(-1)},100)}
+function answer(i){if(answered)return;answered=true;clearInterval(timer);$('fifty').hidden=true;const [,,a,n]=round[qi],left=Math.max(0,1-(performance.now()-t0)/15000);
+  document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(k===a)b.classList.add('right');else if(k===i)b.classList.add('wrong')});
+  if(i===a){streak++;const p=50+Math.round(left*50)+(streak>1?streak*10:0);score+=p;bump($('score'));$('note').textContent=`Correct, +${p}${streak>1?' with a '+streak+' in a row bonus':''}. ${n}`;beep(880,.1,'triangle');if(streak>=3)jingle()}else{streak=0;$('note').textContent=(i<0?'Time is up. ':'Not quite. ')+n;beep(160,.2,'sawtooth')}
+  $('note').hidden=false;$('score').textContent=score;$('go').textContent=qi<9?'Next question':'See results';$('go').hidden=false;$('go').focus()}
+$('fifty').onclick=()=>{if(answered||used50)return;used50=true;$('fifty').disabled=true;const a=round[qi][2];[0,1,2,3].filter(k=>k!==a).sort(()=>Math.random()-.5).slice(0,2).forEach(k=>{const b=document.querySelector(`.opt[data-i="${k}"]`);b.disabled=true;b.style.opacity=.35});beep(500,.08,'triangle')};
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)answer(+b.dataset.i)});
+$('go').onclick=()=>{if(!round.length||qi>=9&&answered){round=[...Q].sort(()=>Math.random()-.5).slice(0,10);qi=0;score=0;streak=0;used50=false;$('score').textContent=0;show();return}
+  if(answered&&qi<9){qi++;show();return}
+  if(answered&&qi===9){}};
+const orig=$('go').onclick;$('go').onclick=()=>{if(round.length&&answered&&qi===9){$('fifty').hidden=true;const prev=getHi('trivia'),b=setHi('trivia',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('q').textContent=`Round over: ${score} points`;$('opts').innerHTML='';$('note').textContent=score>=b&&score>0?'That is a new best.':'Best so far is '+b+'.';$('go').textContent='New round';round=[];return}orig()};
+$('best').textContent=getHi('trivia');
+}
+</script></body></html>

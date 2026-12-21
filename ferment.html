@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess the Ferment</title>
+<meta name="claude:search" content="A guessing game about sourdough. Look at a drawing of a cut dough ball, judge the bubbles, height and texture, and guess how many hours it has fermented. Five rounds, closer guesses score more. A bread science quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Guess the Ferment</h1><span class="beta">Beta</span></header>
+<style>#fc{width:100%;height:360px;background:light-dark(#e9dfd2,#1d1612)}input[type=range]{width:100%;height:44px;accent-color:var(--red)}.res{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px}.res[hidden]{display:none}.res h3{margin:0 0 4px;font-size:24px}
+.cmp{position:relative;height:28px;margin-top:10px}.cb{position:absolute;left:0;right:0;top:11px;height:6px;border-radius:3px;background:linear-gradient(90deg,#e9dcc4,#3f8a3a 55%,#3f8a3a 68%,#c8321c)}
+.cmp i{position:absolute;top:0;width:4px;height:28px;margin-left:-2px;background:var(--ink);border-radius:2px;transition:left .5s}.cmp i.a{background:var(--red);width:6px;margin-left:-3px}
+.cl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.refs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.refs figure{margin:0;text-align:center;font-size:13px;color:var(--mut)}.refs canvas{width:100%;height:110px;background:light-dark(#e9dfd2,#1d1612);border-radius:10px}</style>
+<main class="wrap">
+<div class="hud"><div class="stat"><span>Round</span><b id="rd">1 of 5</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="board"><canvas id="fc" aria-label="Cross-section of a dough ball"></canvas></div>
+<label style="display:block;margin-top:14px"><span class="lbl" style="display:block">Your guess <b id="gv" style="font:bold 22px 'American Typewriter','Courier Prime',ui-monospace,monospace;color:var(--ink)">24 hours</b></span><input type="range" id="g" min="0" max="72" step="2" value="24" aria-label="Hours of fermentation"></label>
+<button class="btn pri" id="lock" style="width:100%">Lock it in</button>
+<div class="res" id="res" hidden><h3 id="rT"></h3><div class="cmp" id="cmp"><div class="cb"></div><i id="mg" title="Your guess"></i><i id="ma" class="a" title="Actual"></i></div><div class="cl"><span>0 h</span><span>24</span><span>48</span><span>72 h</span></div><p id="rX" style="margin:10px 0"></p><button class="btn pri" id="next">Next dough</button></div>
+<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Show reference doughs</summary><div class="refs"><figure><canvas data-h="10"></canvas><figcaption>About 10 hours</figcaption></figure><figure><canvas data-h="44"></canvas><figcaption>About 44 hours</figcaption></figure><figure><canvas data-h="68"></canvas><figcaption>About 68 hours</figcaption></figure></div><p class="help">Peeking costs nothing, but your score is better if you learn to read them cold.</p></details>
+<p class="help">What to look for: young dough is dense with tiny bubbles. Around a day and a half to two days, bubbles are open and even and the ball sits tall. Past that it slumps, and big torn holes show it has gone too far. The drawings are a simplified model.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const c=$('fc');let G=fit(c);
+let rd=0,score=0,h=24,seed=1,locked=false;
+function draw(){drawDough(G.x,G.W,G.H,h,seed)}
+function drawDough(x,W,H,h,seed){x.clearRect(0,0,W,H);const R=rng(seed),cx=W/2,w=Math.min(W*.8,560);
+  const peak=Math.min(1,h/44),over=Math.max(0,(h-50)/22),tall=(.35+.45*peak-.35*over)*H*.7,base=H*.86;
+  x.fillStyle='#b98a55';x.fillRect(cx-w/2-20,base,w+40,10);
+  x.save();x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.closePath();
+  const g=x.createLinearGradient(0,base-tall,0,base);g.addColorStop(0,`hsl(38,${45+h/3}%,${86-h/9}%)`);g.addColorStop(1,`hsl(36,${40+h/3}%,${80-h/10}%)`);x.fillStyle=g;x.fill();x.clip();
+  const n=Math.round(30+peak*90-over*40),sz=1.5+peak*6+over*10;
+  for(let i=0;i<n;i++){const px=cx-w/2+R()*w,py=base-R()*tall*.95,r=Math.max(1,sz*(.3+R()*1.1)*(1+(R()<over*.4?3:0)));
+    x.fillStyle=`rgba(120,80,40,${.18+R()*.2})`;x.beginPath();x.ellipse(px,py,r*(1+over*.6),r*(.75+peak*.35-over*.3),R()*.4-.2,0,7);x.fill()}
+  x.restore();x.strokeStyle='rgba(120,80,40,.35)';x.lineWidth=2;x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.stroke()}
+function round(){h=4+((Math.random()*35)|0)*2;seed=(Math.random()*1e6)|0;locked=false;$('res').hidden=true;$('lock').disabled=false;$('rd').textContent=(rd+1)+' of 5';draw()}
+$('g').oninput=()=>$('gv').textContent=$('g').value+' hours';
+$('lock').onclick=()=>{if(locked)return;locked=true;$('lock').disabled=true;const g=+$('g').value,d=Math.abs(g-h),pts=Math.max(0,100-d*4);score+=pts;$('score').textContent=score;
+  $('rT').textContent=`It was ${h} hours. +${pts}`;$('mg').style.left=(g/72*100)+'%';$('ma').style.left=(h/72*100)+'%';if(pts>=92){burst(G.W/2,G.H*.4,['#ffc23a','#3f8a3a','#fff'],24,240);jingle()}bump($('score'));
+  $('rX').textContent=(d<=2?'Spot on. ':d<=8?'Close. ':'Way off, but now you know. ')+(h<16?'Young dough stays dense with pinhead bubbles.':h<36?'It is getting there, bubbles opening up and the ball gaining height.':h<=50?'This is the sweet spot, tall and evenly bubbly.':'Over the hill. It slumps and the holes turn big and ragged.');
+  $('res').hidden=false;$('next').textContent=rd>=4?'See final score':'Next dough';beep(pts>70?880:300,.15,'triangle');$('next').focus()};
+$('next').onclick=()=>{if(rd>=4){const prev=getHi('ferment'),b=setHi('ferment',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('rT').textContent=`Final score: ${score} out of 500`;$('rX').textContent=score>=b&&score>0?'New best.':'Best so far is '+b+'.';$('next').textContent='Play again';rd=5;return}
+  if(rd>=5){rd=0;score=0;$('score').textContent=0;round();return}rd++;round()};
+$('best').textContent=getHi('ferment');let raf=0;function tick(){const {x}=G;if(PARTS.length){draw();partsStep(x,1/60);raf=requestAnimationFrame(tick)}else{draw();raf=0}}
+const _b=burst;burst=function(...a){_b(...a);if(!raf)raf=requestAnimationFrame(tick)};
+document.querySelector('details').addEventListener('toggle',()=>document.querySelectorAll('.refs canvas').forEach((cv,i)=>{const f=fit(cv);drawDough(f.x,f.W,f.H,+cv.dataset.h,i*77+3)}));
+const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);round();
+}
+</script></body></html>

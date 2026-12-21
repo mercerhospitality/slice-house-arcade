@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slice Sudoku</title>
+<meta name="claude:search" content="A logic puzzle using pizza toppings instead of numbers. Fill a four by four or six by six grid so every row, column and box has each topping exactly once. Pick a topping from the tray and tap squares, with hints, undo and a timer. Like a mini Sudoku.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Slice Sudoku</h1><span class="beta">Beta</span></header>
+<style>
+.sg{display:grid;gap:4px;max-width:460px;margin:10px auto;background:var(--redd);padding:8px;border-radius:16px}
+.sc{aspect-ratio:1;border:0;border-radius:8px;background:light-dark(#fff8ec,#2a1f19);padding:0;cursor:pointer;position:relative;transition:transform .12s}
+.sc:focus-visible{outline:3px solid var(--cheese);outline-offset:-3px}
+.sc.alt:not(.fix){background:light-dark(#fde9cf,#33261e)}
+.sc.fix{background:light-dark(#f1dcb0,#4a3526);cursor:default}.sc.alt.fix{background:light-dark(#e9cd98,#5a4230)}
+.sc.bad{box-shadow:inset 0 0 0 3px var(--red)}.sc.hint{box-shadow:inset 0 0 0 3px var(--basil)}
+.sc.same{box-shadow:inset 0 0 0 3px var(--cheese)}
+.sc.win{animation:win .5s ease both}@keyframes win{50%{transform:scale(1.12) rotate(4deg)}}
+.sc canvas{position:absolute;inset:10%;width:80%;height:80%}
+.tray{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.tray button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px}
+.tray canvas{width:30px;height:30px}
+.msg{text-align:center;font-weight:600;min-height:26px}
+</style>
+<main class="wrap">
+<div class="hud" style="justify-content:center"><div class="stat"><span>Time</span><b id="time">0s</b></div><div class="stat"><span>Hints used</span><b id="hints">0</b></div><div class="stat"><span>Solved</span><b id="solved">0</b></div></div>
+<div class="tray" id="tray" aria-label="Pick a topping"></div>
+<div class="sg" id="sg"></div>
+<div class="msg" id="msg" aria-live="polite">Pick a topping from the tray, then tap squares to place it. Tap again to clear.</div>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="undo">Undo</button><button class="btn" id="hint">Hint</button><button class="btn" id="check">Check</button></div>
+<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" data-m="4,9">Small, easy</button><button class="btn pri" data-m="4,6">Small, hard</button><button class="btn pri" data-m="6,20">Big, medium</button><button class="btn pri" data-m="6,14">Big, hard</button></div>
+<p class="help" style="text-align:center">Every row, every column and every outlined box needs one of each topping. Shaded squares are given. Small boards use 2 by 2 boxes, big boards use 2 by 3.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+let N=4,BR=2,BC=2,SYM,sol,grid,fixed,t0=0,timer=null,done=false,sel=0,hist=[],hints=0;
+function paint(cv,t){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);x.clearRect(0,0,r.width,r.height);if(t!=null)drawTop(x,t,r.width/2,r.height/2,r.width*.36,0)}
+const sh=a=>[...a].sort(()=>Math.random()-.5);
+function gen(n,keepN){N=n;BR=2;BC=n===4?2:3;SYM=sh(TKEYS).slice(0,N);
+  // base pattern then shuffle rows within bands, bands, cols within stacks, stacks, symbols
+  let g=[...Array(N)].map((_,r)=>[...Array(N)].map((_,c)=>(c+BC*(r%BR)+Math.floor(r/BR))%N));
+  const bands=sh([...Array(N/BR).keys()]),rows=bands.flatMap(b=>sh([...Array(BR).keys()]).map(i=>b*BR+i));g=rows.map(i=>g[i]);
+  const stacks=sh([...Array(N/BC).keys()]),cols=stacks.flatMap(s=>sh([...Array(BC).keys()]).map(i=>s*BC+i));g=g.map(r=>cols.map(j=>r[j]));
+  const perm=sh([...Array(N).keys()]);sol=g.map(r=>r.map(v=>perm[v]));
+  const keep=new Set(sh([...Array(N*N).keys()]).slice(0,keepN));
+  fixed=[...Array(N*N)].map((_,i)=>keep.has(i));grid=[...Array(N*N)].map((_,i)=>keep.has(i)?sol[Math.floor(i/N)][i%N]:null);done=false;hist=[];hints=0;sel=0;$('hints').textContent=0;
+  clearInterval(timer);t0=performance.now();$('time').textContent='0s';timer=setInterval(()=>{if(!done)$('time').textContent=Math.floor((performance.now()-t0)/1000)+'s'},500);
+  $('tray').innerHTML=SYM.map((k,i)=>`<button class="btn ${i===0?'on':''}" data-s="${i}"><canvas></canvas>${TOPS[k].n}</button>`).join('');
+  document.querySelectorAll('#tray canvas').forEach((cv,i)=>paint(cv,SYM[i]));
+  $('sg').style.gridTemplateColumns=`repeat(${N},minmax(0,1fr))`;
+  $('sg').innerHTML=grid.map((v,i)=>{const r=Math.floor(i/N),c=i%N,alt=(Math.floor(r/BR)+Math.floor(c/BC))%2;return`<button class="sc ${fixed[i]?'fix':''} ${alt?'alt':''}" data-i="${i}"><canvas></canvas></button>`}).join('');
+  render();$('msg').textContent='Pick a topping from the tray, then tap squares to place it. Tap again to clear.'}
+function label(i){return`Row ${Math.floor(i/N)+1}, column ${i%N+1}, ${grid[i]==null?'empty':TOPS[SYM[grid[i]]].n}`}
+function render(){document.querySelectorAll('.sc').forEach(b=>{const i=+b.dataset.i;paint(b.querySelector('canvas'),grid[i]==null?null:SYM[grid[i]]);b.setAttribute('aria-label',label(i));b.classList.toggle('same',grid[i]===sel&&!done)})}
+function groups(){const G=[];for(let r=0;r<N;r++)G.push([...Array(N)].map((_,c)=>r*N+c));for(let c=0;c<N;c++)G.push([...Array(N)].map((_,r)=>r*N+c));
+  for(let br=0;br<N;br+=BR)for(let bc=0;bc<N;bc+=BC){const g=[];for(let a=0;a<BR;a++)for(let b=0;b<BC;b++)g.push((br+a)*N+bc+b);G.push(g)}return G}
+function conflicts(){const bad=new Set();groups().forEach(g=>g.forEach(i=>{if(grid[i]!=null&&g.some(j=>j!==i&&grid[j]===grid[i]))bad.add(i)}));return bad}
+function mark(show){const bad=show?conflicts():new Set();document.querySelectorAll('.sc').forEach(b=>b.classList.toggle('bad',bad.has(+b.dataset.i)));return bad}
+function set(i,v){hist.push([i,grid[i]]);grid[i]=v;const b=document.querySelector(`.sc[data-i="${i}"]`);paint(b.querySelector('canvas'),v==null?null:SYM[v]);b.setAttribute('aria-label',label(i));
+  document.querySelectorAll('.sc').forEach(x=>x.classList.toggle('same',grid[+x.dataset.i]===sel));mark(false);
+  if(grid.every(v=>v!=null)&&!conflicts().size)win()}
+function win(){done=true;clearInterval(timer);const s=Math.floor((performance.now()-t0)/1000);let n=0;try{n=(+localStorage.getItem('shArcade.sudoku')||0)+1;localStorage.setItem('shArcade.sudoku',n)}catch(e){}$('solved').textContent=n;
+  document.querySelectorAll('.sc').forEach((b,k)=>{b.classList.remove('same');if(!RM){b.style.animationDelay=k*25+'ms';b.classList.add('win')}});
+  $('msg').textContent=`Solved in ${s} seconds${hints?' with '+hints+' hint'+(hints>1?'s':''):', no hints'}. That is one well-balanced pie.`;jingle();celebrate()}
+$('tray').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;sel=+b.dataset.s;document.querySelectorAll('#tray .btn').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('sg').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b||done)return;const i=+b.dataset.i;if(fixed[i])return;set(i,grid[i]===sel?null:sel);beep(grid[i]==null?240:380+sel*60,.04,'triangle')});
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<=String(N)){const b=document.querySelector(`#tray [data-s="${+e.key-1}"]`);if(b)b.click()}});
+$('undo').onclick=()=>{if(done||!hist.length)return;const [i,v]=hist.pop();grid[i]=v;render();mark(false)};
+$('hint').onclick=()=>{if(done)return;const wrong=grid.map((v,i)=>!fixed[i]&&v!=null&&v!==sol[Math.floor(i/N)][i%N]?i:-1).filter(i=>i>=0);
+  const empty=grid.map((v,i)=>v==null?i:-1).filter(i=>i>=0),pool=wrong.length?wrong:empty;if(!pool.length)return;const i=pool[(Math.random()*pool.length)|0];
+  hints++;$('hints').textContent=hints;set(i,sol[Math.floor(i/N)][i%N]);fixed[i]=true;const b=document.querySelector(`.sc[data-i="${i}"]`);b.classList.add('fix','hint');setTimeout(()=>b.classList.remove('hint'),1200);
+  $('msg').textContent=wrong.length?'That square had the wrong topping, so here is the right one.':'Here is one to get you going.'};
+$('check').onclick=()=>{const n=mark(true).size;$('msg').textContent=n?`${n} squares clash with another in their row, column or box.`:grid.includes(null)?'No clashes so far. Keep going.':'Looks right.'};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [n,k]=b.dataset.m.split(',').map(Number);gen(n,k)});
+$('solved').textContent=getHi('sudoku');addEventListener('resize',()=>{render();document.querySelectorAll('#tray canvas').forEach((cv,i)=>paint(cv,SYM[i]))});gen(4,9);
+}
+</script></body></html>

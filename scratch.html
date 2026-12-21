@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scratch the Lid · Slice Rewards</title>
+<meta name="claude:search" content="Slice Rewards scratch card made to look like a pizza box lid. Enter your email, get one card a day, rub the foil to reveal free dips, toppings, 10% off, merch codes or Slice Points.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Scratch the Lid</h1><span class="beta">Slice Rewards</span></header>
+<style>
+.lid{max-width:560px;margin:0 auto;background:#f4ead6;border-radius:12px;padding:22px;box-shadow:0 6px 0 #d8c7a5,0 12px 24px rgba(0,0,0,.2);color:#1e1612;text-align:center}
+.lid h2{font-size:clamp(28px,6vw,42px);color:var(--red);margin:0 0 4px}.lid>p{margin:0 0 12px}
+.card{position:relative;aspect-ratio:2/1;margin:14px 0 10px;border-radius:12px;overflow:hidden;background:#fff;border:3px dashed var(--red)}
+.under{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px;padding:10px}
+.under b{font:bold clamp(22px,5.4vw,34px) "American Typewriter","Courier Prime",ui-monospace,monospace;color:var(--red)}
+.under .code{font:bold 20px "American Typewriter","Courier Prime",ui-monospace,monospace;letter-spacing:.06em;background:var(--red);color:#fff;padding:4px 12px;border-radius:8px}
+#trio{width:70%;height:54px}
+.prog{height:6px;border-radius:3px;background:#e6dccf;margin:6px auto 0;max-width:240px;overflow:hidden}.prog div{height:100%;width:0;background:var(--red);transition:width .2s}
+#foil{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
+.lid .gate{text-align:left}.lid .who{text-align:center}
+#out{max-width:560px;margin:16px auto 0}
+</style>
+<main class="wrap">
+<div class="lid">
+ <h2>Scratch the Lid</h2><p>One free card a day with Slice Rewards. Rub the foil to see what's under the lid.</p>
+ <div id="gate"></div>
+ <div class="card" id="card" hidden><div class="under"><canvas id="trio"></canvas><b id="prize"></b><span class="code" id="code" hidden></span></div><canvas id="foil" aria-label="Scratch-off foil. Rub to reveal your prize."></canvas></div>
+ <div class="prog" id="prog" hidden><div id="pb"></div></div><p class="help" id="hint"></p>
+</div>
+<div id="out" aria-live="polite"></div>
+<div id="ladder" style="max-width:560px;margin:0 auto"></div>
+<div id="rules" style="max-width:560px;margin:0 auto"></div>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const c=$('foil');let G,down=false,done=true,RES=null;
+const TOPK={sauce:'onion',veg:'pepr',meat:'pep',top:'olive',bill10:'pep',merch10:'mush',pts25:'mush',pts50:'pep'};
+function trio(k){const cv=$('trio'),{x,W,H}=fit(cv);x.clearRect(0,0,W,H);[0,1,2].forEach(i=>drawTop(x,k,W*(i+.5)/3,H/2,H*.34,0))}
+function deal(res){RES=res;done=false;$('card').hidden=false;$('prog').hidden=false;$('prize').textContent=res.prize.label;$('code').textContent=res.code||('+'+res.pointsWon+' points');$('code').hidden=false;
+  trio(TOPK[res.prize.key]||'pep');$('pb').style.width='0%';$('hint').textContent='Rub with your finger or mouse.';
+  G=fit(c);const {x,W,H}=G;x.globalCompositeOperation='source-over';const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#c9c9c9');g.addColorStop(.5,'#eeeeee');g.addColorStop(1,'#b5b5b5');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(120,120,120,.6)';x.font='bold 22px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';for(let i=0;i<5;i++)x.fillText('SCRATCH · SLICE · REWARDS',W/2,H*(i+.7)/5);x.globalCompositeOperation='destination-out';
+  $('card').scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
+let lastChk=0,lp=null;function rub(e){if(done)return;const r=c.getBoundingClientRect(),{x}=G,px=e.clientX-r.left,py=e.clientY-r.top,rad=Math.max(18,r.width*.05);if(performance.now()-lastChk>250){lastChk=performance.now();check()}x.beginPath();x.arc(px,py,rad,0,7);x.fill();if(lp){x.lineWidth=rad*2;x.lineCap='round';x.beginPath();x.moveTo(lp[0],lp[1]);x.lineTo(px,py);x.stroke()}lp=[px,py];if(Math.random()<.15)beep(2000+Math.random()*800,.02,'sawtooth',.01)}
+function check(){if(done)return;const {x}=G,d=x.getImageData(0,0,c.width,c.height).data;let clear=0;for(let i=3;i<d.length;i+=64)if(d[i]===0)clear++;
+  const fr=clear/(d.length/64);$('pb').style.width=Math.min(100,fr/.55*100)+'%';if(fr>.55)reveal()}
+function reveal(){if(done)return;done=true;mountLadder($('ladder'),CFG,RES.points,r=>{$('out').innerHTML=rewardCardHTML(r);celebrate()});G.x.clearRect(0,0,G.W,G.H);$('hint').textContent='';$('prog').hidden=true;saveWin(RES);$('out').innerHTML=rewardCardHTML(RES);jingle();celebrate()}
+c.addEventListener('pointerdown',e=>{down=true;lp=null;c.setPointerCapture(e.pointerId);rub(e)});c.addEventListener('pointermove',e=>{if(down)rub(e)});
+c.addEventListener('pointerup',()=>{down=false;lp=null;check()});c.addEventListener('pointercancel',()=>{down=false});
+c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal()}});c.tabIndex=0;
+async function go(email,btn,msg){msg.textContent='Getting your card…';btn.disabled=true;const res=await claimReward(email,'scratch');btn.disabled=false;
+  if(!res.ok){msg.textContent=res.already?'You already played today. Next card in '+untilMidnightCT()+'.':(res.error||'Something went wrong.');if(res.already){const w=lastWin();if(w)$('out').innerHTML=rewardCardHTML(w)}return}
+  msg.textContent='';rewardGate($('gate'),{cta:"Get today's card",onGo:go});deal(res)}
+let CFG=REW_FALLBACK;rewardsConfig().then(cfg=>{CFG=cfg;$('rules').innerHTML=rulesHTML(cfg);loadLadder($('ladder'),cfg,r=>{$('out').innerHTML=rewardCardHTML(r);celebrate()})});
+rewardGate($('gate'),{cta:"Get today's card",onGo:go});
+{const w=lastWin();if(w)$('out').innerHTML=rewardCardHTML(w)}
+}
+</script></body></html>

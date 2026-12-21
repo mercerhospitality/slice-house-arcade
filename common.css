@@ -1,0 +1,100 @@
+/* VOICE: neighborhood pizza counter after close, playful but tidy
+   IDEA: the order ticket and the pizza peel, every game sits in a counter housing
+   PICTURE: canvas-drawn slices with real toppings, crust, sauce, cheese
+   COLOUR and TYPE: tomato red band, cheese yellow accent, oven charcoal; American Typewriter (Courier Prime fallback) + Rubik
+   LAYOUT: red top band, game board first, controls under it, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fdfaf5,#17110e);--ink:light-dark(#1e1612,#f6ede2);--mut:light-dark(#6b5a50,#b9a796);--card:light-dark(#fff,#241a15);--line:light-dark(#ecdfd0,#3a2b23);--red:#c8321c;--redd:#8f1f10;--cheese:#ffc23a;--basil:#3f8a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"American Typewriter","Courier Prime",ui-monospace,monospace;font-weight:700;letter-spacing:.01em;line-height:1.05;text-wrap:balance}
+.top{background:var(--red);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top a{color:#fff;text-decoration:none;font-weight:600;padding:10px 14px;border-radius:999px;background:rgba(0,0,0,.2)}
+.top a:focus-visible{outline:3px solid var(--cheese)}
+.top h1{margin:0;font-size:clamp(20px,4vw,32px);flex:1}
+.top .mark{width:38px;height:auto;flex:none}
+.beta{background:var(--cheese);color:#3a1d00;font:600 13px Rubik,sans-serif;padding:4px 10px;border-radius:999px}
+.wrap{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.btn{font:600 16px Rubik,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.btn:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hud{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 14px;min-width:90px}
+.stat b{display:block;font:bold 24px "American Typewriter","Courier Prime",ui-monospace,monospace;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+.board{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(24,12,7,.8);color:#fff;text-align:center;padding:20px;z-index:5}
+.overlay[hidden]{display:none}
+.overlay h2{font-size:clamp(30px,5vw,46px);margin:0 0 8px;color:var(--cheese)}
+.overlay p{max-width:46ch;margin:0 auto 16px}
+.help{color:var(--mut);font-size:14px}
+.lbl{font-size:13px;color:var(--mut);margin:12px 0 6px}
+canvas{display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.snd{font:600 13px Rubik,sans-serif;color:#fff;background:rgba(0,0,0,.2);border:0;border-radius:999px;padding:8px 12px;min-height:36px;cursor:pointer}
+.snd:focus-visible{outline:3px solid var(--cheese)}
+.newbest{display:inline-block;background:var(--cheese);color:#3a1d00;font:700 14px Rubik,sans-serif;padding:3px 10px;border-radius:999px;margin-bottom:8px}
+@keyframes popin{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.overlay>div{animation:popin .25s ease-out}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.stat b.bump{animation:bump .3s ease-out}
+.scroll{overflow-x:auto}@media(max-width:600px){.bar{display:none!important}}
+@media(max-width:600px){.top .beta{display:none}.top{gap:8px}.snd{padding:6px 10px}}
+.sharebox{margin-top:26px;padding:16px 18px;border:2px dashed var(--line);border-radius:16px}
+.sharebox h3{margin:0 0 10px;font-size:20px}
+.share{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.sharebox .share{justify-content:flex-start}
+.share.sm{margin-top:14px}
+.sb{--c:#c8321c;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;border:0;background:var(--c);color:#fff;font:600 14px Rubik,sans-serif;text-decoration:none;cursor:pointer}
+.sb.copy{background:var(--cheese);color:#3a1d00}.sb:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+.sb.rv{background:#fff;color:#c8321c;box-shadow:inset 0 0 0 2px #c8321c}
+.ovlogo{width:44px;height:auto;display:block;margin:0 auto 8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.revwrap{position:fixed;inset:0;background:rgba(20,10,6,.6);display:none;place-items:center;z-index:60;padding:16px;overflow:auto}
+.revwrap.on{display:grid}
+.revbox{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 20px;width:min(460px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative}
+.revbox h2{margin:0 0 4px;font-size:24px}.revlogo{width:40px;height:auto;float:right}
+.revbox fieldset{border:0;padding:0;margin:10px 0}.revbox legend{font-weight:600;margin-bottom:6px}
+.stars5{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+.stars5 input,.seg input{position:absolute;opacity:0;pointer-events:none}
+.stars5 label{font-size:34px;line-height:1;color:var(--line);cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center}
+.stars5 input:checked~label,.stars5 label:hover,.stars5 label:hover~label{color:#e0a91f}
+.stars5 input:focus-visible+label{outline:3px solid var(--cheese);border-radius:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg legend{width:100%}
+.seg label{border:2px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+.seg input:checked+label{border-color:var(--red);color:var(--red);background:light-dark(#fff3ee,#2e1a14)}.seg input:focus-visible+label{outline:3px solid var(--cheese)}
+.fl{display:block;font-weight:600;margin:8px 0;font-size:15px}.fl textarea,.fl input{display:block;width:100%;margin-top:4px;font:16px Rubik,sans-serif;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.revmsg{min-height:22px;font-weight:600;margin:6px 0}
+.lbbox{max-height:90vh;overflow:auto}.lbscore{font:bold 40px "American Typewriter","Courier Prime",monospace;color:var(--red);margin:0 0 6px}
+.lbtabs{margin:10px 0 4px}.lbtabs .btn{min-height:40px;padding:6px 14px}
+.lbl{list-style:none;margin:6px 0 0;padding:0}.lbl li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:7px 8px;border-bottom:1px solid var(--line);align-items:center}
+.lbl li:nth-child(1) b{color:#e0a91f}.lbl li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbl li i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.lbl li.me{background:light-dark(#fff4d6,#3a2c10);border-radius:8px}
+.lbhome{margin:6px 0 10px;padding:16px 18px;border:2px solid var(--line);border-radius:18px;background:linear-gradient(var(--card),light-dark(#fff8ee,#211812))}
+.lbhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.lbhead .btn{min-height:40px;padding:6px 14px}
+.champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.champ{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.champ span{display:block;font-size:12px;color:var(--mut)}.champ b{display:block;font:bold 18px "American Typewriter","Courier Prime",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.champ i{font-style:normal;color:var(--red);font-weight:700}
+/* Slice Rewards */
+.rcard{background:var(--red);color:#fff;border-radius:18px;padding:18px 20px;text-align:center;box-shadow:0 10px 26px rgba(120,30,10,.25)}
+.rcard .kick{font:700 13px/1 Rubik,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffe2b5}
+.rcard h2{font-size:clamp(26px,4.6vw,38px);margin:6px 0;color:var(--cheese,#ffc23a)}
+.rcard p{margin:6px 0}.rcard .help{color:#ffe9d6}
+.rcard .code{font:bold 28px "American Typewriter","Courier Prime",ui-monospace,monospace;letter-spacing:.06em;background:#fff;color:#8f1f10;display:inline-block;padding:6px 16px;border-radius:10px;margin:6px 0;user-select:all}
+.rcard .pts{font-weight:700;background:rgba(0,0,0,.18);border-radius:999px;display:inline-block;padding:4px 12px}
+.gate{display:grid;gap:10px}.gate label{display:grid;gap:4px;font-weight:600}.gate input[type=email]{font:16px Rubik,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.gate .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}.gate .chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#c8321c}
+.btn.big{width:100%;min-height:60px;font-size:21px}.who{margin:0 0 10px}.linkb{background:none;border:0;color:var(--red);text-decoration:underline;cursor:pointer;font:inherit;padding:4px}
+.rules{margin-top:18px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px}.rules summary{cursor:pointer;font-weight:600;min-height:28px}
+.rules table{border-collapse:collapse;width:100%;margin-top:6px}.rules td{padding:5px 4px;border-top:1px solid var(--line)}.rules td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+
+.ladder{margin-top:16px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px}.ladder h3{margin:0 0 8px;font-size:19px}.ladder .pts-n{color:var(--red)}
+.ladder ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.ladder li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--bg);opacity:.75}.ladder li.ok{opacity:1;box-shadow:inset 0 0 0 2px #3f8a3a}
+.ladder li b{min-width:3.2em;font-family:"American Typewriter","Courier Prime",ui-monospace,monospace;color:var(--red)}.ladder li span{flex:1}.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.lbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.lbar div{height:100%;background:linear-gradient(90deg,#e0a91f,#c8321c)}
+.howbtn{margin-right:6px}.howbtn span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffc23a;color:#1e1612;font-weight:800;margin-right:2px}.howbtn em{font-style:normal}
+@media(max-width:560px){.howbtn em{display:none}.howbtn{padding:6px 8px}}
+.howto{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(24,12,7,.72);padding:16px;overflow:auto}
+.howto .hbox{background:#fbf7f0;color:#1e1612;border-radius:18px;padding:20px 22px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:popin .25s ease-out;max-height:calc(100vh - 32px);overflow:auto}
+.howto .hhead{display:flex;align-items:center;gap:10px}.howto .hhead img{width:38px}.howto h2{margin:0;color:#c8321c;font-size:26px}
+.howto .goal{font-weight:600;margin:10px 0}.howto ol{margin:0 0 12px;padding-left:22px;display:grid;gap:6px}.howto .ctl2{background:#f1e6d6;border-radius:12px;padding:8px 12px;margin-bottom:10px}.howto .ctl2 p{margin:4px 0}
+.howto .sc{margin:0 0 14px}.howto .btn{width:100%}

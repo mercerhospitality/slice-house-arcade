@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dough Toss</title>
+<meta name="claude:search" content="A one-button timing game. A power meter sweeps back and forth and you tap to toss spinning pizza dough into the air, stretching it toward a full 18 inches. Toss too hard and it tears. A pizza spinning and stretching game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Dough Toss</h1><span class="beta">Beta</span></header>
+<style>#tc{width:100%;height:480px;background:light-dark(#f3e9dc,#1b1411)}@media(max-width:600px){#tc{height:420px}}</style>
+<main class="wrap">
+<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Size</span><b id="size">8 in</b></div><div class="stat"><span>Tosses</span><b id="tosses">0</b></div><div class="stat"><span>Tears</span><b id="tears">○○○</b></div><div class="stat"><span>Pies</span><b id="pies">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="board"><canvas id="tc" aria-label="Pizza dough and a toss power meter"></canvas>
+<div class="overlay" id="ov"><div><h2 id="ovT">Show off a little</h2><p id="ovP">The meter on the right sweeps up and down. Tap, click or press Space to toss. Land in the green and the dough stretches nicely, and hit the thin white line for a perfect trick and a streak bonus. Yellow stretches a little. Red tears it. Stretch each pie from 8 to 18 inches, and three tears ends your shift.</p><button class="btn pri" id="go">Start tossing</button></div></div></div>
+<p class="help">Each finished pie scores more the fewer tosses it took. The meter speeds up with every pie.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);const c=$('tc');let G=fit(c);
+let streak=0,bestStreak=0;const TRICKS=['Behind the back','Double spin','Overhead flip','Knuckle roll','Shoulder roll','Around the world','The St. Andrews'];
+let size=8,tosses=0,tears=0,pies=0,score=0,m=0,dir=1,air=0,airMax=0,spin=0,running=false,last=0,msg='',msgT=0,tear=0;
+const spd=()=>1.1+pies*.22;
+function zone(v){return v>.92?'red':(v>.79&&v<.85)?'perfect':v>.7?'green':v>.45?'yellow':'low'}
+function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);backdrop(x,W,H,'kitchen');x.save();applyShake(x,dt||0);
+  const mx=W-60,mt=40,mh=H-80;
+  x.fillStyle='rgba(30,18,10,.55)';x.beginPath();x.roundRect?x.roundRect(mx-8,mt-26,40,mh+40,12):x.rect(mx-8,mt-26,40,mh+40);x.fill();
+  x.fillStyle='#fff';x.font='bold 10px Rubik,sans-serif';x.textAlign='center';x.fillText('TOSS',mx+12,mt-10);
+  x.save();x.beginPath();x.roundRect?x.roundRect(mx,mt,24,mh,8):x.rect(mx,mt,24,mh);x.clip();
+  [[0,.45,'#8f7b66'],[.45,.7,'#ffc23a'],[.7,.92,'#3f8a3a'],[.92,1,'#c8321c']].forEach(([a,b,col])=>{const g=x.createLinearGradient(mx,0,mx+24,0);g.addColorStop(0,col);g.addColorStop(.5,shadeHex(col,1.18));g.addColorStop(1,col);x.fillStyle=g;x.fillRect(mx,mt+mh*(1-b),24,mh*(b-a))});
+  x.fillStyle='#fff';x.fillRect(mx,mt+mh*(1-.85),24,mh*.05);x.restore();
+  const my=mt+mh*(1-m);x.fillStyle='#fff';x.strokeStyle='#1e1612';x.lineWidth=2;x.beginPath();x.moveTo(mx-12,my-8);x.lineTo(mx-2,my);x.lineTo(mx-12,my+8);x.closePath();x.fill();x.stroke();x.beginPath();x.moveTo(mx+36,my-8);x.lineTo(mx+26,my);x.lineTo(mx+36,my+8);x.closePath();x.fill();x.stroke();x.fillStyle='rgba(255,255,255,.9)';x.fillRect(mx,my-1.5,24,3);
+  if(streak>1){x.fillStyle='#c8321c';x.font='bold 18px "American Typewriter","Courier Prime",monospace';x.textAlign='left';x.fillText('Streak x'+streak,14,30)}
+  const cx=(W-80)/2,base=H-70,y=base-air*(H-200),R=Math.min((W-120)*.45,H*.36)*(size/18);
+  const R18=Math.min((W-120)*.45,H*.36);x.save();x.setLineDash([6,7]);x.strokeStyle='rgba(200,50,28,.55)';x.lineWidth=2;x.beginPath();x.ellipse(cx,base+34,R18,R18*.2,0,0,7);x.stroke();x.restore();
+  x.fillStyle='rgba(200,50,28,.8)';x.font='bold 11px Rubik,sans-serif';x.textAlign='left';x.fillText('18" goal',cx+R18*.72,base+34+R18*.2+14);
+  x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(cx,base+40,R*(1-air*.4),10,0,0,7);x.fill();
+  // flour cloud while it flies
+  if(air>0&&Math.random()<.5)PARTS.push({x:cx+(Math.random()-.5)*R*1.4,y:y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:20+Math.random()*30,life:.8,max:.8,c:'rgba(255,255,255,.7)',r:1.5+Math.random()*2,g:20});
+  x.save();x.translate(cx,y);x.scale(1,.45+.15*Math.abs(Math.sin(spin)));
+  {const g=x.createRadialGradient(-R*.25,-R*.3,R*.1,0,0,R);g.addColorStop(0,tear>0?'#f0c99a':'#fbe7c2');g.addColorStop(.75,tear>0?'#e4b88a':'#f0d6a6');g.addColorStop(1,'#d9ae73');x.beginPath();x.arc(0,0,R,0,7);x.fillStyle=g;x.fill();
+   x.lineWidth=Math.max(4,R*.1*(1.4-size/18));x.strokeStyle='#dcb07a';x.stroke();x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<14;i++){const a=i*2.4+spin,d=R*(.2+((i*37)%60)/80);x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a)*d,1.5+(i%3),0,7);x.fill()}
+   x.fillStyle='rgba(160,110,50,.18)';for(let i=0;i<8;i++){const a=i*1.7+spin*.5,d=R*(.15+((i*53)%70)/90);x.beginPath();x.ellipse(Math.cos(a)*d,Math.sin(a)*d,3+(i%3),2,a,0,7);x.fill()}}
+  x.rotate(spin);x.strokeStyle='rgba(170,120,60,.4)';x.lineWidth=3;for(let i=0;i<3;i++){x.beginPath();x.arc(0,0,R*(.3+i*.2),i,i+1.6);x.stroke()}
+  if(tear>0){x.strokeStyle='#7a3b12';x.lineWidth=4;x.beginPath();x.moveTo(-R*.1,-R*.2);x.lineTo(R*.15,R*.05);x.lineTo(-R*.05,R*.3);x.stroke()}
+  x.restore();
+  // the pizzaiolo's hands and forearms
+  {const ha=air>0?Math.min(1,air*3):0,hy=base+24-ha*30,spread=Math.max(R*.45,40);[[-1],[1]].forEach(([sd])=>{const hx=cx+sd*spread;x.fillStyle='#f4f4f2';x.beginPath();x.moveTo(hx+sd*22,H+10);x.lineTo(hx+sd*6,hy+10);x.lineTo(hx-sd*16,hy+16);x.lineTo(hx-sd*4,H+10);x.fill();
+    x.fillStyle='#d9a47c';x.beginPath();x.ellipse(hx,hy+6,16,11,sd*.4,0,7);x.fill();x.fillStyle='#c78f66';for(let f=0;f<4;f++){x.beginPath();x.ellipse(hx-sd*10+sd*f*6,hy-2,3.2,6,0,0,7);x.fill()}})}
+  if(msgT>0){x.globalAlpha=Math.min(1,msgT/300);x.fillStyle='#c8321c';x.font='bold 30px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';x.fillText(msg,cx,50);x.globalAlpha=1}
+  partsStep(x,dt||0);floatsStep(x,dt||0);x.restore()}
+function shadeHex(h,f){const n=parseInt(h.slice(1),16);const c=v=>Math.min(255,Math.round(v*f));return`rgb(${c(n>>16)},${c(n>>8&255)},${c(n&255)})`}
+function hud(){$('size').textContent=size.toFixed(1)+' in';$('tosses').textContent=tosses;$('tears').textContent='●'.repeat(tears)+'○'.repeat(3-tears);$('pies').textContent=pies;$('score').textContent=score}
+function say(t){msg=t;msgT=900}
+function toss(){if(!running||air>0)return;const z=zone(m);tosses++;airMax=m;air=.0001;
+  const cx=(G.W-80)/2,by=G.H-70;
+  if(z==='red'){tears++;streak=0;tear=900;size=Math.max(8,size-3);say('Torn. Patch it up');beep(120,.3,'sawtooth');shake(10)}
+  else if(z==='perfect'){streak++;bestStreak=Math.max(bestStreak,streak);size=Math.min(18,size+3.4);say(TRICKS[(Math.random()*TRICKS.length)|0]);burst(cx,by,['#fff','#f0d6a6','#fff'],26,260);floatText(cx,by-60,'Perfect','#ffc23a',26);jingle()}
+  else{if(z!=='green')streak=0;else{streak++;bestStreak=Math.max(bestStreak,streak)}burst(cx,by,'#fff',8,140);const g={green:2.4,yellow:1.2,low:.4}[z];size=Math.min(18,size+g);say({green:'Beautiful',yellow:'Not bad',low:'Barely left your hands'}[z]);beep(z==='green'?700:440,.08,'triangle')}
+  hud();if(tears>=3)setTimeout(end,600)}
+let t0=0;
+function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+  m+=dir*dt*spd();if(m>1){m=1;dir=-1}if(m<0){m=0;dir=1}
+  if(air>0){t0+=dt;air=Math.max(0,Math.sin(Math.min(Math.PI,t0*3.2))*Math.max(.25,airMax));spin+=dt*14;if(t0*3.2>=Math.PI){air=0;t0=0;
+    if(size>=18){pies++;const pts=Math.round(Math.max(100,700-tosses*60)*(1+Math.min(streak,5)*.2));floatText((G.W-80)/2,G.H*.4,'Full 18 inches','#c8321c',30);burst((G.W-80)/2,G.H*.5,['#ffc23a','#c8321c','#fff'],40,320);bump($('score'));score+=pts;say('Full 18 inches. +'+pts);beep(990,.15);size=8;tosses=0;hud()}}}
+  else spin+=dt*2;
+  msgT-=dt*1000;tear-=dt*1000;draw(dt);requestAnimationFrame(loop)}
+function start(){size=8;tosses=tears=pies=score=streak=bestStreak=0;PARTS.length=0;FLOATS.length=0;m=0;air=0;t0=0;running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
+function end(){if(!running)return;running=false;const prev=getHi('toss'),b=setHi('toss',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Apron off';$('ovP').textContent=`You stretched ${pies} full pies for ${score} points with a best streak of ${bestStreak}. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Toss again';$('ov').hidden=false;$('go').focus()}
+$('go').onclick=start;c.addEventListener('pointerdown',toss);
+addEventListener('keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();toss()}});
+$('best').textContent=getHi('toss');const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);hud();draw();
+}
+</script></body></html>

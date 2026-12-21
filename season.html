@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slice House Simulator</title>
+<meta name="claude:search" content="A 50-week pizza shop management game with 16-bit pixel graphics. Set up your shop on a startup budget by picking location, rent, ovens, dough program and parody vendors, then plan each week with a sales calculator for prices, pies to prep, crew hours, wages and scaled marketing, watch the week play out in a top-down pixel shop, and climb a leaderboard. Like Kairosoft games or Pizza Tycoon.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Bungee&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Slice House Simulator</h1><span class="beta">Beta</span></header>
+<style>
+.th{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.th .stat{min-width:0;flex:1 1 105px}
+.scene{aspect-ratio:480/282;background:#1b1b2b;image-rendering:pixelated}
+#sc{width:100%;height:100%;image-rendering:pixelated}
+.px{font-family:"Press Start 2P",monospace}
+.gta{font-family:Bungee,Impact,sans-serif;font-style:italic;letter-spacing:.02em}
+#cashHUD{position:absolute;right:10px;top:6px;font:clamp(16px,3.6vw,30px) Bungee,Impact,sans-serif;font-style:italic;color:#ffd23a;-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000;pointer-events:none}
+#dayHUD{position:absolute;right:12px;top:calc(clamp(16px,3.6vw,30px) + 12px);font:clamp(10px,2vw,14px) Bungee,Impact,sans-serif;color:#fff;text-shadow:2px 2px 0 #000;pointer-events:none}
+#pager{position:absolute;left:10px;top:8px;max-width:min(60%,340px);background:linear-gradient(#9fc59a,#7fa87a);color:#132a12;border:3px solid #2b2b2b;border-radius:6px;padding:5px 8px;font:600 clamp(10px,1.9vw,13px) ui-monospace,Menlo,monospace;box-shadow:inset 0 0 0 2px #bcd9b6,2px 2px 0 rgba(0,0,0,.4);pointer-events:none}
+#pager[hidden]{display:none}
+#banner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transform:scale(1.2);transition:opacity .25s,transform .25s;z-index:4}
+#banner.show{opacity:1;transform:scale(1)}
+#banner b{font:clamp(22px,6vw,52px) Bungee,Impact,sans-serif;font-style:italic;color:#ffd23a;-webkit-text-stroke:2px #000;text-shadow:3px 3px 0 #000}
+#banner span{font:clamp(16px,4vw,34px) Bungee,Impact,sans-serif;font-style:italic;color:#7dff6a;-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 #000}#banner span.bad{color:#ff5a4a}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 26px rgba(80,30,10,.13);overflow:hidden;margin-top:16px}.panel[hidden]{display:none}
+.ph{background:linear-gradient(#e85638,#c8321c 52%,#b02913);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.ph h2{margin:0;font-size:20px;text-shadow:0 1px 0 rgba(0,0,0,.35);flex:1}
+.pb{padding:14px 16px}
+.tabs{display:flex;gap:4px;padding:8px 10px 0;background:light-dark(#f3e6d6,#2b1f19);overflow-x:auto}
+.tab{flex:none;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:linear-gradient(light-dark(#fff,#3a2c24),light-dark(#eadccb,#2b1f19));padding:9px 14px;font:600 14px Rubik,sans-serif;cursor:pointer;color:var(--ink);min-height:42px}
+.tab.on{background:var(--card);color:var(--red);box-shadow:inset 0 3px 0 var(--red)}
+.gb{background:linear-gradient(#ff7c5e,#de4024 48%,#c22f17 52%,#cf3a20);border:1px solid #8f1f10;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.2);border-radius:10px;font:700 15px Rubik,sans-serif;padding:9px 16px;min-height:44px;cursor:pointer}
+.gb.grn{background:linear-gradient(#8fdc6e,#4fa83a 48%,#3d922c 52%,#47a033);border-color:#2b6b1f}
+.gb.gry{background:linear-gradient(light-dark(#fff,#4a3c33),light-dark(#e4ddd4,#33271f) 50%,light-dark(#d8cfc4,#2b2019) 52%,light-dark(#e1d9cf,#30241d));border-color:var(--line);color:var(--ink);text-shadow:none}
+.gb.big{font-size:19px;padding:13px 22px;min-height:56px}.gb:disabled{filter:grayscale(.8);opacity:.5;cursor:default}
+.gb:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+.budget{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+.bbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;display:flex}.bbar i{display:block;height:100%}
+.cat{margin:18px 0 6px;font:700 18px "American Typewriter","Courier Prime",monospace}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
+.opt{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:linear-gradient(var(--card),light-dark(#fbf4ea,#211812));cursor:pointer;color:var(--ink);font:15px Rubik,sans-serif;display:flex;flex-direction:column;gap:4px}
+.opt b{font:700 16px "American Typewriter","Courier Prime",monospace}.opt small{color:var(--mut);font-size:13px}.opt .pz{font-weight:700;color:var(--red)}
+.opt.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:light-dark(#fff3ee,#2e1a14)}
+.calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row2 label{font-weight:600}.row2 b{font:700 19px "American Typewriter","Courier Prime",monospace;text-align:right;white-space:nowrap}
+.row2 .math{grid-column:1/-1;font:13px ui-monospace,Menlo,monospace;color:var(--mut);overflow-wrap:anywhere}
+input[type=range]{width:100%;height:34px;accent-color:var(--red);grid-column:1/-1}
+input[type=text]{font:16px Rubik,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.sum{border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:linear-gradient(var(--card),light-dark(#fbf4ea,#211812));position:sticky;top:8px}
+.sum h3{margin:0 0 8px;font-size:20px}
+.ln{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:15px}.ln b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ln.tot{border-top:2px solid var(--line);margin-top:4px;padding-top:6px;font-weight:700;font-size:16px}
+.vs{display:grid;gap:6px;margin:10px 0}.vs div{display:grid;grid-template-columns:96px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:13px}.vs i{height:14px;border-radius:7px;display:block}
+.neg{color:var(--red)}.pos{color:#3d922c}
+.warn{background:light-dark(#fff4d6,#3a2c10);border:1px solid #e0a91f;border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:linear-gradient(var(--card),light-dark(#fbf4ea,#211812))}.tile span{font-size:12px;color:var(--mut);display:block}.tile b{font:700 clamp(18px,3.5vw,26px) "American Typewriter","Courier Prime",monospace;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:5px 2px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:flex-end;gap:2px;height:110px;border-bottom:2px solid var(--line);margin:8px 0 4px;position:relative}
+.chart i{flex:1;min-width:2px;border-radius:2px 2px 0 0;background:#3d922c}.chart i.n{background:var(--red)}
+.paper{background:#f7f1e3;color:#2a221c;border:1px solid #d9cdb5;border-radius:6px;padding:12px 16px;font-family:Georgia,serif;margin-bottom:12px}
+.paper h3{font:700 20px Georgia,serif;margin:2px 0 6px}.paper p{margin:0 0 6px;font-size:15px}
+.lb{width:100%;font-size:15px}.lb td:first-child{width:28px;font-weight:700}
+.stars{color:#e0a91f;white-space:nowrap}
+.mk .row2 small{grid-column:1/-1;color:var(--mut);font-size:13px}
+@media(max-width:760px){.calc{grid-template-columns:1fr}.sum{position:static}.big3{grid-template-columns:1fr 1fr 1fr}.ph h2{font-size:17px}}
+.savebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.savebar .gb{min-height:38px;font-size:13px;padding:6px 12px}#svmsg{font-weight:700}#svmsg b{font-family:monospace;font-size:17px;letter-spacing:.05em;user-select:all}
+</style>
+<main class="wrap">
+<div class="th"><div class="stat"><span>Week</span><b id="hW">-</b></div><div class="stat"><span>Cash</span><b id="hC">-</b></div><div class="stat"><span>Rating</span><b id="hR" class="stars">-</b></div><div class="stat"><span>Loan</span><b id="hL">-</b></div><div class="stat"><span>Season profit</span><b id="hP">-</b></div></div>
+<div class="board scene"><canvas id="sc" aria-label="Overhead city view of your pizza shop, its block and the streets around it"></canvas><div id="pager" hidden></div><div id="cashHUD"></div><div id="dayHUD"></div><div id="banner"></div>
+<div class="overlay" id="title" style="background:radial-gradient(circle,rgba(10,8,20,.72) 30%,rgba(10,8,20,.25) 80%)"><div><h2 class="gta" style="font-size:clamp(26px,6.5vw,60px);line-height:1;color:#ffd23a;-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 #000;margin:0 0 6px">SLICE HOUSE</h2><div class="gta" style="font-size:clamp(14px,3vw,24px);color:#fff;text-shadow:2px 2px 0 #000">SIMULATOR</div><p style="font-size:15px">Open your own pizza shop with a startup budget, then run it week by week for a full 50-week year.</p>
+<div class="row" style="justify-content:center"><button class="gb grn" id="new">New season</button><button class="gb gry" id="cont" hidden>Continue</button></div><div class="row loadrow" style="justify-content:center;margin-top:8px"><label class="gb gry" style="display:inline-flex;align-items:center">📂 Load save file<input type="file" id="ldf" accept=".slicesave,.json,application/json,text/plain" hidden></label><form id="ldc" class="row" style="gap:6px"><input id="ldcode" placeholder="SLICE-XXXX-XXXX" maxlength="16" autocomplete="off" aria-label="Save code" style="font:700 15px monospace;padding:9px;border-radius:10px;border:1px solid var(--line);width:12em;text-transform:uppercase"><button class="gb gry" type="submit">☁ Load code</button></form></div><p id="ldmsg" role="status" style="min-height:1.2em;margin:6px 0 0"></p></div></div></div>
+
+<section class="panel" id="setup" hidden><div class="ph"><h2>Set up your shop</h2></div><div class="budget" id="budget"></div><div class="pb" id="setupB"></div></section>
+<section class="panel" id="plan" hidden><div class="ph"><h2 id="planT">Week 1 plan</h2><button class="gb grn big" id="run">Run the week</button></div><div class="savebar"><button class="gb gry" type="button" id="svf">💾 Save to file</button><button class="gb gry" type="button" id="svc">☁ Save code</button><span id="svmsg" role="status"></span></div><div class="tabs" id="tabs"></div><div class="pb" id="planB"></div></section>
+<section class="panel" id="play" hidden><div class="ph"><h2 id="playT">The week is on</h2><button class="gb gry" id="fast">Speed up</button><button class="gb" id="skip">Skip to the report</button></div><div class="pb"><div class="big3" id="playTiles"></div></div></section>
+<section class="panel" id="rep" hidden><div class="ph"><h2 id="repT">Week report</h2><button class="gb grn big" id="next">Plan next week</button></div><div class="pb" id="repB"></div></section>
+<section class="panel" id="fin" hidden><div class="ph"><h2>Season over</h2></div><div class="pb" id="finB"></div></section>
+<section class="panel" id="lbP"><div class="ph"><h2>Leaderboard</h2></div><div class="pb" id="lbB"></div></section>
+<p class="help">Beta. A love letter to old top-down crime games, minus the crime. Every brand here is a parody and the numbers are a game model, not real Slice House costs. The leaderboard lives in this browser for now; a shared one can come with the owner login.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const money=v=>(v<0?'-$':'$')+Math.abs(Math.round(v)).toLocaleString();
+const m2=v=>'$'+(+v).toFixed(2);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=a=>a[(Math.random()*a.length)|0];
+const BUDGET=45000,WEEKS=50,REF={slice:3.75,pie:26,drink:2.75};
+const LOC={strip:{n:'Strip mall by the highway',rent:900,tr:.75,sea:'flat',d:'Cheap rent and easy parking, but most people are just driving by.'},corner:{n:'Neighborhood corner',rent:1400,tr:1,sea:'flat',d:'Steady locals all year. The safe pick.'},main:{n:'Main street, historic district',rent:2100,tr:1.3,sea:'mid',d:'Foot traffic, date nights and tourists in season.'},beach:{n:'Beachfront boardwalk',rent:3000,tr:1.6,sea:'beach',d:'Insane summers and spring break. Winters are a ghost town.'}};
+const OVEN={conv:{n:'Conveyor-Matic 3000',p:4500,cap:16,q:-.25,d:'Fast and foolproof. Pies come out a little flat.'},deck:{n:'Blodgit Deck Oven',p:7000,cap:10,q:.1,d:'The classic stone deck. Great crust, a little slower.'},brick:{n:'Fuego Brick Dome',p:12000,cap:12,q:.3,d:'Wood fired, gorgeous char, and people love watching it.'}};
+const DOUGH={frozen:{n:'DoughBro frozen pucks',p:0,ball:1.6,q:-.35,d:'Thaw and go. $1.60 a ball, no mixer, no prep hours. Tastes like it.'},house:{n:'Make it in-house',p:6000,ball:.55,q:.3,d:'Buy a HoeBart 60-quart mixer. 55 cents a ball plus prep hours, and a real cold ferment.'}};
+const FLOUR={arthur:{n:"Sir Arthur's Unbleached",c:.12,q:.15,d:'Unbleached, unbromated, and smug about it.'},bleachy:{n:"Bleachy's Budget Flour",c:0,q:-.1,d:'Whiter than it has any right to be.'}};
+const CHEESE={grand:{n:'Grandioso Whole Milk Mozz',c:4.1,q:.35,d:'The good stuff. Stretches, browns, and people can tell.'},kurdz:{n:'Kurdz Value Cheez Blend',c:2.3,q:-.35,d:'Technically cheese-adjacent.'}};
+const SAUCE={marz:{n:'San Marzipano Imported',c:1.1,q:.2,d:'Volcanic soil tomatoes, allegedly.'},can:{n:'Can-O-Mato Paste',c:.45,q:-.2,d:'Comes in a can the size of a paint bucket.'}};
+const TOPP={cupper:{n:"Cupper's Craft Pepperoni",c:1.6,q:.15,d:'Curls into crispy little cups.'},mystery:{n:'Mystery Meat Rounds',c:.7,q:-.2,d:'Do not ask what is in them.'}};
+const SODA={koka:{n:'Koka-Kolo',p:1500,c:.35,att:.52,tr:1.03,d:'The red one. People drive across town for it. $1,500 branded cooler.'},pebsy:{n:'Pebsy',p:0,c:.25,att:.4,tr:.98,d:'Free cooler. Customers ask if Pebsy is okay. It is not.'}};
+const POS={square:{n:'Squarish',p:900,fee:.026,sp:1.1,tr:1,d:'Fast, clean, 2.6 percent card fees.'},toast:{n:'Toastie',p:0,fee:.035,sp:1.05,tr:1,d:'Free hardware, 3.5 percent fees, and it will not stop offering you loans.'},cash:{n:'Cash box and a notepad',p:0,fee:0,sp:.8,tr:.95,d:'No fees. Also no cards, so some people walk.'}};
+const DECOR={bare:{n:'Bare bones',p:0,q:-.1,tr:1,d:'Folding chairs and a fluorescent hum.'},cozy:{n:'Cozy neighborhood spot',p:6000,q:.1,tr:1.03,d:'Wood tables, warm lights, a plant that is still alive.'},insta:{n:'Picture-perfect',p:15000,q:.25,tr:1.08,d:'Neon, a mural, the works. People post it.'}};
+const MKT=[{id:'social',n:'Social ads',max:.22,k:450,top:2500,st:50,d:'Cheap to start, strongest per dollar at small budgets.'},{id:'radio',n:'Local radio',max:.2,k:1100,top:5000,st:100,d:'Reaches commuters. Needs real money to matter.'},{id:'flyer',n:'Flyers and door hangers',max:.1,k:250,top:1200,st:25,d:'Neighborhood only, maxes out fast.'},{id:'board',n:'Billboard',max:.16,k:1500,top:6000,st:250,d:'Big, slow, expensive. Better at busy locations.'},{id:'team',n:'Sponsor a local team',max:.06,k:350,top:1500,st:50,d:'Small traffic bump and goodwill that slowly lifts your rating.'}];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SEA={flat:[.85,.9,1,1.05,1.05,1.1,1.12,1.08,1,.97,.95,.9],mid:[.8,.85,1.1,1.15,1.12,1.25,1.3,1.22,1,.95,.9,.88],beach:[.55,.62,1.15,1.25,1.25,1.5,1.6,1.45,.95,.8,.68,.62]};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DW=[.11,.11,.12,.14,.17,.2,.15];
+let S=null,pick=null,phase='title',tab='calc',R=null,play=null;
+const month=w=>Math.min(11,Math.floor((w-1)/50*12));
+function newPick(){pick={name:'',loc:'corner',oven:'deck',ovens:1,dough:'frozen',flour:'bleachy',cheese:'kurdz',sauce:'can',tops:'mystery',soda:'pebsy',pos:'toast',decor:'bare'}}
+function setupCost(p){return LOC[p.loc].rent*2+OVEN[p.oven].p*p.ovens+DOUGH[p.dough].p+SODA[p.soda].p+POS[p.pos].p+DECOR[p.decor].p}
+function startSeason(){const p=pick;const cost=setupCost(p);S={...p,name:p.name.trim()||'Slice House',week:1,cash:BUDGET-cost,loan:0,rep:3,crew:3,wage:14,skill:.9,prices:{...REF},pies:420,mkt:{social:200,radio:0,flyer:0,board:0,team:0},equip:cost-LOC[p.loc].rent*2,hist:[],hurr:false,comp:0,goodwill:0,ev:null,st:{rev:0,profit:0,slices:0,pies:0,cust:0,lost:0,waste:0,food:0,labor:0,peak:3,critic:null}};
+  S.ev=rollEvent();S.pies=suggestPies();save();phase='plan';tab='calc';show();jingle()}
+function save(){try{localStorage.setItem('shArcade.season',JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('shArcade.season')||'null');if(s&&s.week)return s}catch(e){}return null}
+/* ---------- events ---------- */
+const EV={superbowl:['Big Game Sunday','The biggest pizza day of the year lands this week.',1.25],spring:['Spring break','College kids everywhere. Beach spots go wild.',0],july4:['Fourth of July week','Fireworks, cookouts and a lot of pizza.',1.3],school:['Back to school','Families are back on a routine.',1.1],halloween:['Halloween week','Parties and late-night orders.',1.12],thanks:['Thanksgiving week','Everybody is eating turkey at home.',.82],holiday:['Holiday slowdown','Folks are traveling or cooking at home.',.8],hurricane:['Hurricane watch','A storm is coming in. Expect to close for about three days.',.45],critic:['Food critic in town','A reviewer from the paper is making the rounds. This week counts double for your rating.',1],viral:['You went viral','A video of your pies is blowing up online.',1.35],cheese:['Cheese prices spike','Every cheese supplier raised prices 20 percent this week.',1],comp:['MegaPie opens nearby','A national chain is running opening deals for four weeks.',1],feature:['Local news feature','Channel 7 is running a story on local pizza.',1.15],convention:['Convention in town','Hotels are full and people want dinner.',1.2]};
+function rollEvent(){const w=S.week;if(w===6)return'superbowl';if(w>=10&&w<=13)return'spring';if(w===27)return'july4';if(w===35)return'school';if(w===44)return'halloween';if(w===47)return'thanks';if(w>=49)return'holiday';
+  if(!S.hurr&&w>=32&&w<=42&&Math.random()<.18){S.hurr=true;return'hurricane'}if(Math.random()<.32){const pool=['critic','cheese','feature','convention'];if(S.rep>=3.8)pool.push('viral');if(S.comp<=0&&w>6)pool.push('comp');const e=rnd(pool);if(e==='comp')S.comp=4;return e}return null}
+/* ---------- the model ---------- */
+const boost=(m,sp)=>m.max*(1-Math.exp(-sp/m.k));
+function perPie(){const ch=CHEESE[S.cheese].c*(S.ev==='cheese'?1.2:1),dough=DOUGH[S.dough].ball+(S.dough==='house'?FLOUR[S.flour].c:0);return{dough,cheese:ch,sauce:SAUCE[S.sauce].c,tops:TOPP[S.tops].c*.6,box:.35,total:dough+ch+SAUCE[S.sauce].c+TOPP[S.tops].c*.6+.35}}
+function quality(){let q=3+CHEESE[S.cheese].q+SAUCE[S.sauce].q+TOPP[S.tops].q+DOUGH[S.dough].q+(S.dough==='house'?FLOUR[S.flour].q:0)+OVEN[S.oven].q+DECOR[S.decor].q;return clamp(q,1,5)}
+function model(rand){const L=LOC[S.loc],ev=S.ev,mk=1+MKT.reduce((a,m)=>a+boost(m,S.mkt[m.id]||0)*(m.id==='board'?L.tr/1.2:1),0);
+  let evM=ev&&EV[ev][2]?EV[ev][2]:1;if(ev==='spring')evM=L.sea==='beach'?1.6:L.sea==='mid'?1.25:1.1;
+  const tol=1+(S.rep-3)*.09+(quality()-3)*.05,priceF=Math.pow(REF.slice*tol/S.prices.slice,1.25)*Math.pow(REF.pie*tol/S.prices.pie,.35);
+  let cust=1150*L.tr*SEA[L.sea][month(S.week)]*evM*mk*priceF*Math.pow(S.rep/3,1.4)*SODA[S.soda].tr*DECOR[S.decor].tr*POS[S.pos].tr*(S.comp>0?.88:1);
+  if(rand)cust*=.9+Math.random()*.2;
+  const pieShare=clamp(.16*Math.pow(REF.pie*tol/S.prices.pie,1.2),.07,.32),per=(1-pieShare)*1.8+pieShare*8.8;
+  const broke=rand&&Math.random()<.05&&S.ovens>0,ovensOn=Math.max(0,S.ovens-(broke?1:0)),flu=rand&&Math.random()<.06;
+  const crewOn=Math.max(1,S.crew-(flu?1:0)),wageF=clamp(.85+(S.wage-11)*.05,.8,1.25);
+  const ovenCap=ovensOn*OVEN[S.oven].cap*42*8*(ev==='hurricane'?.55:1),crewCap=crewOn*14*S.skill*wageF*POS[S.pos].sp*84*.45*(ev==='hurricane'?.55:1),supply=S.pies*8;
+  const servedC=Math.min(cust,crewCap),lostCrew=cust-servedC,want=servedC*per,sold=Math.min(want,ovenCap,supply),frac=want?sold/want:0;
+  const lostOven=sold<want&&ovenCap<=supply?(want-sold)/per:0,lostSupply=sold<want&&supply<ovenCap?(want-sold)/per:0,served=servedC*frac;
+  const drinkAtt=SODA[S.soda].att*clamp(Math.pow(REF.drink/S.prices.drink,1.6),.3,1.5),drinks=served*drinkAtt;
+  const revSlice=served*(1-pieShare)*1.8*S.prices.slice,revPie=served*pieShare*1.1*S.prices.pie,revDrink=drinks*S.prices.drink,rev=revSlice+revPie+revDrink;
+  const pp=perPie(),food=S.pies*pp.total,drinkCost=drinks*SODA[S.soda].c,labor=S.crew*84*S.wage*1.1,prep=S.dough==='house'?S.pies*.03*S.wage*1.1:0,rent=L.rent,util=450+120*S.ovens,over=1300,mkt=MKT.reduce((a,m)=>a+(S.mkt[m.id]||0),0),fees=rev*POS[S.pos].fee,int=S.loan*.003,repair=broke?650:0;
+  const costs={'Food (pies prepped)':food,'Drinks':drinkCost,'Crew wages':labor,'Dough prep hours':prep,'Rent':rent,'Utilities':util,'Manager, insurance and permits':over,'Marketing':mkt,'Card fees':fees,'Paper goods, cleaning, repairs':rev*.06,'Loan interest':int,'Oven repair':repair};const cost=Object.values(costs).reduce((a,b)=>a+b,0);
+  const lostAll=lostCrew+lostOven+lostSupply,q=quality(),service=clamp(5-(lostCrew+lostOven)/Math.max(1,cust)*9+(S.wage>=16?.2:S.wage<12?-.3:0),1,5),value=clamp(3+(REF.slice/S.prices.slice-1)*3+(REF.pie/S.prices.pie-1)*1.5,1,5);
+  const wr=clamp(q*.6+service*.25+value*.15+(rand?(Math.random()-.5)*.3:0),1,5);
+  return{cust,served,sold,want,lostCrew,lostOven,lostSupply,lostAll,drinks,rev,revSlice,revPie,revDrink,costs,cost,profit:rev-cost,ovenCap,crewCap,supply,waste:Math.max(0,(supply-sold)/8),q,service,value,wr,broke,flu,pp,pieShare,per}}
+function suggestPies(){const m=model(false);return clamp(Math.round(Math.min(m.cust*m.per,m.ovenCap,m.crewCap*m.per)/8*1.05/10)*10,40,1600)}
+/* ---------- weekly flow ---------- */
+function runWeek(){R=model(true);const L=LOC[S.loc];S.cash+=R.profit;S.st.rev+=R.rev;S.st.profit+=R.profit;S.st.slices+=R.sold;S.st.pies+=S.pies;S.st.cust+=R.served;S.st.lost+=R.lostAll;S.st.waste+=R.waste;S.st.food+=R.costs['Food (pies prepped)'];S.st.labor+=R.costs['Crew wages']+R.costs['Dough prep hours'];
+  const old=S.rep,k=S.ev==='critic'?.5:.3;S.goodwill+=boost(MKT[4],S.mkt.team||0)*.25;S.rep=clamp(S.rep+(R.wr-S.rep)*k+Math.min(.02,S.goodwill*.02),1,5);S.st.peak=Math.max(S.st.peak,S.rep);if(S.ev==='critic')S.st.critic=R.wr;
+  R.old=old;R.week=S.week;R.ev=S.ev;R.pies=S.pies;R.tip=tipFor(R);S.hist.push({w:S.week,profit:R.profit,rev:R.rev,rep:S.rep,served:R.served,lost:R.lostAll});
+  S.skill=clamp(S.skill+(S.wage>=13?.012:.002)-(S.wage<12&&Math.random()<.3?.08:0),.7,1.35);
+  play={t:0,day:0,dur:1.9,fast:false,spawned:0,daySpr:R.served/7/9,lostSpr:R.lostAll/7/9,acc:0,lacc:0,tally:{rev:0,sold:0}};phase='play';show()}
+function tipFor(r){if(r.lostCrew>r.cust*.06)return`Your crew could not keep up. About ${Math.round(r.lostCrew)} people walked out of a long line, so add someone to the line or pay a bit more to get faster people.`;
+  if(r.lostOven>r.cust*.06)return`Your ovens maxed out. ${Math.round(r.lostOven)} customers left without pizza. Another oven would pay for itself.`;
+  if(r.lostSupply>r.cust*.04)return`You sold out of prepped pies. Prep more next week, about ${Math.round(r.want/8)} would have covered it.`;
+  if(r.waste>r.sold/8*.15)return`You tossed ${Math.round(r.waste)} unsold pies. Prep closer to what you sell.`;
+  if(r.q<3.2)return'Customers are noticing the ingredients. Better cheese or in-house dough would lift your rating.';
+  return'Clean week. Keep the line moving and the quality up.'}
+function finishWeek(){if(phase!=='play')return;play=null;phase='rep';show();showBanner(`WEEK ${R.week} ${R.profit>=0?'PASSED':'FAILED'}`,(R.profit>=0?'+':'')+money(R.profit),R.profit>=0)}
+function nextWeek(){S.week++;S.comp--;if(S.cash<0){const need=Math.ceil(-S.cash/5000)*5000;if(S.loan+need<=50000){S.loan+=need;S.cash+=need;toast(`Bay Bank covered you with a ${money(need)} loan`)}else return endSeason(true)}
+  if(S.week>WEEKS)return endSeason(false);S.ev=rollEvent();save();phase='plan';tab='calc';show()}
+function endSeason(broke){phase='fin';setTimeout(()=>showBanner(broke?'BUSTED':'SEASON COMPLETE',money(Math.round(S.cash-S.loan+S.equip*.5)),!broke),300);const score=Math.round(S.cash-S.loan+S.equip*.5);let lb=[];try{lb=JSON.parse(localStorage.getItem('shArcade.seasonLB')||'[]')}catch(e){}
+  lb.push({n:S.name,loc:LOC[S.loc].n,score,rep:+S.rep.toFixed(2),wk:Math.min(S.week,WEEKS),broke});lb.sort((a,b)=>b.score-a.score);lb=lb.slice(0,10);try{localStorage.setItem('shArcade.seasonLB',JSON.stringify(lb));localStorage.removeItem('shArcade.season')}catch(e){}
+  const prev=getHi('season');setHi('season',score);S.final={score,broke,best:score>prev};show();if(!broke&&score>prev)celebrate();jingle()}
+let tT=0;function toast(t){pager(t)}
+/* ---------- UI ---------- */
+function stars(r){const f=Math.round(r*2)/2;return'★'.repeat(Math.floor(f))+(f%1?'½':'')+'☆'.repeat(5-Math.ceil(f))}
+function hud(){if(!S){['hW','hC','hR','hL','hP'].forEach(i=>$(i).textContent='-');return}$('hW').textContent=`${Math.min(S.week,WEEKS)} of ${WEEKS}`;$('hC').textContent=money(S.cash);$('hR').textContent=stars(S.rep)+' '+S.rep.toFixed(1);$('hL').textContent=money(S.loan);$('hP').textContent=money(S.st.profit)}
+function show(){$('title').hidden=phase!=='title';$('setup').hidden=phase!=='setup';$('plan').hidden=phase!=='plan';$('play').hidden=phase!=='play';$('rep').hidden=phase!=='rep';$('fin').hidden=phase!=='fin';
+  if(phase==='setup')renderSetup();if(phase==='plan')renderPlan();if(phase==='rep')renderRep();if(phase==='fin')renderFin();if(phase==='play'){$('playT').textContent=`Week ${S.week}, ${MON[month(S.week)]}`;$('fast').textContent='Speed up'}
+  renderLB();hud();$('cashHUD').textContent=S?money(S.cash):'';$('dayHUD').textContent=S&&phase!=='play'?`WEEK ${Math.min(S.week,WEEKS)}`:'';pager(S&&(phase==='plan'||phase==='play')?(S.ev?'NEWS: '+EV[S.ev][0]:phase==='play'?'':'Quiet week on the bay.'):'')}
+function optCards(key,obj,extra){return`<div class="opts">${Object.entries(obj).map(([k,o])=>`<button class="opt ${pick[key]===k?'on':''}" data-k="${key}" data-v="${k}"><b>${esc(o.n)}</b><span class="pz">${extra?extra(o):o.p?money(o.p):'No upfront cost'}</span><small>${esc(o.d||'')}</small></button>`).join('')}</div>`}
+function renderSetup(){const cost=setupCost(pick),left=BUDGET-cost;
+  $('budget').innerHTML=`<div class="ln"><span>Startup budget ${money(BUDGET)}</span><b class="${left<5000?'neg':''}">${money(left)} left for operating cash</b></div><div class="bbar"><i style="width:${clamp(cost/BUDGET*100,0,100)}%;background:${left<5000?'#c8321c':'#e0a91f'}"></i><i style="width:${clamp(left/BUDGET*100,0,100)}%;background:#3d922c"></i></div>${left<5000?'<div class="warn">You need at least $5,000 left over to cover payroll and food in week one. Something has to give.</div>':''}`;
+  $('setupB').innerHTML=`<div class="cat">Name your shop</div><input type="text" id="sname" maxlength="28" placeholder="Slice House" value="${esc(pick.name)}">
+  <div class="cat">1. Location</div>${optCards('loc',LOC,o=>`${money(o.rent)} a week rent, ${money(o.rent*2)} deposit`)}
+  <div class="cat">2. Ovens</div>${optCards('oven',OVEN,o=>`${money(o.p)} each · ${o.cap} pies an hour`)}
+  <div class="row2"><label for="novens">How many ovens</label><b id="nov">${pick.ovens}</b><input type="range" id="novens" min="1" max="4" value="${pick.ovens}"><span class="math">${pick.ovens} × ${money(OVEN[pick.oven].p)} = ${money(pick.ovens*OVEN[pick.oven].p)}</span></div>
+  <div class="cat">3. Dough program</div>${optCards('dough',DOUGH)}
+  ${pick.dough==='house'?`<div class="cat">Flour</div>${optCards('flour',FLOUR,o=>o.c?`+${m2(o.c)} a dough ball`:'Cheapest')}`:''}
+  <div class="cat">4. Cheese</div>${optCards('cheese',CHEESE,o=>`${m2(o.c)} a pie`)}
+  <div class="cat">5. Tomatoes</div>${optCards('sauce',SAUCE,o=>`${m2(o.c)} a pie`)}
+  <div class="cat">6. Pepperoni</div>${optCards('tops',TOPP,o=>`${m2(o.c)} a topped pie`)}
+  <div class="cat">7. Drink cooler</div>${optCards('soda',SODA)}
+  <div class="cat">8. Register</div>${optCards('pos',POS)}
+  <div class="cat">9. Dining room</div>${optCards('decor',DECOR)}
+  <div class="row" style="margin-top:18px"><button class="gb grn big" id="go" ${left<5000?'disabled':''}>Open for business</button></div>`;
+  $('sname').oninput=e=>pick.name=e.target.value;$('novens').oninput=e=>{pick.ovens=+e.target.value;renderSetup()};
+  $('go').onclick=startSeason}
+$('setupB').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;pick[b.dataset.k]=b.dataset.v;beep(500,.03,'triangle');const y=scrollY;renderSetup();scrollTo(0,y)});
+const TABS=[['calc','Sales calculator'],['mkt','Marketing'],['shop','Equipment and vendors'],['bank','Bank'],['stats','Season stats']];
+function renderPlan(){const ev=S.ev?EV[S.ev]:null;$('planT').textContent=`Week ${S.week} of ${WEEKS} · ${MON[month(S.week)]}`;
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab ${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('');const B=$('planB');
+  const paper=`<div class="paper"><h3>${ev?esc(ev[0]):'A regular week on the bay'}</h3><p>${ev?esc(ev[1]):'Nothing special on the calendar. Good week to dial things in.'}${S.comp>0&&S.ev!=='comp'?` MegaPie is still running deals for ${S.comp} more week${S.comp>1?'s':''}.`:''}</p></div>`;
+  if(tab==='calc'){B.innerHTML=paper+`<div class="calc"><div>
+    <div class="row2"><label for="ps">Price per slice</label><b id="v_ps"></b><input type="range" id="ps" min="2" max="7" step=".25" value="${S.prices.slice}"></div>
+    <div class="row2"><label for="pp">Whole 18-inch pie</label><b id="v_pp"></b><input type="range" id="pp" min="14" max="42" step="1" value="${S.prices.pie}"></div>
+    <div class="row2"><label for="pd">Fountain drink</label><b id="v_pd"></b><input type="range" id="pd" min="1" max="5" step=".25" value="${S.prices.drink}"></div>
+    <div class="row2"><label for="np">Pies to prep this week</label><b id="v_np"></b><input type="range" id="np" min="40" max="1600" step="10" value="${S.pies}"><span class="math" id="m_np"></span></div>
+    <div class="row2"><label for="cr">People on the line</label><b id="v_cr"></b><input type="range" id="cr" min="1" max="10" step="1" value="${S.crew}"></div>
+    <div class="row2"><label for="wg">Hourly wage</label><b id="v_wg"></b><input type="range" id="wg" min="10" max="22" step=".5" value="${S.wage}"><span class="math" id="m_cr"></span></div>
+    <button class="gb gry" id="sug" style="margin-top:10px">Prep what the forecast says</button></div>
+    <div><div class="sum" id="sum"></div></div></div>`;calc()}
+  else if(tab==='mkt'){B.innerHTML=paper+`<div class="mk">${MKT.map(m=>`<div class="row2"><label for="mk_${m.id}">${m.n}</label><b id="v_${m.id}"></b><input type="range" id="mk_${m.id}" data-m="${m.id}" min="0" max="${m.top}" step="${m.st}" value="${S.mkt[m.id]||0}"><small id="e_${m.id}"></small></div>`).join('')}</div><div class="sum" id="sum" style="margin-top:14px;position:static"></div>`;calc()}
+  else if(tab==='shop'){const ov=OVEN[S.oven];B.innerHTML=`<div class="opts">
+    <div class="opt"><b>Add a ${esc(ov.n)}</b><span class="pz">${money(ov.p)}</span><small>You have ${S.ovens} of 4. Each adds about ${ov.cap*42} pies of weekly capacity.</small><button class="gb grn" data-a="oven" ${S.ovens>=4||S.cash<ov.p?'disabled':''}>${S.ovens>=4?'Maxed out':'Buy'}</button></div>
+    ${S.dough==='frozen'?`<div class="opt"><b>Buy a HoeBart mixer</b><span class="pz">${money(6000)}</span><small>Switch to in-house dough: cheaper per ball and better crust, plus prep hours.</small><button class="gb grn" data-a="mixer" ${S.cash<6000?'disabled':''}>Buy</button></div>`:''}
+    ${S.soda==='pebsy'?`<div class="opt"><b>Switch to Koka-Kolo</b><span class="pz">${money(1500)}</span><small>More drink sales and a few more customers.</small><button class="gb grn" data-a="koka" ${S.cash<1500?'disabled':''}>Switch</button></div>`:''}
+    ${S.decor!=='insta'?`<div class="opt"><b>Remodel the dining room</b><span class="pz">${money(DECOR[S.decor==='bare'?'cozy':'insta'].p-DECOR[S.decor].p)}</span><small>Up to ${esc(DECOR[S.decor==='bare'?'cozy':'insta'].n)}.</small><button class="gb grn" data-a="decor" ${S.cash<DECOR[S.decor==='bare'?'cozy':'insta'].p-DECOR[S.decor].p?'disabled':''}>Remodel</button></div>`:''}
+    ${S.pos!=='square'?`<div class="opt"><b>Switch to Squarish</b><span class="pz">${money(900)}</span><small>Lower fees, faster line.</small><button class="gb grn" data-a="square" ${S.cash<900?'disabled':''}>Switch</button></div>`:''}</div>
+    <div class="cat">Vendors (switch any week, no fee)</div>
+    ${vend('cheese',CHEESE)}${vend('sauce',SAUCE)}${vend('tops',TOPP)}${S.dough==='house'?vend('flour',FLOUR):''}`}
+  else if(tab==='bank'){B.innerHTML=`<div class="calc"><div><div class="tile"><span>Bay Bank small business loan</span><b>${money(S.loan)}</b></div><p class="help">Interest is 0.3 percent of the balance each week. The bank lends up to $50,000, and steps in automatically if you end a week in the red.</p></div><div class="row" style="align-content:flex-start"><button class="gb" data-a="borrow" ${S.loan>=50000?'disabled':''}>Borrow $5,000</button><button class="gb gry" data-a="repay" ${S.loan<=0||S.cash<5000?'disabled':''}>Repay $5,000</button><button class="gb gry" data-a="repayall" ${S.loan<=0||S.cash<S.loan?'disabled':''}>Repay it all</button></div></div>`}
+  else if(tab==='stats'){B.innerHTML=statsHTML()}}
+function vend(k,obj){return`<div class="opts" style="margin-bottom:8px">${Object.entries(obj).map(([v,o])=>`<button class="opt ${S[k]===v?'on':''}" data-vk="${k}" data-vv="${v}"><b>${esc(o.n)}</b><span class="pz">${m2(o.c)}${k==='flour'?' extra a ball':' a pie'}</span><small>${esc(o.d)}</small></button>`).join('')}</div>`}
+function calc(){const g=(id,v)=>{const e=$(id);if(e)e.textContent=v};const m=model(false),pp=m.pp;
+  g('v_ps',m2(S.prices.slice));g('v_pp',m2(S.prices.pie));g('v_pd',m2(S.prices.drink));g('v_np',S.pies);g('v_cr',S.crew);g('v_wg',m2(S.wage)+'/hr');
+  g('m_np',`${m2(pp.dough)} dough + ${m2(pp.cheese)} cheese + ${m2(pp.sauce)} sauce + ${m2(pp.tops)} toppings + $0.35 box = ${m2(pp.total)} a pie × ${S.pies} = ${money(pp.total*S.pies)}`);
+  g('m_cr',`${S.crew} people × 84 open hours × ${m2(S.wage)} × 1.10 payroll tax = ${money(S.crew*84*S.wage*1.1)}${S.dough==='house'?` · plus dough prep ${S.pies} balls × 0.03 hr × ${m2(S.wage)} × 1.10 = ${money(S.pies*.03*S.wage*1.1)}`:''}`);
+  MKT.forEach(mm=>{const sp=S.mkt[mm.id]||0,b=boost(mm,sp)*(mm.id==='board'?LOC[S.loc].tr/1.2:1);g('v_'+mm.id,money(sp));g('e_'+mm.id,`${mm.d} At ${money(sp)}: about +${(b*100).toFixed(1)} percent customers (max +${Math.round(mm.max*100)}).`)});
+  const potential=S.pies*8*((1-m.pieShare)*1.8*S.prices.slice+m.pieShare*1.1*S.prices.pie)/m.per+m.drinks*S.prices.drink;
+  const margin=((1-m.pieShare)*1.8*S.prices.slice+m.pieShare*1.1*S.prices.pie)/m.per;const fixed=m.cost;const be=Math.ceil((fixed-m.revDrink)/margin);
+  const mx=Math.max(fixed,potential,m.rev,1);const bn=m.lostCrew>m.cust*.04?'your crew':m.lostOven>m.cust*.04?'your ovens':m.lostSupply>m.cust*.03?'pies prepped':null;
+  const el=$('sum');if(!el)return;el.innerHTML=`<h3>This week at a glance</h3>
+  <div class="ln"><span>Forecast customers</span><b>${Math.round(m.cust*.9).toLocaleString()} to ${Math.round(m.cust*1.1).toLocaleString()}</b></div>
+  <div class="ln"><span>Slices they want</span><b>${Math.round(m.cust*m.per).toLocaleString()}</b></div>
+  <div class="ln"><span>Ovens can bake</span><b>${Math.round(m.ovenCap).toLocaleString()} slices</b></div>
+  <div class="ln"><span>Crew can serve</span><b>${Math.round(m.crewCap).toLocaleString()} people</b></div>
+  <div class="ln"><span>You are prepping</span><b>${(S.pies*8).toLocaleString()} slices</b></div>
+  <div class="vs"><div><span>Total liability</span><i style="width:${fixed/mx*100}%;background:linear-gradient(#ff7c5e,#c22f17)"></i><b>${money(fixed)}</b></div><div><span>Potential if it all sells</span><i style="width:${potential/mx*100}%;background:linear-gradient(#ffe27a,#e0a91f)"></i><b>${money(potential)}</b></div><div><span>Forecast sales</span><i style="width:${m.rev/mx*100}%;background:linear-gradient(#8fdc6e,#3d922c)"></i><b>${money(m.rev)}</b></div></div>
+  <div class="ln"><span>Break even at about</span><b>${be.toLocaleString()} slices</b></div>
+  <div class="ln tot"><span>Forecast profit</span><b class="${m.profit<0?'neg':'pos'}">${money(m.profit)}</b></div>
+  <div class="ln"><span>Food cost</span><b>${(m.costs['Food (pies prepped)']/Math.max(1,m.rev)*100).toFixed(0)}% of sales</b></div><div class="ln"><span>Labor cost</span><b>${((m.costs['Crew wages']+m.costs['Dough prep hours'])/Math.max(1,m.rev)*100).toFixed(0)}% of sales</b></div>
+  ${bn?`<div class="warn">Bottleneck: ${bn}. ${bn==='your crew'?'Add people or raise pay for faster hands.':bn==='your ovens'?'You need more oven capacity.':'Prep more pies or you will sell out.'}</div>`:m.waste>S.pies*.15?`<div class="warn">You are prepping about ${Math.round(m.waste)} more pies than the forecast says you will sell.</div>`:''}
+  <p class="help" style="margin-bottom:0">Forecasts assume a normal week. Weather, luck and surprises can swing it 10 percent either way.</p>`}
+$('planB').addEventListener('input',e=>{const t=e.target,v=+t.value;if(t.id==='ps')S.prices.slice=v;else if(t.id==='pp')S.prices.pie=v;else if(t.id==='pd')S.prices.drink=v;else if(t.id==='np')S.pies=v;else if(t.id==='cr')S.crew=v;else if(t.id==='wg')S.wage=v;else if(t.dataset.m)S.mkt[t.dataset.m]=v;calc()});
+$('planB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(b.id==='sug'){S.pies=suggestPies();renderPlan();return}
+  if(b.dataset.vk){S[b.dataset.vk]=b.dataset.vv}
+  else if(a==='oven'){S.cash-=OVEN[S.oven].p;S.equip+=OVEN[S.oven].p;S.ovens++;burst(240,200,['#ffc23a','#fff'],24,80);showBanner('NEW OVEN','INSTALLED',true)}
+  else if(a==='mixer'){S.cash-=6000;S.equip+=6000;S.dough='house'}else if(a==='koka'){S.cash-=1500;S.equip+=1500;S.soda='koka'}
+  else if(a==='decor'){const nx=S.decor==='bare'?'cozy':'insta',c=DECOR[nx].p-DECOR[S.decor].p;S.cash-=c;S.equip+=c;S.decor=nx}else if(a==='square'){S.cash-=900;S.equip+=900;S.pos='square'}
+  else if(a==='borrow'){S.loan+=5000;S.cash+=5000}else if(a==='repay'){S.loan-=5000;S.cash-=5000}else if(a==='repayall'){S.cash-=S.loan;S.loan=0}else return;
+  beep(700,.05,'triangle');renderPlan();hud()});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPlan()}});
+$('run').onclick=()=>{runWeek();jingle()};
+$('skip').onclick=()=>{if(phase==='play')finishWeek()};$('fast').onclick=()=>{if(play){play.fast=!play.fast;$('fast').textContent=play.fast?'Normal speed':'Speed up'}};
+$('next').onclick=()=>nextWeek();
+function renderRep(){const r=R,w=S.hist;const mx=Math.max(1,...w.map(h=>Math.abs(h.profit)));
+  $('repT').textContent=`Week ${r.week} report`;$('next').textContent=r.week>=WEEKS?'Finish the season':'Plan next week';
+  $('repB').innerHTML=`<div class="big3"><div class="tile"><span>Sales</span><b>${money(r.rev)}</b></div><div class="tile"><span>Costs</span><b>${money(r.cost)}</b></div><div class="tile"><span>Profit</span><b class="${r.profit<0?'neg':'pos'}">${money(r.profit)}</b></div></div>
+  <div class="warn" style="margin:0 0 12px">${esc(r.tip)}${r.broke?' One oven broke down this week and cost $650 to fix.':''}${r.flu?' Someone called out sick, so you were short a person.':''}${S.pos==='toast'&&Math.random()<.5?' Toastie emailed again about a "pre-approved" loan. You deleted it.':''}</div>
+  <div class="calc"><div><table><tr><td>Slices sold by the slice</td><td>${money(r.revSlice)}</td></tr><tr><td>Whole pies</td><td>${money(r.revPie)}</td></tr><tr><td>Drinks (${esc(SODA[S.soda].n)})</td><td>${money(r.revDrink)}</td></tr>
+  ${Object.entries(r.costs).filter(([,v])=>v>0.5).map(([k,v])=>`<tr><td class="neg">${k}</td><td class="neg">-${money(v)}</td></tr>`).join('')}</table></div>
+  <div><table><tr><td>Customers served</td><td>${Math.round(r.served).toLocaleString()}</td></tr><tr><td>Walked out: line too long</td><td>${Math.round(r.lostCrew)}</td></tr><tr><td>Walked out: ovens maxed</td><td>${Math.round(r.lostOven)}</td></tr><tr><td>Walked out: sold out</td><td>${Math.round(r.lostSupply)}</td></tr><tr><td>Slices sold</td><td>${Math.round(r.sold).toLocaleString()}</td></tr><tr><td>Pies tossed</td><td>${Math.round(r.waste)}</td></tr>
+  <tr><td>Quality / service / value</td><td>${r.q.toFixed(1)} / ${r.service.toFixed(1)} / ${r.value.toFixed(1)}</td></tr><tr><td>Rating</td><td><span class="stars">${stars(S.rep)}</span> ${r.old.toFixed(2)} → ${S.rep.toFixed(2)}</td></tr></table></div></div>
+  <h3 style="margin:16px 0 0;font-size:18px">Profit by week</h3><div class="chart">${w.map(h=>`<i class="${h.profit<0?'n':''}" style="height:${Math.max(2,Math.abs(h.profit)/mx*100)}%" title="Week ${h.w}: ${money(h.profit)}"></i>`).join('')}</div>`;
+  if(r.profit>0)jingle()}
+function statsHTML(){const s=S.st,h=S.hist,best=h.reduce((a,b)=>!a||b.profit>a.profit?b:a,null),worst=h.reduce((a,b)=>!a||b.profit<a.profit?b:a,null);
+  const rows=[['Shop',`${esc(S.name)}, ${esc(LOC[S.loc].n)}`],['Setup',`${S.ovens} × ${esc(OVEN[S.oven].n)}, ${esc(DOUGH[S.dough].n)}, ${esc(CHEESE[S.cheese].n)}, ${esc(SODA[S.soda].n)}`],['Weeks played',h.length],['Total sales',money(s.rev)],['Total profit',money(s.profit)],['Customers served',Math.round(s.cust).toLocaleString()],['Customers lost',Math.round(s.lost).toLocaleString()],['Slices sold',Math.round(s.slices).toLocaleString()],['Pies prepped',Math.round(s.pies).toLocaleString()],['Pies tossed',`${Math.round(s.waste).toLocaleString()} (${(s.waste/Math.max(1,s.pies)*100).toFixed(1)}%)`],['Food cost',`${(s.food/Math.max(1,s.rev)*100).toFixed(1)}% of sales`],['Labor cost',`${(s.labor/Math.max(1,s.rev)*100).toFixed(1)}% of sales`],['Average ticket',m2(s.rev/Math.max(1,s.cust))],['Peak rating',s.peak.toFixed(2)],['Critic score',s.critic?s.critic.toFixed(1)+' stars':'No visit yet'],['Best week',best?`Week ${best.w}, ${money(best.profit)}`:'-'],['Worst week',worst?`Week ${worst.w}, ${money(worst.profit)}`:'-'],['Profitable weeks',`${h.filter(x=>x.profit>0).length} of ${h.length}`]];
+  return`<table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`}
+function renderFin(){const f=S.final,score=f.score,rank=f.broke?'Closed for good':score>=350000?'Pizza Empire':score>=250000?'Bay County Legend':score>=160000?'Local Institution':score>=90000?'Neighborhood Favorite':'Scraping By';
+  $('finB').innerHTML=`<div class="big3"><div class="tile"><span>Final score</span><b>${money(score)}</b></div><div class="tile"><span>Rank</span><b>${rank}</b></div><div class="tile"><span>Final rating</span><b class="stars">${S.rep.toFixed(2)} ★</b></div></div>
+  <p>${f.broke?'The bank stopped lending and the doors closed early. The setup choices are everything, so try a different mix.':`Score is your cash, minus loans, plus half of what you put into equipment. ${f.best?'That is your best season yet.':''}`}</p>${statsHTML()}<div class="row" style="margin-top:14px"><button class="gb grn big" id="again">Start a new season</button></div>`;
+  $('again').onclick=()=>{S=null;phase='title';$('cont').hidden=true;show()}}
+function renderLB(){let lb=[];try{lb=JSON.parse(localStorage.getItem('shArcade.seasonLB')||'[]')}catch(e){}
+  $('lbB').innerHTML=lb.length?`<table class="lb">${lb.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(e.n)}<div class="help" style="margin:0">${esc(e.loc)} · ${e.broke?'closed in week '+e.wk:'rated '+e.rep}</div></td><td>${money(e.score)}</td></tr>`).join('')}</table>`:'<p class="help" style="margin:0">No finished seasons yet. Run one all the way to week 50 to get on the board.</p>'}
+/* ---------- saves: file download/upload and cloud save codes ---------- */
+const SAVE_SALT='slice-house-sim-v1';
+function fp(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+function packSave(){const d=JSON.stringify(S);return JSON.stringify({game:'slice-house-simulator',v:1,saved:new Date().toISOString(),data:d,sig:fp(SAVE_SALT+d)})}
+function unpackSave(t){let o;try{o=JSON.parse(t)}catch(e){throw new Error('That file is not a Slice House Simulator save.')}
+  if(!o||o.game!=='slice-house-simulator'||typeof o.data!=='string')throw new Error('That file is not a Slice House Simulator save.');
+  if(fp(SAVE_SALT+o.data)!==o.sig)throw new Error('That save was edited, so it can not be loaded.');const x=JSON.parse(o.data);if(!x||!x.week)throw new Error('That save is empty.');return x}
+function resume(x){S=x;save();phase=S.final?'fin':'plan';tab='calc';show();jingle()}
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='SLICE-';for(let i=0;i<8;i++){c+=A[(Math.random()*A.length)|0];if(i===3)c+='-'}return c}
+function normCode(t){const c=String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^SLICE/,'');return c.length===8?'SLICE-'+c.slice(0,4)+'-'+c.slice(4):''}
+$('svf').onclick=()=>{const m=$('svmsg');try{const blob=new Blob([packSave()],{type:'application/json'}),a=document.createElement('a'),nm=String(S.name||'my-slice-shop').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'my-slice-shop';
+  a.href=URL.createObjectURL(blob);a.download=nm+'-week-'+S.week+'.slicesave';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);m.textContent='Saved. Look in your downloads.'}catch(e){m.textContent='This browser blocked the download. Use Save code instead.'}};
+$('svc').onclick=async()=>{const m=$('svmsg'),btn=$('svc');if(!WIX_CLIENT_ID){m.textContent='Save codes work on slice.house/arcade.';return}
+  if(await amBanned()){m.textContent='Saving is turned off for this device.';return}
+  btn.disabled=true;m.textContent='Saving…';const code=S.cloudCode||newCode();S.cloudCode=code;save();
+  try{const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadeSaves',dataItem:{data:{code,shopName:String(S.name||'').slice(0,40),week:S.week,playerId:playerId(),save:packSave()}}})});
+    if(!r.ok)throw new Error(r.status);m.innerHTML='Your save code: <b>'+code+'</b> Write it down. It loads this shop on any device.'}catch(e){m.textContent='Could not reach the save server. Try Save to file instead.'}btn.disabled=false};
+$('ldf').onchange=async e=>{const f=e.target.files&&e.target.files[0],m=$('ldmsg');if(!f)return;try{if(f.size>2e6)throw new Error('That file is too big to be a save.');resume(unpackSave(await f.text()))}catch(err){m.textContent=err.message}e.target.value=''};
+$('ldc').onsubmit=async e=>{e.preventDefault();const m=$('ldmsg'),code=normCode($('ldcode').value);if(!code){m.textContent='Save codes look like SLICE-7K2Q-9M4X.';return}
+  m.textContent='Loading…';try{const rows=await wixQuery('ArcadeSaves',{filter:{code:{$eq:code}},sort:[{fieldName:'_createdDate',order:'DESC'}],paging:{limit:1}});if(!rows.length)throw new Error('No shop found for that code.');resume(unpackSave(rows[0].save))}
+  catch(err){m.textContent=/No shop|edited|not a|empty/.test(err.message)?err.message:'Save codes work on slice.house/arcade. Could not reach the save server.'}};
+$('new').onclick=()=>{newPick();phase='setup';show()};$('cont').onclick=()=>{const s=load();if(s){S=s;phase='plan';tab='calc';show()}};
+/* ---------- PS1-era top-down city: pseudo-3D buildings, textures, night lights ---------- */
+const c=$('sc'),BW=480,BH=282,buf=document.createElement('canvas');buf.width=BW;buf.height=BH;const b=buf.getContext('2d');let G=fit(c);
+const SKIN=['#f1c7a5','#e0ac85','#c68a62','#8d5a3b','#5e3a24'],SHIRT=['#2f7fb0','#3f8a3a','#e0a91f','#8e44ad','#e67e22','#16a085','#d35400','#c0392b','#f06292','#1abc9c','#ecf0f1','#34495e'],HAIR=['#2b1b10','#4a2c17','#8b5a2b','#d8b26e','#111','#a0522d'];
+let peeps=[],walkers=[],crewS=[],SL=[],cars=[],tick=0,banner=0,cam={x:225,y:228,t:0},drops=[],flashT=0;
+const WW=560,WH=340,K=.0062;
+function look(){return{skin:rnd(SKIN),shirt:rnd(SHIRT),hair:rnd(HAIR)}}
+function noiseTile(base,amt,size,seed){const cv=document.createElement('canvas');cv.width=cv.height=size;const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,size,size);const R=rng(seed);
+  for(let i=0;i<size*size*.6;i++){const v=(R()-.5)*amt;x.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;x.fillRect((R()*size)|0,(R()*size)|0,1,1)}return b.createPattern(cv,'repeat')}
+const TEX={};
+function tex(){if(TEX.ok)return;TEX.ok=1;TEX.asphalt=noiseTile('#3a3d43',.18,32,1);TEX.walk=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=16;const x=cv.getContext('2d');x.fillStyle='#b9b2a6';x.fillRect(0,0,16,16);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,15,16,1);x.fillRect(15,0,1,16);x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,0,16,1);return b.createPattern(cv,'repeat')})();
+  TEX.grass=noiseTile('#4f8a3c',.22,32,3);TEX.sand=noiseTile('#dcc58c',.16,32,4);TEX.lot=noiseTile('#55595f',.16,32,5);TEX.gravel=noiseTile('#7d7a76',.25,16,6);TEX.brick=(()=>{const cv=document.createElement('canvas');cv.width=16;cv.height=8;const x=cv.getContext('2d');x.fillStyle='#8a3c28';x.fillRect(0,0,16,8);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,3,16,1);x.fillRect(0,7,16,1);x.fillRect(4,0,1,3);x.fillRect(12,4,1,3);return b.createPattern(cv,'repeat')})();
+  TEX.plaza=noiseTile('#9a8f80',.14,32,7)}
+// world to buffer projection
+function camSet(){const z=cam.z||1.3;b.setTransform(z,0,0,z,BW/2-cam.x*z,BH/2-cam.y*z)}
+function proj(x,y,h){const z=cam.z||1.3,f=1+h*K;return[BW/2+(x-cam.x)*z*f,BH/2+(y-cam.y)*z*f]}
+function shade(h,a){const n=parseInt(h.slice(1),16);const cl=v=>Math.max(0,Math.min(255,v));return`rgb(${cl((n>>16)+a)},${cl((n>>8&255)+a)},${cl((n&255)+a)})`}
+function quad(p,fill){b.beginPath();b.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)b.lineTo(p[i][0],p[i][1]);b.closePath();b.fillStyle=fill;b.fill()}
+function building(B,night){const {x,y,w,h,ht,col,roof}=B;const base=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>proj(p[0],p[1],0)),top=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>proj(p[0],p[1],ht));
+  b.setTransform(1,0,0,1,0,0);
+  // shadow
+  const sh=[[x+3,y+4],[x+w+ht*.18,y+4],[x+w+ht*.18,y+h+ht*.22],[x+3,y+h+ht*.22]].map(p=>proj(p[0],p[1],0));quad(sh,'rgba(0,0,0,.28)');
+  const faces=[[0,1,-34],[1,2,-12],[2,3,10],[3,0,-22]];
+  faces.forEach(([i,j,lt])=>{const pts=[base[i],base[j],top[j],top[i]];quad(pts,shade(col,lt));
+    if(B.win){const rows=Math.max(1,Math.floor(ht/9));for(let r=0;r<rows;r++){const tt=(r+.55)/rows;const n=Math.max(2,Math.floor((i%2?h:w)/9));for(let k=0;k<n;k++){const u=(k+.5)/n,lit=night>.25&&((B.seed+r*7+k*13+i)%5<2);
+      const a=[base[i][0]+(base[j][0]-base[i][0])*u,base[i][1]+(base[j][1]-base[i][1])*u],t2=[top[i][0]+(top[j][0]-top[i][0])*u,top[i][1]+(top[j][1]-top[i][1])*u];
+      const px=a[0]+(t2[0]-a[0])*tt,py=a[1]+(t2[1]-a[1])*tt;b.fillStyle=lit?'#ffd77a':'rgba(40,60,80,.55)';b.fillRect(px-1.2,py-1,2.4,2)}}}});
+  quad(top,roof||shade(col,24));
+  b.fillStyle=TEX.gravel;b.globalAlpha=.22;b.beginPath();b.moveTo(top[0][0],top[0][1]);top.forEach(p=>b.lineTo(p[0],p[1]));b.closePath();b.fill();b.globalAlpha=1;
+  b.strokeStyle='rgba(255,255,255,.18)';b.lineWidth=1;b.beginPath();b.moveTo(top[0][0],top[0][1]);top.forEach(p=>b.lineTo(p[0],p[1]));b.closePath();b.stroke();
+  if(B.ridge){const m1=proj(x,y+h/2,ht+6),m2=proj(x+w,y+h/2,ht+6);quad([top[0],top[1],m2,m1],shade(col,40));quad([m1,m2,top[2],top[3]],shade(col,8))}
+  if(B.ac){const a=proj(x+6,y+6,ht+3),a2=proj(x+16,y+14,ht+3);b.fillStyle='#c3c8cc';b.fillRect(a[0],a[1],a2[0]-a[0],a2[1]-a[1]);b.fillStyle='#777';b.fillRect(a[0]+2,a[1]+2,3,3)}
+  if(B.sign){const s=proj(x+w/2,y+h-1,ht*.55);b.fillStyle=B.sign.bg;b.fillRect(s[0]-B.sign.w/2,s[1]-4,B.sign.w,8);b.fillStyle=B.sign.fg;b.font='bold 6px monospace';b.textAlign='center';b.fillText(B.sign.t,s[0],s[1]+2)}
+  camSet()}
+function tree(x,y,r,palm){b.fillStyle='rgba(0,0,0,.25)';b.beginPath();b.ellipse(x+3,y+4,r,r*.8,0,0,7);b.fill();
+  if(palm){const sw=Math.sin(tick/30+x)*(S&&S.ev==='hurricane'?3:1);b.strokeStyle='#2f7a3a';b.lineWidth=2.4;for(let i=0;i<6;i++){const a=i/6*Math.PI*2+sw*.2;b.beginPath();b.moveTo(x,y);b.quadraticCurveTo(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6-2,x+Math.cos(a)*r+sw,y+Math.sin(a)*r);b.stroke()}b.fillStyle='#6b4a2a';b.beginPath();b.arc(x,y,2,0,7);b.fill();return}
+  b.fillStyle='#2c6b34';b.beginPath();b.arc(x,y,r,0,7);b.fill();b.fillStyle='#3f8a46';b.beginPath();b.arc(x-r*.3,y-r*.3,r*.6,0,7);b.fill();b.fillStyle='rgba(255,255,255,.12)';b.beginPath();b.arc(x-r*.4,y-r*.45,r*.25,0,7);b.fill()}
+function ped(x,y,L,f,staff,carry,dir){const st=((f>>2)%2)?1:-1;b.fillStyle='rgba(0,0,0,.3)';b.beginPath();b.ellipse(x+1,y+2,3,1.6,0,0,7);b.fill();
+  b.fillStyle='#222';b.fillRect(x-2,y-1+st*.6,1.4,2.2);b.fillRect(x+.8,y-1-st*.6,1.4,2.2);
+  b.fillStyle=staff?'#f4f4f4':L.shirt;b.fillRect(x-2.5,y-3.5,5,4);if(staff){b.fillStyle='#c8321c';b.fillRect(x-1.6,y-2.6,3.2,3)}
+  b.fillStyle=L.skin;b.beginPath();b.arc(x,y-5,2,0,7);b.fill();b.fillStyle=staff?'#c8321c':L.hair;b.beginPath();b.arc(x,y-5.6,2,Math.PI,0);b.fill();
+  if(carry==='box'){b.fillStyle='#f4ead6';b.fillRect(x-3.5,y-2,7,2.2);b.fillStyle='#c8321c';b.fillRect(x-3.5,y-2,7,.8)}else if(carry==='slice'){b.fillStyle='#f2c04e';b.beginPath();b.moveTo(x+2.5,y-3);b.lineTo(x+5.5,y-3);b.lineTo(x+4,y);b.fill()}}
+function car(cr,night){const hz=cr.dir==='e'||cr.dir==='w',L=20,Wd=10,w=hz?L:Wd,h=hz?Wd:L,x=cr.x,y=cr.y,f=cr.dir==='e'||cr.dir==='s'?1:-1;
+  b.fillStyle='rgba(0,0,0,.35)';b.fillRect(x-w/2+2,y-h/2+3,w,h);
+  const g=hz?b.createLinearGradient(0,y-h/2,0,y+h/2):b.createLinearGradient(x-w/2,0,x+w/2,0);const col=cr.cop?'#e8e8e8':cr.col;g.addColorStop(0,shade(col,40));g.addColorStop(.5,col);g.addColorStop(1,shade(col,-45));b.fillStyle=g;b.fillRect(x-w/2,y-h/2,w,h);
+  b.fillStyle='rgba(20,30,40,.85)';if(hz){b.fillRect(x+f*3-2,y-h/2+1.5,4,h-3);b.fillRect(x-f*5-1.5,y-h/2+1.5,3,h-3);b.fillStyle=shade(col,15);b.fillRect(x-f*1-2.5,y-h/2+1.5,5,h-3)}else{b.fillRect(x-w/2+1.5,y+f*3-2,w-3,4);b.fillRect(x-w/2+1.5,y-f*5-1.5,w-3,3);b.fillStyle=shade(col,15);b.fillRect(x-w/2+1.5,y-f*1-2.5,w-3,5)}
+  if(cr.cop){b.fillStyle='#1e1e1e';hz?b.fillRect(x-1,y-h/2,2,h):b.fillRect(x-w/2,y-1,w,2);const on=(tick>>3)%2;b.fillStyle=on?'#ff2a2a':'#2a6aff';b.fillRect(x-1.5,y-1.5,3,3)}
+  b.fillStyle=night>.2?'#fff6c8':'#e8e2c0';const hx=hz?x+f*w/2:x,hy=hz?y:y+f*h/2;hz?(b.fillRect(hx-f*1,y-h/2+1,1.2,2),b.fillRect(hx-f*1,y+h/2-3,1.2,2)):(b.fillRect(x-w/2+1,hy-f*1,2,1.2),b.fillRect(x+w/2-3,hy-f*1,2,1.2));
+  b.fillStyle='#ff3a2a';const tx=hz?x-f*w/2:x,ty=hz?y:y-f*h/2;hz?(b.fillRect(tx,y-h/2+1,1,2),b.fillRect(tx,y+h/2-3,1,2)):(b.fillRect(x-w/2+1,ty,2,1),b.fillRect(x+w/2-3,ty,2,1))}
+function oven(x,y,type,on){const fl=on&&(tick>>2)%2;if(type==='brick'){b.fillStyle='#7a321c';b.beginPath();b.arc(x+7,y+7,8,0,7);b.fill();b.fillStyle='#9a4a2a';b.beginPath();b.arc(x+5,y+5,4,0,7);b.fill();b.fillStyle=on?(fl?'#ffb03a':'#ff6a1a'):'#2a120a';b.beginPath();b.arc(x+7,y+11,3,0,7);b.fill()}
+  else if(type==='conv'){b.fillStyle='#8d969e';b.fillRect(x-3,y+2,22,10);b.fillStyle='#555';for(let i=0;i<6;i++)b.fillRect(x-2+i*4,y+3,2,8);b.fillStyle=on?(fl?'#ffb03a':'#ff6a1a'):'#3a2a20';b.fillRect(x+4,y+4,8,6)}
+  else{b.fillStyle='#a9b1b8';b.fillRect(x,y,15,13);b.fillStyle='#dfe4e8';b.fillRect(x,y,15,1.5);b.fillStyle=on?(fl?'#ffb03a':'#ff6a1a'):'#3a2a20';b.fillRect(x+2,y+3,11,6)}}
+function layout(loc){const L=[];const R=rng(9);
+  if(loc==='main'){[[6,14,70,110,58,'#7a4030'],[84,20,60,104,40,'#6e5848'],[152,10,88,114,70,'#5c4a6a'],[250,20,60,104,34,'#7d5a3a'],[318,8,46,118,48,'#46586a'],[432,10,110,116,64,'#6a3a2a'],[438,206,104,118,42,'#55606a'],[300,214,58,110,28,'#7a4a3a']].forEach(([x,y,w,h,ht,col],i)=>L.push({x,y,w,h,ht,col,win:1,ac:1,seed:i*11}));L[2].sign={t:'HOTEL',bg:'#1e1612',fg:'#ff5ad8',w:28};L[5].sign={t:'BAR',bg:'#1e1612',fg:'#7dff6a',w:18}}
+  else if(loc==='corner'){[[10,66,54,40,16,'#8e5b3c'],[92,72,50,36,14,'#5d6d7e'],[170,62,58,44,18,'#a0522d'],[262,70,48,38,14,'#6b4f3a'],[440,60,52,40,16,'#7a3d2b'],[450,230,60,44,16,'#5d6d7e'],[310,236,44,38,14,'#8e5b3c']].forEach(([x,y,w,h,ht,col],i)=>L.push({x,y,w,h,ht,col,ridge:1,seed:i}))}
+  else if(loc==='strip'){L.push({x:432,y:14,w:116,h:112,ht:30,col:'#9aa0a6',ac:1,win:0,seed:3,sign:{t:'MEGAMART',bg:'#c8321c',fg:'#fff',w:46}});L.push({x:440,y:214,w:100,h:106,ht:22,col:'#8a8f94',ac:1,seed:5,sign:{t:'GAS',bg:'#2f7fb0',fg:'#fff',w:20}})}
+  else{[[440,10,96,110,88,'#e9e2d0'],[444,214,90,110,52,'#cfd9e2'],[300,226,52,90,24,'#3f8a8a']].forEach(([x,y,w,h,ht,col],i)=>L.push({x,y,w,h,ht,col,win:1,ac:1,seed:i*5}));L[0].sign={t:'BAY HOTEL',bg:'#2f7fb0',fg:'#fff',w:40}}
+  return L}
+let LAY=null,LAYLOC=null;
+function todNight(){if(phase==='play'&&play){const t=play.t/play.dur;return t<.12?.55*(1-t/.12):t>.66?Math.min(.75,(t-.66)*2.4):0}return phase==='title'?.42:phase==='rep'||phase==='fin'?.6:.18}
+function scene(dt){tick++;tex();const sp=S||{loc:'main',oven:'brick',ovens:3,dough:'house',soda:'koka',decor:'insta',pos:'square',crew:4,name:'Slice House'};const loc=sp.loc,dec=sp.decor;
+  if(LAYLOC!==loc){LAY=layout(loc);LAYLOC=loc}
+  cam.t+=dt*(play&&play.fast?2:1);cam.x=262+Math.sin(cam.t*.11)*34;cam.y=178+Math.cos(cam.t*.07)*20;cam.z=1.04+Math.sin(cam.t*.05)*.05;
+  const night=todNight(),rain=S&&(S.ev==='hurricane'||S.week%6===3);
+  b.setTransform(1,0,0,1,0,0);b.fillStyle='#111';b.fillRect(0,0,BW,BH);camSet();
+  // ground by location
+  b.fillStyle=loc==='beach'?TEX.sand:loc==='strip'?TEX.lot:loc==='corner'?TEX.grass:TEX.plaza;b.fillRect(-60,-60,WW+120,WH+120);
+  if(loc==='beach'){const wv=tick/20;b.fillStyle='#1f6fa8';b.fillRect(-60,-60,WW+120,130);b.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<20;i++){const yy=-40+i*5.5,o=(wv*6+i*23)%60;for(let xx=-60;xx<WW+60;xx+=60)b.fillRect(xx+o,yy,18,1)}b.fillStyle='#f4f0e0';for(let xx=-60;xx<WW+60;xx+=8)b.fillRect(xx,68+Math.sin(xx/14+wv)*2,8,3);
+    [[40,92,'#c8321c'],[110,104,'#ffc23a'],[200,88,'#2f7fb0'],[300,100,'#3f8a3a']].forEach(([ux,uy,col])=>{b.fillStyle='rgba(0,0,0,.2)';b.beginPath();b.arc(ux+3,uy+4,9,0,7);b.fill();b.fillStyle=col;b.beginPath();b.arc(ux,uy,9,0,7);b.fill();b.fillStyle='#fff';for(let k=0;k<4;k++){b.beginPath();b.moveTo(ux,uy);b.arc(ux,uy,9,k*Math.PI/2,k*Math.PI/2+.5);b.fill()}});
+    b.fillStyle='#8a5e34';b.fillRect(-60,124,436,14);b.fillStyle='rgba(0,0,0,.2)';for(let xx=-60;xx<376;xx+=6)b.fillRect(xx,124,1,14)}
+  if(loc==='strip'){b.fillStyle='rgba(255,255,255,.75)';for(let xx=0;xx<360;xx+=20){b.fillRect(xx,20,1,40);b.fillRect(xx,80,1,40)}[[10,40,'#c0392b'],[70,30,'#2f7fb0'],[130,96,'#f1c40f'],[190,36,'#ecf0f1'],[290,100,'#2c3e50'],[330,34,'#16a085']].forEach(([px,py,col])=>car({x:px,y:py,dir:'s',col},night))}
+  if(loc==='corner'){[[70,44,14,'#4ac0e8'],[230,40,12,'#4ac0e8']].forEach(([px,py,r,col])=>{b.fillStyle='#e9e2d6';b.fillRect(px-r-3,py-r*.6-3,r*2+6,r*1.2+6);b.fillStyle=col;b.fillRect(px-r,py-r*.6,r*2,r*1.2);b.fillStyle='rgba(255,255,255,.35)';b.fillRect(px-r+2,py-r*.6+2,r,1.5)})}
+  // roads
+  b.fillStyle=TEX.walk;b.fillRect(-60,138,WW+120,12);b.fillRect(-60,186,WW+120,12);b.fillRect(368,-60,12,WH+120);b.fillRect(416,-60,12,WH+120);
+  b.fillStyle=TEX.asphalt;b.fillRect(-60,150,WW+120,36);b.fillRect(380,-60,36,WH+120);
+  b.fillStyle='#e8d36a';for(let xx=-60;xx<WW+60;xx+=18)if(xx<372||xx>420)b.fillRect(xx,167.5,9,1);for(let yy=-60;yy<WH+60;yy+=18)if(yy<146||yy>190)b.fillRect(397.5,yy,1,9);
+  b.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<7;i++){b.fillRect(382+i*5,140,3,8);b.fillRect(382+i*5,188,3,8);b.fillRect(370,152+i*5,8,3);b.fillRect(418,152+i*5,8,3)}
+  b.fillStyle='rgba(0,0,0,.25)';[[120,172],[300,160],[398,240]].forEach(([mx,my])=>{b.beginPath();b.arc(mx,my,3,0,7);b.fill()});
+  b.strokeStyle='rgba(0,0,0,.25)';b.lineWidth=.6;b.beginPath();b.moveTo(40,156);b.lineTo(52,162);b.lineTo(48,170);b.moveTo(250,178);b.lineTo(262,174);b.stroke();
+  // trees and lamps on sidewalks
+  const lamps=[[60,144],[180,144],[300,144],[60,192],[300,192],[422,90],[374,260]];
+  if(loc==='main')[[30,142],[130,142],[240,142]].forEach(([tx,ty])=>tree(tx,ty,6));if(loc==='beach')[[20,198],[330,200],[520,190],[440,150]].forEach(([tx,ty])=>tree(tx,ty,9,true));if(loc==='corner')[[80,116],[156,122],[250,124],[350,96],[500,180],[520,300],[20,260],[330,50]].forEach(([tx,ty])=>tree(tx,ty,8));
+  lamps.forEach(([lx,ly])=>{b.fillStyle='#2a2a2a';b.fillRect(lx-1,ly-1,2,2)});
+  // the shop: low cut-away walls, interior visible
+  const X=90,Y=206,W=200,H=120;
+  b.fillStyle=dec==='insta'?'#1f1f2a':dec==='cozy'?'#9a6438':'#9aa0a6';b.fillRect(X,Y,W,H);
+  for(let yy=Y;yy<Y+H;yy+=8)for(let xx=X;xx<X+W;xx+=8){if(((xx+yy)/8|0)%2){b.fillStyle=dec==='insta'?'#ebe5da':dec==='cozy'?'#b07a49':'#a6acb2';b.fillRect(xx,yy,8,8)}}
+  if(dec==='cozy'){b.fillStyle='rgba(60,30,10,.2)';for(let yy=Y;yy<Y+H;yy+=8)b.fillRect(X,yy,W,1)}
+  const live=phase==='play';const ov=Math.min(4,sp.ovens||1);for(let i=0;i<ov;i++)oven(X+112+i*21,Y+H-18,sp.oven,live||phase==='plan'||phase==='title');
+  b.fillStyle='#c9cfd4';b.fillRect(X+40,Y+H-16,34,9);b.fillStyle='#f0d49a';for(let i=0;i<4;i++)b.fillRect(X+42+i*8,Y+H-14,6,4);
+  if(sp.dough==='house'){b.fillStyle='#b8c0c8';b.fillRect(X+10,Y+H-18,14,12);b.fillStyle='#e9d2a0';b.beginPath();b.arc(X+17,Y+H-12,4,0,7);b.fill()}
+  {const kc=sp.soda==='koka',cx=X+W-28,cy=Y+5;b.fillStyle='rgba(0,0,0,.35)';b.fillRect(cx+2,cy+2,24,30);b.fillStyle=kc?'#c8321c':'#2b5fb8';b.fillRect(cx,cy,24,30);b.fillStyle='#fff';b.fillRect(cx+3,cy+2,18,3);
+  b.fillStyle='#16242c';b.fillRect(cx+2,cy+7,20,21);const cans=kc?['#e0301c','#e0301c','#f08a24','#e0301c','#3f9a3a']:['#2b5fb8','#2b5fb8','#f08a24','#2b5fb8','#3f9a3a'];
+  for(let r=0;r<4;r++)for(let k=0;k<5;k++){b.fillStyle=cans[(k+r*2)%5];b.fillRect(cx+3+k*4,cy+8+r*5,3,4)}b.fillStyle='rgba(200,235,255,.22)';b.fillRect(cx+2,cy+7,20,21);b.fillStyle='#cfd5da';b.fillRect(cx+11.5,cy+7,1,21)}
+  b.fillStyle='rgba(0,0,0,.3)';b.fillRect(X+20,Y+64,162,8);b.fillStyle='#c8321c';b.fillRect(X+18,Y+60,162,8);b.fillStyle='#ff6a4a';b.fillRect(X+18,Y+60,162,1.5);
+  b.fillStyle='#c9cfd4';b.fillRect(X+70,Y+61,64,6);['#b52b1a','#6e4026','#d9c7a4','#3f8a3a','#9c3f7e','#1d1a19','#f3df9a'].forEach((c,k)=>{b.fillStyle=c;b.fillRect(X+72+k*8.8,Y+62,7,4)});
+  // base pie rack against the back wall: base, red and OG pies waiting to be topped
+  b.fillStyle='rgba(0,0,0,.3)';b.fillRect(X+78,Y+H-22,32,16);b.fillStyle='#9aa2aa';b.fillRect(X+76,Y+H-24,32,16);[['#f2d27a'],['#c23a22'],['#d9862f']].forEach(([c],k)=>{b.fillStyle='#d9a45c';b.beginPath();b.arc(X+82+k*10,Y+H-16,4.6,0,7);b.fill();b.fillStyle=c;b.beginPath();b.arc(X+82+k*10,Y+H-16,3.4,0,7);b.fill()});
+  // slices on their way: rack -> topped on the line -> finished in the oven -> handed over
+  if(live){const ovN=Math.min(4,sp.ovens||1);if(Math.random()<dt*(play&&play.fast?3.2:1.6)&&SL.length<6)SL.push({t:0,o:(Math.random()*ovN)|0,c:['#b52b1a','#6e4026','#3f8a3a','#9c3f7e',null][(Math.random()*5)|0],lx:X+74+Math.random()*50});
+    const sp2=play&&play.fast?2.4:1;SL.forEach(v=>v.t+=dt*sp2);SL=SL.filter(v=>v.t<4);
+    SL.forEach(v=>{const P=[[X+92,Y+H-16],[v.lx,Y+70],[v.lx,Y+70],[X+122+v.o*21,Y+H-12],[X+122+v.o*21,Y+H-12],[X+150,Y+60],[X+150,Y+56]],T=[0,.5,1.4,1.9,2.8,3.4,4];let k=0;while(k<T.length-2&&v.t>T[k+1])k++;const f=clamp((v.t-T[k])/(T[k+1]-T[k]),0,1),px=P[k][0]+(P[k+1][0]-P[k][0])*f,py=P[k][1]+(P[k+1][1]-P[k][1])*f;
+      b.fillStyle='#b5782e';b.beginPath();b.moveTo(px-3,py-3);b.lineTo(px+3,py-3);b.lineTo(px,py+3);b.fill();b.fillStyle='#f4cf6a';b.beginPath();b.moveTo(px-2,py-2);b.lineTo(px+2,py-2);b.lineTo(px,py+2);b.fill();
+      if(v.c&&v.t>1){b.fillStyle=v.c;b.fillRect(px-1,py-1.5,1.4,1.4);b.fillRect(px+.4,py-.5,1.4,1.4)}if(k===3){b.fillStyle='rgba(255,150,40,.5)';b.fillRect(px-4,py-4,8,8)}})}
+  b.fillStyle=sp.pos==='square'?'#58d0ff':sp.pos==='toast'?'#ffb070':'#8a6a40';b.fillRect(X+22,Y+56,8,4);
+  const tabs=dec==='bare'?[[X+14,Y+14],[X+160,Y+14]]:dec==='cozy'?[[X+12,Y+12],[X+40,Y+30],[X+138,Y+30],[X+164,Y+12]]:[[X+10,Y+10],[X+38,Y+26],[X+138,Y+26],[X+166,Y+10],[X+10,Y+36],[X+166,Y+36]];
+  tabs.forEach(([tx,ty])=>{b.fillStyle='rgba(0,0,0,.3)';b.fillRect(tx+2,ty+2,16,10);b.fillStyle=dec==='bare'?'#d0d0d0':dec==='cozy'?'#6b4423':'#f4f4f4';b.fillRect(tx,ty,16,10);b.fillStyle='#f2c04e';b.beginPath();b.arc(tx+8,ty+5,3,0,7);b.fill()});
+  if(dec!=='bare'){tree(X+6,Y+6,4);tree(X+W-6,Y+H-30,4)}
+  // crew
+  const nCrew=Math.min(8,sp.crew||3);while(crewS.length<nCrew)crewS.push({x:X+30+crewS.length*18,y:Y+80,tx:X+40,ty:Y+80,L:look(),f:0});crewS.length=nCrew;
+  crewS.forEach(cw=>{if(Math.hypot(cw.x-cw.tx,cw.y-cw.ty)<1){if(Math.random()<.03){cw.tx=X+24+Math.random()*150;cw.ty=Y+74+Math.random()*16}}else{const d=Math.hypot(cw.tx-cw.x,cw.ty-cw.y);cw.x+=(cw.tx-cw.x)/d*22*dt;cw.y+=(cw.ty-cw.y)/d*22*dt;cw.f++}ped(cw.x,cw.y,cw.L,cw.f,true)});
+  // movers
+  const spd=play&&play.fast?2.4:1;
+  [...walkers,...peeps].forEach(p=>{const [tx,ty]=p.path[0]||[p.x,p.y],dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),v=24*spd*dt;if(d<=v){p.x=tx;p.y=ty;if(p.path.length){p.path.shift();if(!p.path.length&&p.onArrive)p.onArrive()}}else{p.x+=dx/d*v;p.y+=dy/d*v;p.f=(p.f||0)+1}
+    if(p.wait>0){p.wait-=dt*spd;if(p.wait<=0&&p.after){p.path=p.after;p.after=null}}});
+  peeps=peeps.filter(p=>p.path.length||p.wait>0);walkers=walkers.filter(p=>p.path.length);
+  [...walkers,...peeps].sort((a,b2)=>a.y-b2.y).forEach(p=>{ped(p.x,p.y,p.L,p.f||0,false,p.carry);if(p.mad&&(tick>>3)%2){b.fillStyle='#fff';b.fillRect(p.x-2,p.y-12,4,4);b.fillStyle='#c8321c';b.fillRect(p.x-1,p.y-11,2,2)}});
+  // cars
+  if(Math.random()<dt*(phase==='play'?1.1:.6)&&cars.length<7){const cop=Math.random()<.08,col=rnd(['#c0392b','#2f7fb0','#f1c40f','#16a085','#8e44ad','#2c3e50','#e67e22','#ecf0f1']),v=(36+Math.random()*30)*(cop?1.7:1);
+    const r=Math.random();if(r<.55){const e=Math.random()<.5;cars.push({x:e?-80:WW+80,y:e?176:160,dir:e?'e':'w',v,col,cop})}else{const s2=Math.random()<.5;cars.push({x:s2?406:390,y:s2?-80:WH+80,dir:s2?'s':'n',v,col,cop})}}
+  cars.forEach(cr=>{const v=cr.v*dt*spd;if(cr.dir==='e')cr.x+=v;else if(cr.dir==='w')cr.x-=v;else if(cr.dir==='s')cr.y+=v;else cr.y-=v;car(cr,night)});cars=cars.filter(cr=>cr.x>-100&&cr.x<WW+100&&cr.y>-100&&cr.y<WH+100);
+  // shop walls (low, cut away) and awning with sign
+  const wallH=7;[[X,Y,W,3],[X,Y+H-3,W,3],[X,Y,3,H],[X+W-3,Y,3,H]].forEach(([wx,wy,ww,wh],i)=>{if(i===0){building({x:wx,y:wy,w:88,h:wh,ht:wallH,col:'#7a3424'});building({x:wx+112,y:wy,w:88,h:wh,ht:wallH,col:'#7a3424'})}else building({x:wx,y:wy,w:ww,h:wh,ht:wallH,col:'#7a3424'})});
+  b.setTransform(1,0,0,1,0,0);const a1=proj(X+60,Y-6,10),a2=proj(X+140,Y+2,10);for(let i=0;i<10;i++){b.fillStyle=i%2?'#f4f0e0':'#c8321c';b.fillRect(a1[0]+(a2[0]-a1[0])*i/10,a1[1],(a2[0]-a1[0])/10+.5,a2[1]-a1[1])}
+  const sg=proj(X+100,Y-10,14);b.fillStyle='#1e1612';b.fillRect(sg[0]-38,sg[1]-6,76,11);const neon=night>.2?((tick%97<3)?'#5a2a3a':'#ff5ad8'):'#ffd23a';b.fillStyle=neon;b.font='bold 7px monospace';b.textAlign='center';b.fillText((sp.name||'SLICE HOUSE').toUpperCase().slice(0,16),sg[0],sg[1]+2);camSet();
+  // other buildings
+  LAY.forEach(B=>building(B,night));
+  // night lighting
+  b.setTransform(1,0,0,1,0,0);
+  if(night>0){b.fillStyle=`rgba(8,10,40,${night})`;b.fillRect(0,0,BW,BH);b.globalCompositeOperation='lighter';
+    const glow=(wx,wy,r,col,a)=>{const [sx,sy]=proj(wx,wy,0),z=cam.z;const g=b.createRadialGradient(sx,sy,0,sx,sy,r*z);g.addColorStop(0,col.replace('A',a*night));g.addColorStop(1,col.replace('A',0));b.fillStyle=g;b.beginPath();b.arc(sx,sy,r*z,0,7);b.fill()};
+    lamps.forEach(([lx,ly])=>glow(lx,ly,26,'rgba(255,210,140,A)',.55));glow(X+W/2,Y+H/2,110,'rgba(255,200,120,A)',.55);glow(X+100,Y-8,30,'rgba(255,90,216,A)',.6);
+    if(live)for(let i=0;i<ov;i++)glow(X+119+i*21,Y+H-12,16,'rgba(255,140,40,A)',.8);
+    cars.forEach(cr=>{const f=cr.dir==='e'||cr.dir==='s'?1:-1,hz=cr.dir==='e'||cr.dir==='w';const hx=cr.x+(hz?f*26:0),hy=cr.y+(hz?0:f*26);glow(hx,hy,20,'rgba(255,250,200,A)',.45);if(cr.cop)glow(cr.x,cr.y,18,(tick>>3)%2?'rgba(255,40,40,A)':'rgba(40,90,255,A)',.8)});
+    b.globalCompositeOperation='source-over'}
+  // rain
+  if(rain){const n=S.ev==='hurricane'?220:110;while(drops.length<n)drops.push({x:Math.random()*BW,y:Math.random()*BH,v:220+Math.random()*120});b.strokeStyle='rgba(190,210,255,.45)';b.lineWidth=1;b.beginPath();drops.forEach(p=>{p.y+=p.v*dt;p.x-=p.v*.25*dt;if(p.y>BH){p.y=-6;p.x=Math.random()*(BW+60)}b.moveTo(p.x,p.y);b.lineTo(p.x-2,p.y+7)});b.stroke();b.fillStyle='rgba(40,50,70,.18)';b.fillRect(0,0,BW,BH);
+    if(S.ev==='hurricane'){if(Math.random()<.004)flashT=.5;if(flashT>0){b.fillStyle=`rgba(255,255,255,${flashT})`;b.fillRect(0,0,BW,BH);flashT-=dt*1.6}}}else drops.length=0;
+  // PS1 style: slight vignette and scanline grain
+  const vg=b.createRadialGradient(BW/2,BH/2,BH*.4,BW/2,BH/2,BW*.7);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');b.fillStyle=vg;b.fillRect(0,0,BW,BH);
+  b.fillStyle='rgba(0,0,0,.08)';for(let yy=0;yy<BH;yy+=2)b.fillRect(0,yy,BW,1);
+  camSet();}
+const DOOR=[[190,194],[190,210]];
+function spawnCust(mad){const L=look(),from=Math.random()<.5?-10:372,q=[[190,224+((Math.random()*8)|0)],[110+Math.random()*130,250]];
+  if(mad){peeps.push({x:from,y:192,L,mad:true,path:[[190,192],[190,206],[190,192],[from<0?372:-10,192]]});return}
+  const p={x:from,y:192,L,path:[[190,192],[190,210],...q],wait:0};const exit=[[190,214],[190,192],[from<0?372:-10,192]];
+  p.onArrive=()=>{p.carry=Math.random()<.22?'box':'slice';if(Math.random()<.35){p.path=[[110+Math.random()*30,222+Math.random()*16]];p.onArrive=()=>{p.wait=1+Math.random();p.after=[[190,218],...exit]}}else{p.path=exit.slice();p.onArrive=null}};peeps.push(p)}
+function ambient(){const L=look(),r=Math.random();if(r<.4){const e=Math.random()<.5;walkers.push({x:e?-20:WW+20,y:e?193:143,L,path:[[e?WW+20:-20,e?193:143]],carry:Math.random()<.1?'slice':null})}else if(r<.8){const s2=Math.random()<.5;walkers.push({x:s2?373:421,y:s2?-20:WH+20,L,path:[[s2?373:421,s2?WH+20:-20]]})}else{const e=Math.random()<.5;walkers.push({x:e?-20:WW+20,y:145,L,path:[[e?WW+20:-20,145]]})}}
+
+function showBanner(t1,t2,good){const e=$('banner');e.innerHTML=`<b>${t1}</b><span class="${good?'':'bad'}">${t2}</span>`;e.classList.add('show');clearTimeout(banner);banner=setTimeout(()=>e.classList.remove('show'),2400)}
+function pager(t){$('pager').textContent=t;$('pager').hidden=!t}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(phase==='play'&&play){const k=play.fast?3:1;play.t+=dt*k;play.acc+=play.daySpr*DW[play.day]*7*dt*k/play.dur;play.lacc+=play.lostSpr*DW[play.day]*7*dt*k/play.dur;
+    while(play.acc>=1){play.acc--;spawnCust(false)}while(play.lacc>=1){play.lacc--;spawnCust(true)}
+    const share=DW.slice(0,play.day).reduce((a,b2)=>a+b2,0)+DW[play.day]*Math.min(1,play.t/play.dur);play.tally.rev=R.rev*share;play.tally.sold=R.sold*share;
+    $('cashHUD').textContent=money(S.cash-R.profit+R.rev*share-R.cost*share);$('dayHUD').textContent=DAYS[play.day].toUpperCase();
+    $('playTiles').innerHTML=`<div class="tile"><span>Day</span><b>${DAYS[play.day]}</b></div><div class="tile"><span>Sales so far</span><b>${money(play.tally.rev)}</b></div><div class="tile"><span>Slices sold</span><b>${Math.round(play.tally.sold).toLocaleString()}</b></div>`;
+    if(play.t>=play.dur){play.t=0;play.day++;beep(440+play.day*60,.05,'square',.03);if(play.day>=7){play=null;setTimeout(finishWeek,500)}}}
+  else if(phase!=='title'&&Math.random()<dt*.5&&peeps.length<6)spawnCust(false);
+  if(Math.random()<dt*1.2&&walkers.length<10)ambient();
+  b.clearRect(0,0,BW,BH);scene(dt);const {x}=G;x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.clearRect(0,0,c.width,c.height);x.drawImage(buf,0,0,c.width,c.height);
+  const s=c.width/BW;x.setTransform(s,0,0,s,0,0);partsStep(x,dt);floatsStep(x,dt);requestAnimationFrame(loop)}
+const ro=new ResizeObserver(()=>{G=fit(c)});ro.observe(c);
+window.__dbg=()=>({S,R,setPhase:(p)=>{phase=p}});if(load())$('cont').hidden=false;show();requestAnimationFrame(loop);
+}
+</script></body></html>

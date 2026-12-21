@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slice Stack</title>
+<meta name="claude:search" content="A falling-block puzzle with pizza slices. Steer each falling slice into one of four pie tins and complete whole pies, scoring big for a single topping and less for a half and half. A third topping ruins the pie. Like Tetris or a match puzzle, with pizza.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Slice Stack</h1><span class="beta">Beta</span></header>
+<style>
+#kc{width:100%;height:500px;background:light-dark(#2b211b,#0f0a08)}
+.pad{display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr;gap:10px;margin-top:12px}
+.pad .btn{min-height:56px;font-size:20px}
+@media(max-width:600px){#kc{height:440px}}
+</style>
+<main class="wrap">
+<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Pies</span><b id="pies">0</b></div><div class="stat"><span>Strikes</span><b id="strikes">○○○</b></div><div class="stat"><span>Next</span><b id="next">-</b></div><div class="stat"><span>Hold</span><b id="hold">-</b></div><div class="stat"><span>Level</span><b id="lvl">1</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="board"><canvas id="kc" aria-label="Four pie tins with a slice falling above them"></canvas>
+<div class="overlay" id="ov"><div><h2 id="ovT">Fill the tins</h2><p id="ovP">Steer each falling slice into one of the four tins. Eight slices of one topping make a full pie for 800 points, and a half and half with two toppings is worth 300. A third topping in the same tin ruins it and costs you a strike. Plain cheese slices fit anywhere.</p><button class="btn pri" id="go">Start stacking</button></div></div></div>
+<div class="pad"><button class="btn" id="lb" aria-label="Move left">◀</button><button class="btn pri" id="db">Drop</button><button class="btn" id="rb" aria-label="Move right">▶</button><button class="btn" id="hb">Hold</button></div>
+<p class="help">Keyboard: left and right arrows to move, down arrow or Space to drop, H or Shift to hold a slice for later. Finish pies back to back for a streak bonus. On a phone, tap a tin to move there and tap it again to drop.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const c=$('kc');let G=fit(c);
+let held=null,canHold=true,streak=0;
+let tins,cur,nxt,lane=1,p=0,fast=false,score=0,pies=0,strikes=0,running=false,last=0,flash=[0,0,0,0],flashC=['','','',''];
+const level=()=>1+Math.floor(pies/4),dropMs=()=>Math.max(1300,4200-(level()-1)*420);
+const name=t=>t==='cheese'?'Cheese':TOPS[t].n;
+function pick(){if(Math.random()<.12)return'cheese';const n=Math.min(6,2+level());return TKEYS[(Math.random()*n)|0]}
+function geo(){const {W,H}=G,lw=W/4,R=Math.min(lw*.42,H*.17);return{lw,R,cy:H-R-28,top:H-R*2-40}}
+function draw(dt){const {x,W,H}=G,{lw,R,cy,top}=geo();x.clearRect(0,0,W,H);x.save();applyShake(x,dt||0);backdrop(x,W,H,'oven');
+  x.fillStyle='rgba(255,255,255,.05)';x.fillRect(lane*lw,0,lw,top);
+  for(let i=0;i<4;i++){const cx=lw*i+lw/2;
+    x.beginPath();x.ellipse(cx+4,cy+7,R+7,R+5,0,0,7);x.fillStyle='rgba(0,0,0,.35)';x.fill();{let g=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);g.addColorStop(0,'#e3e7ea');g.addColorStop(.5,'#8f979e');g.addColorStop(1,'#c9cfd4');x.beginPath();x.arc(cx,cy,R+6,0,7);x.fillStyle=g;x.fill();g=x.createRadialGradient(cx-R*.3,cy-R*.3,R*.1,cx,cy,R);g.addColorStop(0,'#7d858c');g.addColorStop(1,'#3f454b');x.beginPath();x.arc(cx,cy,R,0,7);x.fillStyle=g;x.fill();x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=1;for(let k=1;k<5;k++){x.beginPath();x.arc(cx,cy,R*k/5,0,7);x.stroke()}x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,R+4,Math.PI*1.1,Math.PI*1.6);x.stroke()}
+    tins&&tins[i].forEach((t,k)=>{const a0=-Math.PI/2+k*Math.PI/4;drawSlice(x,cx,cy,R,a0,a0+Math.PI/4,{sauce:'red',cheese:2,crust:1,tops:t==='cheese'?[]:scatter([t],2,k+3),ts:.9})});
+    if(tins&&running&&i===lane&&cur){const t=[...tins[i],cur],ks=new Set(t.filter(k=>k!=='cheese'));x.lineWidth=4;x.strokeStyle=ks.size>2?'#ff5a3c':t.length===8?'#7fd07a':'rgba(255,255,255,.6)';x.setLineDash([8,6]);x.beginPath();x.arc(cx,cy,R+11,0,7);x.stroke();x.setLineDash([])}
+    if(flash[i]>0){x.globalAlpha=Math.min(1,flash[i]/300);x.beginPath();x.arc(cx,cy,R+6,0,7);x.fillStyle=flashC[i];x.fill();x.globalAlpha=1}
+    if(tins){const ks=[...new Set(tins[i].filter(t=>t!=='cheese'))];x.fillStyle='#fff';x.font='600 12px Rubik,sans-serif';x.textAlign='center';x.fillText(ks.length?ks.map(k=>TOPS[k].n.split(' ').pop()).join(' + '):'empty',cx,H-6)}}
+  if(cur&&running){const cx=lane*lw+lw/2,y=p*(top-R*1.1);drawSlice(x,cx,y+R*1.1,R*1.1,-Math.PI/2-Math.PI/8,-Math.PI/2+Math.PI/8,{sauce:'red',cheese:2,crust:1,tops:cur==='cheese'?[]:scatter([cur],3,9),ts:.9});
+    x.fillStyle='#fff';x.font='600 14px Rubik,sans-serif';x.textAlign='center';if(y>4)x.fillText(name(cur),cx,Math.max(16,y-6))}
+  partsStep(x,dt||0);floatsStep(x,dt||0);x.restore()}
+function hud(){$('hold').textContent=held?name(held):'-';$('lvl').textContent=level();$('score').textContent=score;$('pies').textContent=pies;$('strikes').textContent='●'.repeat(strikes)+'○'.repeat(3-strikes);$('next').textContent=nxt?name(nxt):'-'}
+function land(){const t=tins[lane];t.push(cur);const ks=new Set(t.filter(k=>k!=='cheese')),{lw,R,cy}=geo(),cx=lw*lane+lw/2;canHold=true;
+  if(ks.size>2){strikes++;streak=0;tins[lane]=[];flash[lane]=500;flashC[lane]='#c8321c';beep(110,.35,'sawtooth');shake(12);burst(cx,cy,['#1e1612','#c8321c'],24,240);floatText(cx,cy-R,'Ruined','#ff6a4a',26)}
+  else if(t.length===8){const lv0=level();streak++;const pts=((ks.size<=1?800:300)+(level()-1)*100)*Math.min(3,streak);score+=pts;pies++;burst(cx,cy,['#ffc23a','#c8321c','#3f8a3a','#fff'],36,300);floatText(cx,cy-R-10,(ks.size<=1?'Perfect pie +':'Half and half +')+pts,'#ffc23a',22);if(streak>1)floatText(G.W/2,G.H*.35,'Streak x'+Math.min(3,streak),'#fff',30);bump($('score'));if(level()>lv0){floatText(G.W/2,G.H*.25,'Level '+level()+', faster','#ffc23a',30);jingle()}tins[lane]=[];flash[lane]=500;flashC[lane]=ks.size<=1?'#ffc23a':'#7fbf6a';beep(660,.1);setTimeout(()=>beep(990,.15),90)}
+  else{score+=10;beep(300,.05)}
+  cur=nxt;nxt=pick();p=0;fast=false;hud();if(strikes>=3)end()}
+function loop(now){if(!running)return;const dt=Math.min(50,now-last);last=now;
+  p+=dt/dropMs()*(fast?9:1);for(let i=0;i<4;i++)flash[i]=Math.max(0,flash[i]-dt);
+  if(p>=1)land();draw(dt/1000);if(running)requestAnimationFrame(loop)}
+function move(d){if(!running)return;lane=Math.max(0,Math.min(3,lane+d));beep(220,.03);draw()}
+function slam(){if(running)fast=true}
+function hold(){if(!running||!canHold||fast)return;canHold=false;if(held){[held,cur]=[cur,held]}else{held=cur;cur=nxt;nxt=pick()}p=0;beep(520,.05,'triangle');hud()}
+function start(){tins=[[],[],[],[]];score=pies=strikes=0;held=null;canHold=true;streak=0;PARTS.length=0;FLOATS.length=0;lane=1;p=0;fast=false;cur=pick();nxt=pick();running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
+function end(){running=false;const prev=getHi('stack'),b=setHi('stack',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;
+  $('ovT').textContent='Kitchen closed';$('ovP').textContent=`You finished ${pies} pies for ${score} points. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Play again';$('ov').hidden=false;$('go').focus()}
+$('go').onclick=start;$('lb').onclick=()=>move(-1);$('rb').onclick=()=>move(1);$('db').onclick=slam;$('hb').onclick=hold;
+addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();move(-1)}else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();move(1)}else if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();slam()}else if(e.key==='h'||e.key==='Shift'){hold()}});
+c.addEventListener('pointerdown',e=>{if(!running)return;const l=Math.floor((e.clientX-c.getBoundingClientRect().left)/geo().lw);if(l===lane)slam();else{lane=Math.max(0,Math.min(3,l));draw()}});
+$('best').textContent=getHi('stack');
+const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);
+draw();
+}
+</script></body></html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build-a-Slice</title>
+<meta name="claude:search" content="A relaxed pizza builder. Choose crust, sauce and cheese, then tap toppings onto one big slice wherever you want them, name it and get a taste-test verdict. You can copy your recipe to share it. A pizza creator or custom slice designer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SH Arcade"></head><body>
+<header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Build-a-Slice</h1><span class="beta">Beta</span></header>
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.peel{background:radial-gradient(circle at 50% 40%,#c9955a,#9c6a37);border-radius:18px;padding:10px;position:relative}
+#bc{width:100%;aspect-ratio:1/1.05;cursor:crosshair}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:6px 16px 16px}
+.panel .btn{padding:8px 12px;font-size:15px}
+input[type=text]{font:16px Rubik,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible{outline:3px solid var(--cheese)}
+.verdict{margin-top:16px;background:var(--red);color:#fff;border-radius:18px;padding:16px 18px}
+.verdict[hidden]{display:none}
+.verdict h3{margin:0 0 4px;font-size:28px}
+.verdict .sc{font:bold 52px "American Typewriter","Courier Prime",ui-monospace,monospace;color:var(--cheese);line-height:1}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-weight:600;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.gi{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;text-align:center;font:600 13px Rubik,sans-serif;color:var(--ink)}
+.gi:hover,.gi:focus-visible{border-color:var(--red);outline:none}.gi canvas{width:100%;height:120px}
+.gi .x{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:var(--line);color:var(--ink);cursor:pointer;font-size:16px}
+.empty{color:var(--mut);font-size:14px}
+@media(max-width:760px){.lay{grid-template-columns:1fr}}
+</style>
+<main class="wrap">
+<div class="lay">
+<div class="peel"><canvas id="bc" aria-label="Your slice. Tap to place the selected topping."></canvas><div class="hint" id="hint">Pick a topping, then tap the slice to drop it</div></div>
+<div class="panel">
+<div class="lbl">Crust</div><div class="row" data-g="crust"><button class="btn" data-v="0">Thin</button><button class="btn" data-v="1">Classic sourdough</button><button class="btn" data-v="2">Thick edge</button></div>
+<div class="lbl">Sauce</div><div class="row" data-g="sauce"><button class="btn" data-v="red">Red</button><button class="btn" data-v="white">White</button><button class="btn" data-v="pesto">Pesto</button><button class="btn" data-v="">None</button></div>
+<div class="lbl">Cheese</div><div class="row" data-g="cheese"><button class="btn" data-v="0">None</button><button class="btn" data-v="1">Light</button><button class="btn" data-v="2">Regular</button><button class="btn" data-v="3">Extra</button></div>
+<div class="lbl">Toppings</div><div class="row" id="tray"></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="sprinkle">Sprinkle a handful</button><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear toppings</button></div>
+<div class="lbl">Name your slice</div><input type="text" id="nm" maxlength="40" placeholder="The St. Andrews Special">
+<div class="row" style="margin-top:12px"><button class="btn pri" id="taste" style="flex:1">Taste test</button><button class="btn" id="copy">Copy recipe</button></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="pick" style="flex:1">Chef’s pick</button><button class="btn" id="keep" style="flex:1">Save to gallery</button></div>
+</div>
+</div>
+<div class="verdict" id="vd" hidden><div class="row" style="align-items:center;gap:16px"><div class="sc" id="vs">8.5</div><div style="flex:1"><h3 id="vt">Verdict</h3><div id="vx"></div></div></div></div>
+<section style="margin-top:22px"><h2 style="font-size:28px;margin:0 0 10px">Your slice gallery</h2><div class="gal" id="gal"></div></section>
+<p class="help">Your last slice and your gallery of up to 8 slices are kept in this browser. To share the picture, take a screenshot; Copy recipe gives you the text.</p>
+</main>
+<script src="common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const c=$('bc');let G=fit(c),sel='pep',geo=null;
+let S={crust:1,sauce:'red',cheese:2,tops:[],name:''};
+try{const s=JSON.parse(localStorage.getItem('shArcade.build')||'null');if(s&&Array.isArray(s.tops))S=Object.assign(S,s)}catch(e){}
+$('nm').value=S.name||'';
+$('tray').innerHTML=TKEYS.map(k=>`<button class="btn" data-t="${k}">${TOPS[k].n}</button>`).join('');
+function save(){try{localStorage.setItem('shArcade.build',JSON.stringify(S))}catch(e){}}
+let GAL=[];try{GAL=JSON.parse(localStorage.getItem('shArcade.gallery')||'[]');if(!Array.isArray(GAL))GAL=[]}catch(e){}
+function thumb(cv,st){const f=fit(cv),{x,W,H}=f,r=H*.92,sp=Math.min(.5,Math.asin(Math.min(.99,(W*.46)/r)));drawSlice(x,W/2,H*.97,r,-Math.PI/2-sp,-Math.PI/2+sp,{sauce:st.sauce||null,cheese:st.cheese,crust:st.crust,tops:st.tops,ts:.75})}
+function renderGal(){$('gal').innerHTML=GAL.length?GAL.map((g,i)=>`<div class="gi" tabindex="0" role="button" data-i="${i}" aria-label="Load ${esc(g.name||'Untitled slice')}"><canvas></canvas><div>${esc(g.name||'Untitled slice')}</div><button class="x" data-del="${i}" aria-label="Delete">×</button></div>`).join(''):'<p class="empty">Nothing saved yet. Build something you are proud of and hit Save to gallery.</p>';
+  document.querySelectorAll('.gi canvas').forEach((cv,i)=>thumb(cv,GAL[i]))}
+function esc(t){return String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m])}
+function saveGal(){try{localStorage.setItem('shArcade.gallery',JSON.stringify(GAL))}catch(e){}}
+function draw(){
+  const {x,W,H}=G;x.clearRect(0,0,W,H);
+  const r=H*.9,cx=W/2,cy=H*.95,sp=Math.min(.5,Math.asin(Math.min(.99,(W*.46)/r)));
+  geo={cx,cy,r,a0:-Math.PI/2-sp,a1:-Math.PI/2+sp,ir:r*(1-[.08,.13,.2][S.crust])};
+  x.save();x.translate(4,8);x.globalAlpha=.25;wedge(x,cx,cy,r,geo.a0,geo.a1);x.fillStyle='#000';x.fill();x.restore();
+  drawSlice(x,cx,cy,r,geo.a0,geo.a1,{sauce:S.sauce||null,cheese:S.cheese,crust:S.crust,tops:S.tops,ts:.75});
+  $('hint').style.display=S.tops.length?'none':'';
+}
+function sync(){
+  document.querySelectorAll('[data-g]').forEach(g=>g.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',String(S[g.dataset.g]??'')===b.dataset.v)));
+  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===sel));
+  draw();save();
+}
+document.querySelectorAll('[data-g]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;const k=g.dataset.g;S[k]=k==='sauce'?b.dataset.v:+b.dataset.v;beep(400,.05);sync()}));
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{sel=b.dataset.t;sync()});
+function place(f,g){if(S.tops.length>=180)return;S.tops.push({t:sel,f,g});beep(500+Math.random()*200,.04,'triangle')}
+c.addEventListener('pointerdown',e=>{
+  const rc=c.getBoundingClientRect(),px=e.clientX-rc.left,py=e.clientY-rc.top,{cx,cy,a0,a1,ir}=geo;
+  const dx=px-cx,dy=py-cy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+  if(d<ir*.12||d>ir*.97||a<a0+.03||a>a1-.03)return;
+  place(d/ir,(a-a0)/(a1-a0));sync();
+});
+$('sprinkle').onclick=()=>{for(let i=0;i<12;i++)place(.25+Math.random()*.68,.12+Math.random()*.76);sync()};
+$('undo').onclick=()=>{S.tops.pop();sync()};
+$('clear').onclick=()=>{S.tops=[];sync()};
+$('nm').oninput=()=>{S.name=$('nm').value;save()};
+$('keep').onclick=()=>{GAL.unshift(JSON.parse(JSON.stringify(S)));GAL=GAL.slice(0,8);saveGal();renderGal();$('keep').textContent='Saved';jingle();setTimeout(()=>$('keep').textContent='Save to gallery',1200)};
+$('gal').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();GAL.splice(+d.dataset.del,1);saveGal();renderGal();return}const g=e.target.closest('.gi');if(!g)return;S=JSON.parse(JSON.stringify(GAL[+g.dataset.i]));$('nm').value=S.name||'';sync();window.scrollTo({top:0,behavior:'smooth'})});
+$('gal').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('gi')){e.preventDefault();e.target.click()}});
+const NAMES1=['The','Big','Salty','Late Night','Sunday','Bay','Harbor','Old School','Smoky','Wild'],NAMES2=['Classic','Special','Supreme','Combo','Deluxe','Number Nine','Heater','Favorite','Stack','Situation'];
+$('pick').onclick=()=>{const kinds=[...TKEYS].sort(()=>Math.random()-.5).slice(0,2+((Math.random()*2)|0));S.crust=(Math.random()*3)|0;S.sauce=['red','red','white','pesto'][(Math.random()*4)|0];S.cheese=2+((Math.random()*2)|0);S.tops=[];
+  kinds.forEach(k=>{for(let i=0;i<14+((Math.random()*8)|0);i++)S.tops.push({t:k,f:.25+Math.random()*.68,g:.12+Math.random()*.76})});S.name=NAMES1[(Math.random()*10)|0]+' '+NAMES2[(Math.random()*10)|0];$('nm').value=S.name;sync();beep(700,.08,'triangle')};
+function counts(){const m={};S.tops.forEach(p=>m[p.t]=(m[p.t]||0)+1);return m}
+function recipe(){const m=counts(),crust=['Thin','Classic sourdough','Thick edge'][S.crust],ch=['no cheese','light cheese','regular cheese','extra cheese'][S.cheese],sa=S.sauce?S.sauce+' sauce':'no sauce';
+  const t=Object.keys(m).map(k=>`${TOPS[k].n.toLowerCase()} x${m[k]}`).join(', ')||'no toppings';
+  return `${S.name||'My dream slice'}: ${crust} crust, ${sa}, ${ch}, ${t}. Built in the Slice House Arcade.`}
+$('taste').onclick=()=>{
+  const m=counts(),kinds=Object.keys(m).length,n=S.tops.length,notes=[];let s=6;
+  if(n===0){s=S.cheese>0&&S.sauce==='red'?7.5:5;notes.push(S.cheese>0&&S.sauce==='red'?'A plain cheese slice. Nothing to hide behind, and the sourdough carries it.':'Bold move serving it this bare. The crust is doing all the work.')}
+  else{if(n<4)notes.push('Feels a little shy on toppings.');else if(n<=18){s+=1.2;notes.push('Good coverage, every bite gets something.')}else if(n>30){s-=1.5;notes.push('That slice is going to fold under the weight. Respect, but bring a fork.')}else s+=.5;
+    if(kinds>=2&&kinds<=4){s+=1;notes.push(`${kinds} toppings that get along.`)}else if(kinds>4){s-=.5;notes.push('Everything in the walk-in made the cut.')}}
+  if(S.sauce==='red'&&m.pep&&m.saus){s+=.8;notes.push('Pepperoni and sausage on red is the classic for a reason.')}
+  if(S.sauce==='pesto'&&m.mush){s+=.7;notes.push('Pesto and mushroom is an earthy combo that works.')}
+  if(S.sauce==='white'&&(m.onion||m.olive)){s+=.6;notes.push('White sauce lets the onion and olive stand out.')}
+  if(S.cheese===0&&S.sauce){s-=.8;notes.push('No cheese is a choice. A brave one.')}
+  if(S.cheese===3){s+=.3;notes.push('Extra cheese, those browned spots are the best part.')}
+  if(S.crust===1){s+=.4;notes.push('That long cold ferment shows in the crust.')}
+  if(!S.sauce&&S.cheese===0){s=3;notes.length=0;notes.push('That is bread with stuff on it. Delicious bread, but still.')}
+  s=Math.max(1,Math.min(10,s));
+  $('vs').textContent=s.toFixed(1);if(s>=9){jingle();celebrate()}$('vt').textContent=S.name||'Your slice';$('vx').textContent=notes.join(' ');$('vd').hidden=false;beep(784,.12,'triangle');
+  $('vd').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(recipe());b.textContent='Copied'}catch(e){b.textContent='Copy blocked';$('vx').textContent=recipe();$('vd').hidden=false}setTimeout(()=>b.textContent='Copy recipe',1500)};
+const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);
+sync();renderGal();
+}
+</script></body></html>
