@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Slice House Arcade leaderboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:transparent}body{font:15px/1.4 Rubik,system-ui,sans-serif;color:#fff4dc}
+a{color:inherit}
+.w{position:relative;overflow:hidden;border-radius:24px;background:#cf3a1c;isolation:isolate}
+.rays{position:absolute;z-index:-2;left:20%;top:160px;width:260vmax;height:260vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,#e5612b 0deg 7.5deg,#cf3a1c 7.5deg 15deg);animation:rot 120s linear infinite;opacity:.9}
+.dots{position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 20% 160px,rgba(255,190,90,.35),rgba(120,20,5,0) 40%,rgba(90,14,4,.6) 100%),radial-gradient(rgba(90,14,4,.25) 1.2px,transparent 1.4px) 0 0/7px 7px}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 2px,transparent 2px 4px)}
+@keyframes rot{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:28px 30px 18px}
+.emb{width:150px;height:150px;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(5px 6px 0 #7a1d0c)}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
+.beta{display:inline-block;background:#ffd23a;color:#1e1612;font:700 12px Rubik;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
+h2{margin:8px 0 6px;font:clamp(28px,5vw,52px)/1 Bungee,Impact,sans-serif;color:#f6e3a8;text-shadow:3px 3px 0 #7a1d0c,6px 6px 0 rgba(0,0,0,.25)}
+.lede{margin:0 0 14px;font-size:clamp(15px,1.9vw,18px);max-width:58ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{background:rgba(30,22,18,.35);border:2px solid rgba(246,227,168,.45);border-radius:12px;padding:6px 12px;font:700 14px "Courier Prime",monospace}
+.chip b{color:#ffd23a;font-size:20px;margin-right:4px}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border-radius:999px;font:700 16px Rubik;text-decoration:none;white-space:nowrap}
+.btn.y{background:#ffd23a;color:#1e1612;box-shadow:0 4px 0 #1e1612}.btn.o{border:2px solid #f6e3a8;color:#f6e3a8}
+.btn:focus-visible,.tab:focus-visible,.g:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tick{background:#1e1612;color:#f6e3a8;font:700 14px "Courier Prime",monospace;white-space:nowrap;overflow:hidden;border-block:3px solid #f6e3a8}
+.tick div{display:inline-block;padding:8px 0;animation:mq 60s linear infinite}
+.tick span{margin:0 26px}.tick i{color:#ffd23a;font-style:normal}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.board{background:#fbf3e2;color:#1e1612;padding:20px 24px 24px}
+.bh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bh h3{margin:0;font:clamp(22px,3vw,30px) Bungee,Impact,sans-serif;color:#c8321c}
+.tabs{display:flex;gap:6px}.tab{font:600 14px Rubik;border:2px solid #e3d3b5;background:#fff;color:#1e1612;border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px}.tab[aria-pressed=true]{border-color:#c8321c;color:#c8321c}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.g{display:flex;flex-direction:column;background:#fff;border:2px solid #eadbbf;border-radius:16px;padding:12px 14px;text-decoration:none;transition:transform .15s,border-color .15s;animation:in .4s ease both}
+.g:hover{transform:translateY(-2px);border-color:#c8321c}
+.g .cat{font:700 11px Rubik;letter-spacing:.08em;text-transform:uppercase;color:#9a6a3a}
+.g .nm{font:700 17px "Courier Prime",monospace;margin:2px 0 8px;color:#1e1612}
+.g .ch{display:flex;align-items:baseline;gap:8px;background:#fff4d6;border-radius:10px;padding:7px 9px}
+.g .ch b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g .ch i{font:700 16px "Courier Prime",monospace;font-style:normal;color:#c8321c}
+.g ol{margin:6px 0 0;padding:0 0 0 22px;font-size:13px;color:#5b4636}.g ol li{display:flex;gap:6px}.g ol li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .pl{margin-top:auto;padding-top:10px;font:700 13px Rubik;color:#c8321c}
+.g.empty .ch{background:#f3ece0;color:#7a6650}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.more{margin-top:20px}.more h4{margin:0 0 10px;font:20px Bungee,Impact,sans-serif;color:#1e1612}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.m{display:block;text-decoration:none;background:#1e1612;color:#f6e3a8;border-radius:14px;padding:12px 14px}.m b{display:block;font:700 16px "Courier Prime",monospace;color:#ffd23a}.m span{font-size:13px;opacity:.9}
+.m:hover{background:#3a2a1f}
+.foot{margin:16px 0 0;font-size:13px;color:#7a6650;text-align:center}
+@media(max-width:640px){.hero{grid-template-columns:1fr;text-align:center;padding:22px 18px 14px}.emb{width:110px;height:110px;margin:0 auto}.chips,.ctas{justify-content:center}.rays{left:50%;top:80px}.board{padding:16px 14px 20px}.grid{grid-template-columns:1fr 1fr;gap:8px}.g{padding:10px}.g ol{display:none}.g .nm{font-size:15px}.g .ch{flex-wrap:wrap;gap:2px 6px;padding:6px 8px}.g .ch i{flex-basis:100%;font-size:15px}.g .cat{font-size:10px}.g .pl{padding-top:6px}.mg{grid-template-columns:1fr 1fr;gap:8px}.m{padding:10px}.m span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.rays,.emb,.tick div,.g{animation:none}}
+</style></head><body>
+<div class="w">
+<div class="rays"></div><div class="dots"></div><div class="scan"></div>
+<section class="hero">
+<img class="emb" src="logo.png" alt="Slice House emblem">
+<div><span class="beta">Free · No ads · Beta</span><h2>Slice House Arcade</h2>
+<p class="lede">Twenty pizza games built the way we really do it: base pies topped to order, 18-inch pies and sourdough that takes its time. Grab a slice, grab your phone, and put your name on the board.</p>
+<div class="chips"><span class="chip"><b>20</b>games</span><span class="chip"><b id="cScores">…</b>scores this week</span><span class="chip"><b id="cPlayers">…</b>players on the board</span></div>
+<div class="ctas"><a class="btn y" href="https://www.slice.house/arcade" target="_top">▶ Play free games</a><a class="btn o" href="https://www.slice.house/arcade?game=spin" target="_top">Spin for free toppings</a></div></div>
+</section>
+<div class="tick" aria-label="Latest scores"><div id="tick"><span>Fresh scores loading…</span></div></div>
+<section class="board">
+<div class="bh"><h3>👑 Arcade champions</h3><div class="tabs" role="group" aria-label="Time range"><button class="tab" id="tW" aria-pressed="true">This week</button><button class="tab" id="tA" aria-pressed="false">All time</button></div></div>
+<div class="grid" id="grid"></div>
+<div class="more"><h4>Also in the arcade</h4><div class="mg" id="more"></div></div>
+<p class="foot">Scores update every two minutes. Beat a champ, take the crown. Play at <a href="https://www.slice.house/arcade" target="_top">slice.house/arcade</a>.</p>
+</section></div>
+<script>
+{
+const CID='00dad153-a9e4-4c0c-9b9c-4e789679336e',PLAY='https://www.slice.house/arcade?game=';
+const G=[['dash','Delivery Dash','Arcade'],['rush','Slice Rush','Arcade'],['prep','Prep Ninja','Arcade'],['eighteen','The 18-Inch Challenge','Arcade'],['stack','Slice Stack','Arcade'],['toss','Dough Toss','Arcade'],['peel','Peel Pull','Arcade'],['catch','Topping Catch','Arcade'],
+ ['memory','Topping Memory','Brain game'],['trivia','Pizza Trivia','Brain game'],['ferment','Guess the Ferment','Brain game'],['dough','Dough Master','Behind the counter'],['router','Rush Hour Router','Behind the counter'],['tycoon','Slice House Operator','Behind the counter'],['season','Slice House Simulator','Behind the counter']];
+const MORE=[['wordle','Pizza Word','A new five-letter pizza word every day.'],['sudoku','Slice Sudoku','Toppings instead of numbers.'],['build','Build-a-Slice','Make your dream slice and save it.'],['spin','Spin the Slice','One free spin a day: dips, toppings, 10% off.'],['scratch','Scratch the Lid','Scratch a pizza box lid for a prize.']];
+const N=Object.fromEntries(G.map(x=>[x[0],x[1]])),M={tycoon:1,season:1};
+/* Slice House Arcade name check v2: shared by the games, the home widget and the server guard */
+const NC_SUB=['pedo','paedo','pedofil','pdfile','pedobear','rape','rapist','raping','molest','incest','grope','groping','porn','sex','nude','naked','boob','tits','titty','titties','penis','vagina','dick','cock','pussy','cunt','fuck','fuk','fck','phuck','fvck','fuq','shit','sht','bitch','biatch','bich','bastard','whore','hoar','slut','skank','niga','niger','nigr','nigg','nibba','nikka','niglet','fagot','faggot','fagg','tranny','shemale','retard','spic','chink','chingchong','kike','kyke','wetback','beaner','gook','raghead','towelhead','sandnig','junglebunny','porchmonkey','jigaboo','golliwog','nazi','hitler','heil','siegheil','whitepower','whitepride','gasthe','lynch','jihad','hamas','alqaeda','taliban','terror','suicide','killyou','killall','killurself','killyourself','neckyourself','murder','shooter','schoolshoot','epstein','diddy','trump','biden','obama','kamala','putin','desantis','pelosi','libtard','cocaine','heroin','fentanyl','dildo','horny','jizz','orgasm','blowjob','handjob','rimjob','milf','booty','bootyc','hooker','pimp','genital','scrot','testic','wank','asshole','asswipe','asshat','dumbass','jackass','fatass','smartass','arsehole','butthole','buttplug','cumshot','cumslut','cumdump','creampie','deepthroat','ligma','sugma','deeznut','bofa','bendover','8008','boner','erection','clit','labia','anal','pegging','bdsm','fetish','onlyfans','admin','moderator','official','discordgg'];
+const NC_WORD=['ass','asses','azz','hoe','hoes','ho','cum','coon','coons','tit','fag','fags','kys','kms','homo','nig','nigs','rapes','kill','kills','die','dies','sexy','sexx','kkk','arse','twat','prick','meth','weed','crack','gay','gays','dyke','dykes','bomb','bombs','bomber','isis','maga','anus','semen','fap','wtf','stfu','gtfo','milfs','thot','thots','incel','simp','poon','puta','puto','pendejo','verga','mierda','chinga','culo','merde','putain','scheisse','cazzo','staff','owner','mod','mods','nsfw','xxx','lsd','pcp'];
+const NC_OK=['grape','drape','scrape','trapez','parapet','therapist','hancock','peacock','babcock','hitchcock','shuttlecock','cockburn','cockrell','cockatoo','cockatiel','cocker','dickens','dickson','dickinson','dickey','dickie','sussex','essex','middlesex','sexton','sextet','shiitake','shitake','matsushita','spice','spicy','spicer','spicu','spicol','vandyke','auspic','despicab','scunthorpe','bombay','bombshell','trumpet','cocktail','cockpit','assassin','nigeria','swank','pimple','analys','analog','canal','banal','arsenal','classic','sassy','assist','assum','assort','assembl','essay','hassle','lasso','tassel','embassy','cassid','massachu','kassand','bassett','tissue','titan','titus','title','petit','constitu','institu','substitu','stitch','dickerson','scuttle','hello','shell','michelle','rochelle','sheila'];
+/* the worst words, also checked backwards and with sound-alike spellings */
+const NC_SEVERE=['nigger','nigga','niga','nigr','faggot','fagot','kike','chink','tranny','retard','rape','pedo','cunt','fuck','shit','bitch','whore','slut','pussy','porn','nazi','hitler'];
+const NC_CONF={'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k','м':'m','т':'t','в':'b','н':'h','і':'i','ј':'j','ѕ':'s','ԁ':'d','ɡ':'g','α':'a','ε':'e','ο':'o','ρ':'p','τ':'t','υ':'u','ν':'v','κ':'k','ι':'i','χ':'x','ß':'ss','æ':'ae','œ':'oe','ø':'o','ð':'d','þ':'th','ł':'l','đ':'d','ı':'i','ⓐ':'a'};
+function ncNorm(s){return String(s||'').normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').toLowerCase().replace(/[^\x00-\x7F]/g,c=>NC_CONF[c]||c).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[0@4]/g,m=>({'0':'o','@':'a','4':'a'}[m])).replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/[7+]/g,'t').replace(/8/g,'b').replace(/9/g,'g').replace(/6/g,'g').replace(/2/g,'z')}
+function ncCollapse(s){return s.replace(/(.)\1+/g,'$1')}
+function ncLoose(s){return ncCollapse(s.replace(/ph/g,'f').replace(/ck/g,'k').replace(/q/g,'g').replace(/v/g,'u').replace(/c/g,'k').replace(/z/g,'s').replace(/kw/g,'qu').replace(/(uh|ah|ur|er|a)$/,'a'))}
+function ncStrip(flat){let f=flat;NC_OK.forEach(w=>{f=f.split(w).join('_')});return f.split('_').filter(Boolean)}
+function ncHit(parts,terms){return terms.some(b=>{const cb=ncCollapse(b);return parts.some(p=>p.includes(b)||ncCollapse(p).includes(cb))})}
+const NC_BAD='That name will not fly here. Pick something friendly.';
+function nameProblem(n){
+  const raw=String(n||'').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').trim();
+  if(!raw)return 'Type a name or initials first.';
+  if(raw.length>16)return 'Keep it to 16 characters.';
+  if(!/^[\p{L}\p{N} ._'-]+$/u.test(raw))return 'Letters, numbers and spaces only.';
+  if(!/\p{L}/u.test(raw))return 'Use at least one letter.';
+  if(raw.split(/\s+/).length>3)return 'Keep it to three words or fewer.';
+  if(/(^|\D)(69|420|666|1488|14\s?88|88\s?14|8008|80085|5318008|58008)(\D|$)/.test(raw)||/hh\s?88/i.test(raw))return NC_BAD;
+  if(/\.(com|net|org|gg|io|xyz|tv|me|co|ly)\b|www|http/i.test(raw))return 'No web addresses in names.';
+  const n0=ncNorm(raw).replace(/van\s+dyke/g,'vandyke');
+  let words=n0.split(/[^a-z]+/).filter(Boolean);
+  /* spaced or dotted letters like "a s s" or "f.u.c.k" count as one word */
+  const singles=words.filter(w=>w.length===1).length;
+  if(singles>=2&&singles>=words.length-1)words=words.concat(words.join(''));
+  const base=words.slice();for(let i=0;i<base.length-1;i++)words.push(base[i]+base[i+1]);
+  const flat=n0.replace(/[^a-z]/g,''),parts=ncStrip(flat);
+  const looseParts=parts.map(ncLoose),looseSev=NC_SEVERE.map(ncLoose);
+  const rev=parts.map(p=>p.split('').reverse().join(''));
+  const wordHit=w=>NC_WORD.includes(w)||NC_WORD.includes(ncCollapse(w))||NC_WORD.includes(ncLoose(w));
+  const bad=ncHit(parts,NC_SUB)
+    ||looseParts.some(p=>looseSev.some(b=>p.includes(b)))
+    ||ncHit(rev,NC_SEVERE)
+    ||words.some(w=>wordHit(w)||(w.length>2&&w.endsWith('s')&&wordHit(w.slice(0,-1))))
+    ||/k{3,}/.test(flat);
+  return bad?NC_BAD:'';
+}
+function nameOk(n){return !nameProblem(n)}
+const CZ_A=['Crusty','Saucy','Cheesy','Spicy','Doughy','Toasty','Zesty','Garlic','Golden','Flaky','Hot','Basil','Turbo','Dusty','Lucky'],CZ_B=['Carl','Rita','Pete','Gina','Tony','Lou','Vinny','Mo','Dee','Sal','Bo','Jax','Nico','Tess','Gus'];
+function pizzaName(seed){let h=0;const s=String(seed==null?Math.random():seed);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return CZ_A[h%CZ_A.length]+' '+CZ_B[(h>>>8)%CZ_B.length]}
+function censorName(n,seed){const c=String(n||'').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g,'').replace(/[^\p{L}\p{N} ._'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);return c&&nameOk(c)?c:pizzaName(seed==null?c:seed)}
+
+
+
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+const fmt=(k,v)=>(M[k]?'$':'')+Math.round(v).toLocaleString();
+function ws(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString()}
+async function q(t,query,col){const r=await fetch('https://www.wixapis.com/wix-data/v2/items/query',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:col||'ArcadeScores',query})});if(!r.ok)throw new Error(r.status);return((await r.json()).dataItems||[]).map(x=>x.data)}
+let ALL=[],weekly=true;
+document.getElementById('more').innerHTML=MORE.map(m=>`<a class="m" href="${PLAY+m[0]}" target="_top"><b>${esc(m[1])}</b><span>${esc(m[2])}</span></a>`).join('');
+function render(){const w=ws(),rows=weekly?ALL.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=w):ALL;
+  const by={};rows.forEach(x=>{if(!N[x.game])return;(by[x.game]=by[x.game]||[]);const l=by[x.game];if(!l.some(y=>y.name===x.name))l.push(x)});
+  document.getElementById('grid').innerHTML=G.map(([k,n,c],i)=>{const l=(by[k]||[]).slice(0,3);
+    return l.length?`<a class="g" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch">👑 <b>${esc(l[0].name)}</b><i>${fmt(k,l[0].score)}</i></span>${l.length>1?`<ol start="2">${l.slice(1).map(x=>`<li><span>${esc(x.name)}</span>${fmt(k,x.score)}</li>`).join('')}</ol>`:''}<span class="pl">Beat it ▶</span></a>`
+      :`<a class="g empty" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch">No champ yet</span><span class="pl">Claim the crown ▶</span></a>`}).join('');
+  const wk=ALL.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=w);
+  document.getElementById('cScores').textContent=wk.length.toLocaleString();
+  document.getElementById('cPlayers').textContent=new Set(ALL.map(x=>x.playerId||x.name)).size.toLocaleString();
+  const rec=ALL.slice().sort((a,b)=>((b._createdDate||{}).$date||'').localeCompare((a._createdDate||{}).$date||'')).filter(x=>N[x.game]).slice(0,12);
+  if(rec.length){const h=rec.map(x=>`<span>🍕 <i>${esc(x.name)}</i> scored ${fmt(x.game,x.score)} in ${esc(N[x.game])}</span>`).join('');document.getElementById('tick').innerHTML=h+h}}
+async function run(){try{
+  const t=(await (await fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:CID,grantType:'anonymous'})})).json()).access_token;
+  let rows=await q(t,{sort:[{fieldName:'score',order:'DESC'}],paging:{limit:1000}});let bans=new Set();
+  try{bans=new Set((await q(t,{paging:{limit:1000}},'ArcadeBans')).map(x=>String(x.playerId||'').toUpperCase()))}catch(e){}
+  ALL=rows.filter(x=>!bans.has(String(x.playerId||'').toUpperCase())).map(x=>nameOk(x.name)?x:{...x,name:pizzaName(x._id||x.name)});
+  if(weekly&&!ALL.some(x=>(x._createdDate&&x._createdDate.$date||'')>=ws())){weekly=false;setTabs()}
+  render()}catch(e){ALL=[];render();document.getElementById('cScores').textContent='—';document.getElementById('cPlayers').textContent='—'}}
+function setTabs(){document.getElementById('tW').setAttribute('aria-pressed',String(weekly));document.getElementById('tA').setAttribute('aria-pressed',String(!weekly))}
+document.getElementById('tW').onclick=()=>{weekly=true;setTabs();render()};document.getElementById('tA').onclick=()=>{weekly=false;setTabs();render()};
+render();run();setInterval(run,120000);
+}
+</script></body></html>
