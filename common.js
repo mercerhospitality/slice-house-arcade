@@ -82,7 +82,18 @@ function getHi(k){try{return +localStorage.getItem('shArcade.'+k)||0}catch(e){re
 function setHi(k,v){try{if(v>getHi(k))localStorage.setItem('shArcade.'+k,v)}catch(e){}return Math.max(v,getHi(k))}
 
 let AC=null,muted=false;
-function beep(f,d,type,vol){if(muted)return;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.value=vol||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.1));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.1))}catch(e){}}
+/* chill synth: soft attack, warm low-pass, a little echo. Every game sound goes through here. */
+let SFX=null;
+function sfxBus(){if(SFX)return SFX;const comp=AC.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=.4;
+  const dl=AC.createDelay(1);dl.delayTime.value=.21;const fb=AC.createGain();fb.gain.value=.3;const dlf=AC.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=1400;const wet=AC.createGain();wet.gain.value=.26;
+  lp.connect(comp);lp.connect(dl);dl.connect(dlf);dlf.connect(fb);fb.connect(dl);dlf.connect(wet);wet.connect(comp);comp.connect(AC.destination);return SFX=lp}
+function beep(f,d,type,vol){if(muted)return;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  const bus=sfxBus(),t=AC.currentTime,err=(type==='sawtooth'&&f<400),dur=Math.max(.07,(d||.1)*(err?1.4:1.5));let fr=f;while(fr>1300)fr/=2;
+  const v=Math.min(.085,(vol||.05)*(err?1.1:.95));
+  const o=AC.createOscillator(),g=AC.createGain();o.type=err?'sine':(type==='sine'?'sine':'triangle');o.frequency.setValueAtTime(fr,t);if(err)o.frequency.exponentialRampToValueAtTime(fr*.62,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.03);
+  if(!err){const o2=AC.createOscillator(),g2=AC.createGain();o2.type='sine';o2.frequency.value=fr*2.003;g2.gain.setValueAtTime(.0001,t);g2.gain.linearRampToValueAtTime(v*.25,t+.006);g2.gain.exponentialRampToValueAtTime(.0001,t+dur*.6);o2.connect(g2);g2.connect(bus);o2.start(t);o2.stop(t+dur+.03)}}catch(e){}}
 
 /* size a canvas to its box at device pixels; returns 2d context in CSS px */
 function fit(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
@@ -112,7 +123,7 @@ try{muted=localStorage.getItem('shArcade.mute')==='1'}catch(e){}
 addEventListener('DOMContentLoaded',()=>{const top=document.querySelector('.top');if(!top)return;const b=document.createElement('button');b.className='snd';const set=()=>{b.textContent=muted?'Sound off':'Sound on';b.setAttribute('aria-pressed',String(!muted))};set();
   b.onclick=()=>{muted=!muted;try{localStorage.setItem('shArcade.mute',muted?'1':'0')}catch(e){}set();if(!muted)beep(660,.06,'triangle')};top.appendChild(b)});
 /* a short rising jingle */
-function jingle(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.06),i*90))}
+function jingle(){[523,659,784,988].forEach((f,i)=>setTimeout(()=>beep(f,.22,'sine',.05),i*85))}
 function bump(el){if(!el)return;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
 
 /* ---- Sharing and beta reviews ---- */
@@ -467,25 +478,21 @@ function track(){if(!list.length)return null;if(!audio){audio=new Audio();audio.
 function startMusic(){if(!musicOn||document.hidden)return;const a=track();if(a)a.play().then(()=>{started=true}).catch(()=>{})}
 function stopMusic(){if(audio)audio.pause()}
 /* browsers only allow sound after a tap or key press */
-const kick=()=>{if(!started)startMusic();if(!cueReady){cueReady=true;if(/^(tycoon|season)$/.test(pg))cue('new-shift',.5)}};
+const kick=()=>{if(!started)startMusic();};
 let cueReady=false;['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,kick,{passive:true}));
 document.addEventListener('visibilitychange',()=>{document.hidden?stopMusic():(started&&musicOn&&audio&&audio.play().catch(()=>{}))});
 /* short cues; they follow the Sound on/off button */
 const cache={};let lastCue=0;
-function cue(name,vol){if(muted)return;const now=Date.now();if(now-lastCue<250)return;lastCue=now;
-  try{const a=(cache[name]||(cache[name]=new Audio('sfx/'+name+'.mp3'))).cloneNode();a.volume=vol==null?.7:vol;
-    if(audio&&!audio.paused){audio.volume=.12;a.addEventListener('ended',()=>{if(audio)audio.volume=.32},{once:true})}
-    a.play().catch(()=>{})}catch(e){}}
+/* the old recorded cues are retired; music stays, game sounds are the soft synth above */
+function cue(){}
 window.shCue=cue;
 let celebratedAt=0;
-const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();cue(PRIZE?'prize-win':'high-score');return _celebrate.apply(this,arguments)};
-const _jingle=jingle;jingle=function(){cue(COUNTER?'order-up':'level-up',.6)};
-const _openBoard=openBoard;openBoard=function(){if(Date.now()-celebratedAt>2500)setTimeout(()=>{if(Date.now()-celebratedAt>2500)cue('game-over',.6)},120);return _openBoard.apply(this,arguments)};
+const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();[392,494,587,740,988].forEach((f,i)=>setTimeout(()=>beep(f,.5,'sine',.045),i*110));return _celebrate.apply(this,arguments)};
 /* Music on/off button next to Sound */
 addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar)return;
   const b=document.createElement('button');b.className='snd shmus';const set=()=>{b.textContent=innerWidth<600?(musicOn?'♪ On':'♪ Off'):(musicOn?'♪ Music on':'♪ Music off');b.title=musicOn?'Music on':'Music off';b.setAttribute('aria-pressed',String(musicOn))};set();
   b.onclick=e=>{e.stopPropagation();musicOn=!musicOn;try{localStorage.setItem('shArcade.music',musicOn?'1':'0')}catch(err){}set();musicOn?startMusic():stopMusic()};
   if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:'+(bar.querySelector('.shfs')?(innerWidth<600?64:150):12)+'px;z-index:5'}
   const fs=bar.querySelector('.shfs');fs&&!bar.classList.contains('hero')?bar.insertBefore(b,fs):bar.appendChild(b)});
-if(pg==='index')addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('emb');if(e)e.addEventListener('click',()=>cue('ready',.6))});
+
 })();
