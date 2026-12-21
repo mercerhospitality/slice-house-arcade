@@ -146,8 +146,8 @@ function openReview(){if(!revEl){revEl=document.createElement('div');revEl.class
     btn.disabled=false}}
   revEl.classList.add('on');setTimeout(()=>revEl.querySelector('input').focus(),50)}
 function closeReview(){if(revEl)revEl.classList.remove('on')}
-let tokP=null;
-async function wixToken(){if(!WIX_CLIENT_ID)throw new Error('no client');if(!tokP)tokP=fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:WIX_CLIENT_ID,grantType:'anonymous'})}).then(r=>{if(!r.ok)throw new Error('token');return r.json()}).then(j=>j.access_token).catch(e=>{tokP=null;throw e});return tokP}
+let tokP=null,tokAt=0;
+async function wixToken(){if(!WIX_CLIENT_ID)throw new Error('no client');if(tokP&&Date.now()-tokAt>3*36e5)tokP=null;if(!tokP){tokAt=Date.now();tokP=fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:WIX_CLIENT_ID,grantType:'anonymous'})}).then(r=>{if(!r.ok)throw new Error('token');return r.json()}).then(j=>j.access_token).catch(e=>{tokP=null;throw e})}return tokP}
 async function sendReview(data){const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadeFeedback',dataItem:{data}})});if(!r.ok)throw new Error('insert '+r.status);return r.json()}
 async function flushReviews(){let q=[];try{q=JSON.parse(localStorage.getItem('shArcade.reviewQueue')||'[]')}catch(e){}if(!q.length)return;const left=[];for(const d of q){try{await sendReview(d)}catch(e){left.push(d)}}try{localStorage.setItem('shArcade.reviewQueue',JSON.stringify(left))}catch(e){}}
 addEventListener('DOMContentLoaded',()=>{const main=document.querySelector('main');if(!main)return;const inGame=!!document.querySelector('.top h1'),title=gameName();
@@ -162,7 +162,7 @@ addEventListener('DOMContentLoaded',()=>{const main=document.querySelector('main
     ov.firstElementChild.appendChild(shareRow(msg,shareURL(),true,true))}).observe(ov,{attributes:true,attributeFilter:['hidden']})})});
 
 /* ---- Leaderboards (scores saved to slice.house) ---- */
-const SCORE_CAP={prep:20000,rush:30000,eighteen:6000,dough:300,stack:30000,dash:60000,toss:12000,peel:6000,catch:4000,memory:1500,trivia:2000,ferment:500,router:500000,tycoon:200000,season:2000000};
+const SCORE_CAP={prep:200000,rush:300000,eighteen:60000,dough:3000,stack:500000,dash:500000,toss:100000,peel:100000,catch:50000,memory:20000,trivia:20000,ferment:5000,router:500000,tycoon:5000000,season:50000000};
 const GAME_NAMES={prep:'Prep Ninja',rush:'Slice Rush',eighteen:'The 18-Inch Challenge',dough:'Dough Master',stack:'Slice Stack',dash:'Delivery Dash',toss:'Dough Toss',peel:'Peel Pull',catch:'Topping Catch',memory:'Topping Memory',trivia:'Pizza Trivia',ferment:'Guess the Ferment',router:'Rush Hour Router',tycoon:'Slice House Operator',season:'Slice House Simulator'};
 const MONEY_GAMES={tycoon:1,season:1};
 const fmtScore=(g,v)=>(MONEY_GAMES[g]?'$':'')+Math.round(v).toLocaleString();
@@ -232,7 +232,13 @@ async function wixQuery(col,query){const t=await wixToken();const r=await fetch(
 function weekStart(){const d=new Date();const day=(d.getDay()+6)%7;d.setHours(0,0,0,0);d.setDate(d.getDate()-day);return d.toISOString()}
 async function topScores(game,weekly,limit){const filter={game:{$eq:game}};if(weekly)filter._createdDate={$gte:{$date:weekStart()}};
   try{return await wixQuery('ArcadeScores',{filter,sort:[{fieldName:'score',order:'DESC'}],paging:{limit:limit||10}})}catch(e){if(weekly){const all=await wixQuery('ArcadeScores',{filter:{game:{$eq:game}},sort:[{fieldName:'score',order:'DESC'}],paging:{limit:200}});const ws=weekStart();return all.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=ws).slice(0,limit||10)}throw e}}
-async function postScore(game,score,name){const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadeScores',dataItem:{data:{game,gameName:GAME_NAMES[game]||game,name,score:Math.round(score),playerId:playerId()}}})});if(!r.ok)throw new Error('score '+r.status);return(await r.json()).dataItem}
+async function postScore(game,score,name){const body=JSON.stringify({dataCollectionId:'ArcadeScores',dataItem:{data:{game,gameName:GAME_NAMES[game]||game,name,score:Math.round(score),playerId:playerId()}}});
+  for(let k=0;k<2;k++){const t=await wixToken();const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body});if(r.ok)return(await r.json()).dataItem;
+    if((r.status===401||r.status===403||r.status===428)&&k===0){tokP=null;continue}let why='';try{why=((await r.json()).message||'').slice(0,120)}catch(e){}const er=new Error('score '+r.status+(why?' '+why:''));er.status=r.status;throw er}}
+/* scores that could not reach Wix wait on this device and go up on the next page load */
+function queueScore(game,score,name){try{const q=JSON.parse(localStorage.getItem('shArcade.scoreQueue')||'[]');q.push({game,score:Math.round(score),name,at:Date.now()});localStorage.setItem('shArcade.scoreQueue',JSON.stringify(q.slice(-20)))}catch(e){}}
+async function flushScores(){let q=[];try{q=JSON.parse(localStorage.getItem('shArcade.scoreQueue')||'[]')}catch(e){}if(!q.length)return;const left=[];for(const it of q){if(Date.now()-it.at>7*864e5)continue;try{await postScore(it.game,it.score,it.name)}catch(e){if(!(e.status>=400&&e.status<500))left.push(it)}}try{localStorage.setItem('shArcade.scoreQueue',JSON.stringify(left))}catch(e){}}
+addEventListener('load',()=>setTimeout(()=>{flushScores().catch(()=>{})},2500));
 function boardRows(rows,game,mine){return rows.length?`<ol class="lbl">${rows.map((x,i)=>`<li class="${mine&&x._id===mine?'me':''}"><b>${i+1}</b><span>${escH(x.name)}</span><i>${fmtScore(game,x.score)}</i></li>`).join('')}</ol>`:'<p class="help" style="margin:6px 0">Nobody yet. Be the first.</p>'}
 let lbEl=null;
 function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=score>SCORE_CAP[game];
@@ -249,7 +255,7 @@ function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=score>SCO
     let last=0;try{last=+localStorage.getItem('shArcade.lastPost.'+game)||0}catch(e2){}if(Date.now()-last<20000){msg.textContent='Easy there. Try again in a few seconds.';return}
     const btn=f.querySelector('[type=submit]');btn.disabled=true;msg.textContent='Posting…';
     try{const it=await postScore(game,score,name);mine=it&&it.id;try{localStorage.setItem('shArcade.name',name);localStorage.setItem('shArcade.lastPost.'+game,Date.now())}catch(e3){}f.innerHTML=`<p class="revmsg">${swapped?'That name got bleeped. ':''}You are on the board as ${escH(name)}.</p>`;jingle();load()}
-    catch(err){msg.textContent='Could not reach the leaderboard right now. Your best is still saved on this device.';btn.disabled=false}};
+    catch(err){if(!(err.status>=400&&err.status<500)){queueScore(game,score,name);try{localStorage.setItem('shArcade.name',name)}catch(e4){}msg.textContent='The leaderboard did not answer, so your score is saved on this device and will post on its own next time you open a game.'}else{msg.textContent='The leaderboard turned that down ('+err.message+'). Tap Post my score to try again.'}btn.disabled=false}};
   {const rn=lbEl.querySelector('[data-rn]');if(rn)rn.onclick=()=>{f.n.value=randomName();f.querySelector('.revmsg').textContent=''}}
   lbEl.classList.add('on');load();const inp=lbEl.querySelector('input');if(inp)setTimeout(()=>inp.focus(),60)}
 {const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off)setTimeout(()=>openBoard(k,v),1300);return r}}
