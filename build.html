@@ -52,7 +52,7 @@ let S={crust:1,sauce:'red',cheese:2,tops:[],name:''};
 try{const s=JSON.parse(localStorage.getItem('shArcade.build')||'null');if(s&&Array.isArray(s.tops))S=Object.assign(S,s)}catch(e){}
 $('nm').value=S.name||'';
 /* Slice House core menu. Sprites for items the shared art doesn't have are drawn here. */
-const MENU=[['pep','Pepperoni'],['ham','Ham'],['bacon','Bacon crumbles'],['chik','Shredded chicken'],['ched','Shredded cheddar'],['mozz','Fresh mozzarella (sliced)'],['pepr','Green pepper'],['yonion','Yellow onion'],['olive','Black olive'],['mush','White mushroom'],['jal','Jalapeño'],['tom','Tomato'],['pine','Pineapple'],['basil','Fresh basil']];
+const MENU=[['pep','Pepperoni'],['ham','Ham'],['saus','Sausage'],['bacon','Bacon crumbles'],['chik','Shredded chicken'],['ched','Shredded cheddar'],['mozz','Fresh mozzarella (sliced)'],['pepr','Green pepper'],['yonion','Yellow onion'],['olive','Black olive'],['mush','White mushroom'],['jal','Jalapeño'],['tom','Tomato'],['pine','Pineapple'],['basil','Fresh basil']];
 const MKEYS=MENU.map(m=>m[0]),MN=Object.fromEntries(MENU.map(m=>[m[0],m[1]])),BN=k=>MN[k]||(TOPS[k]&&TOPS[k].n)||k;
 /* ---- Topping art, drawn the way Slice House actually preps it ---- */
 const BS={};const BV=6;
@@ -72,6 +72,11 @@ const ART={
  ham(x,R){const n=1+(R()<.5?1:0);for(let i=0;i<n;i++){x.save();x.translate((R()-.5)*30,(R()-.5)*30);x.rotate(R()*3);const w=26+R()*12,h=20+R()*10;
   shadowed(x,()=>{x.fillRect(-w/2,-h/2,w,h)});const g=x.createLinearGradient(-w/2,-h/2,w/2,h/2);g.addColorStop(0,'#f7b6a6');g.addColorStop(1,'#de8576');x.fillStyle=g;x.fillRect(-w/2,-h/2,w,h);
   x.fillStyle='rgba(180,80,70,.55)';x.fillRect(-w/2,h/2-5,w,5);x.fillStyle='rgba(255,230,220,.55)';x.fillRect(-w/2+3,-h/2+3,w*.5,3);x.restore()}},
+ saus(x,R){const n=2+((R()*2)|0);for(let i=0;i<n;i++){x.save();x.translate((R()-.5)*40,(R()-.5)*40);const rad=15+R()*8;
+  shadowed(x,()=>{blob(x,R,rad,11,.45);x.fill()});const g=x.createRadialGradient(-rad*.3,-rad*.3,2,0,0,rad*1.1);g.addColorStop(0,'#a8704a');g.addColorStop(.6,'#7a4a2c');g.addColorStop(1,'#4e2c18');x.fillStyle=g;blob(x,R,rad,11,.45);x.fill();
+  x.fillStyle='rgba(60,30,15,.55)';for(let k=0;k<5;k++){x.beginPath();x.arc((R()-.5)*rad,(R()-.5)*rad,2+R()*2.5,0,7);x.fill()}
+  x.fillStyle='#efe0b0';for(let k=0;k<4;k++){x.beginPath();x.ellipse((R()-.5)*rad,(R()-.5)*rad,2.2,1,R()*3,0,7);x.fill()}
+  x.fillStyle='rgba(255,220,190,.3)';x.beginPath();x.ellipse(-rad*.3,-rad*.35,rad*.35,rad*.18,-.5,0,7);x.fill();x.restore()}},
  bacon(x,R){const n=2+((R()*2)|0);for(let i=0;i<n;i++){x.save();x.translate((R()-.5)*44,(R()-.5)*44);x.rotate(R()*6);const rad=13+R()*9;
   shadowed(x,()=>{blob(x,R,rad,9,.7);x.fill()});blob(x,R,rad,9,.7);const g=x.createLinearGradient(-rad,-rad,rad,rad);g.addColorStop(0,'#a8361d');g.addColorStop(1,'#6a1a0b');x.fillStyle=g;x.fill();x.strokeStyle='#3e0e04';x.lineWidth=2;x.stroke();
   x.strokeStyle='rgba(245,200,160,.85)';x.lineWidth=3+R()*2;x.lineCap='round';x.beginPath();x.moveTo(-rad*.7,(R()-.5)*6);x.quadraticCurveTo(0,(R()-.5)*14,rad*.7,(R()-.5)*6);x.stroke();
@@ -108,8 +113,8 @@ const ART={
   x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(-s*.15,-s*.6,s*.1,s*.3,.2,0,7);x.fill();x.restore()};
   const two=R()<.55;leaf(-.4+R()*.3,two?34:44,0,20);if(two)leaf(.7+R()*.3,30,4,16)}
 };
-const BSZ={pep:.17,ham:.12,bacon:.15,chik:.21,ched:.2,mozz:.22,pepr:.19,yonion:.19,olive:.1,mush:.16,jal:.11,tom:.19,pine:.13,basil:.2,shmozz:.13};
-const PINCH={pep:1,ham:2,bacon:2,chik:2,ched:2,mozz:1,pepr:1,yonion:1,olive:3,mush:1,jal:2,tom:1,pine:2,basil:1};
+const BSZ={pep:.17,ham:.12,saus:.13,bacon:.15,chik:.21,ched:.2,mozz:.22,pepr:.19,yonion:.19,olive:.1,mush:.16,jal:.11,tom:.19,pine:.13,basil:.2,shmozz:.13};
+const PINCH={pep:1,ham:2,saus:2,bacon:2,chik:2,ched:2,mozz:1,pepr:1,yonion:1,olive:3,mush:1,jal:2,tom:1,pine:2,basil:1};
 function buildArt(){if(BS.ok)return;BS.ok=1;Object.keys(ART).forEach(k=>{BS[k]=[];const R=rng(k.length*977+k.charCodeAt(0)*31);for(let v=0;v<BV;v++){const [c,x]=bsCanvas();ART[k](x,R,v);BS[k].push(c)}})}
 /* old sprites kept only so other pages that share TSPR keep working */
 function menuSprites(){buildArt()}

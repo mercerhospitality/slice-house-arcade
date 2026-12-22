@@ -4,8 +4,10 @@ const TOPS={
   mush:{n:'Mushroom',c:'#cdb89a'},
   olive:{n:'Black olive',c:'#2a2422'},
   pepr:{n:'Green pepper',c:'#3f8a3a'},
-  saus:{n:'Ham',c:'#e58f8f'},
-  onion:{n:'Yellow onion',c:'#e3cf8c'}
+  saus:{n:'Sausage',c:'#7a4a2c'},
+  onion:{n:'Yellow onion',c:'#e3cf8c'},
+  jal:{n:'Jalapeño',c:'#4f8f2f'},
+  pine:{n:'Pineapple',c:'#f2c94c'}
 };
 const TKEYS=Object.keys(TOPS);
 const SAUCE={red:'#c23a22',white:'#f3ead8',pesto:'#5d8a34',og:'#e6c26a'};
@@ -33,17 +35,24 @@ function buildSprites(){if(TSPR.ok)return;TSPR.ok=1;const R=rng(42);
   for(let v=0;v<3;v++)mk('pepr',v,(x)=>{x.rotate(v*1.1);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=13;x.beginPath();x.arc(3,14,30,Math.PI*1.12,Math.PI*1.88);x.stroke();
     x.strokeStyle='#2a6f2a';x.lineWidth=15;x.beginPath();x.arc(0,10,30,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#5fae4a';x.lineWidth=6;x.beginPath();x.arc(0,8,32,Math.PI*1.18,Math.PI*1.82);x.stroke();
     x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(0,6,34,Math.PI*1.3,Math.PI*1.6);x.stroke()});
-  for(let v=0;v<4;v++)mk('saus',v,(x)=>{const R2=rng(7+v);for(let i=0;i<6;i++){const cx=(R2()-.5)*34,cy=(R2()-.5)*34,s=9+R2()*5,a=(R2()-.5)*1.2;x.save();x.translate(cx,cy);x.rotate(a);
-    x.fillStyle='rgba(0,0,0,.25)';x.fillRect(-s/2+2,-s/2+3,s,s);x.fillStyle='#e58f8f';x.fillRect(-s/2,-s/2,s,s);x.fillStyle='#f4b3ae';x.fillRect(-s/2,-s/2,s,s*.35);x.fillStyle='#c76a6a';x.fillRect(s/2-s*.25,-s/2,s*.25,s);
-    x.strokeStyle='rgba(120,40,40,.35)';x.lineWidth=1;x.strokeRect(-s/2,-s/2,s,s);x.restore()}});
+  for(let v=0;v<4;v++)mk('saus',v,(x)=>{const R2=rng(7+v);x.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<5;i++){x.beginPath();x.arc(3+(R2()-.5)*30,4+(R2()-.5)*30,10+R2()*6,0,7);x.fill()}
+    for(let i=0;i<5;i++){const cx=(R2()-.5)*30,cy=(R2()-.5)*30,r=10+R2()*7;const g=x.createRadialGradient(cx-3,cy-3,1,cx,cy,r);g.addColorStop(0,'#9a6440');g.addColorStop(1,'#5e3620');x.fillStyle=g;x.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,rr=r*(.75+R2()*.35);x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()}
+    x.fillStyle='#e8d9a0';for(let i=0;i<6;i++){x.fillRect((R2()-.5)*36,(R2()-.5)*36,3,1.5)}x.fillStyle='rgba(255,220,180,.3)';x.beginPath();x.arc(-8,-8,4,0,7);x.fill()});
   for(let v=0;v<3;v++)mk('onion',v,(x)=>{x.rotate(v*1.3);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=6;x.beginPath();x.arc(3,18,34,Math.PI*1.1,Math.PI*1.9);x.stroke();
-    x.strokeStyle='#c9a64e';x.lineWidth=8;x.beginPath();x.arc(0,14,34,Math.PI*1.1,Math.PI*1.9);x.stroke();x.strokeStyle='#fbf3d6';x.lineWidth=4;x.beginPath();x.arc(0,14,29,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#e3cf8c';x.lineWidth=2;x.beginPath();x.arc(0,14,25,Math.PI*1.15,Math.PI*1.85);x.stroke()})}
+    x.strokeStyle='#c9a64e';x.lineWidth=8;x.beginPath();x.arc(0,14,34,Math.PI*1.1,Math.PI*1.9);x.stroke();x.strokeStyle='#fbf3d6';x.lineWidth=4;x.beginPath();x.arc(0,14,29,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#e3cf8c';x.lineWidth=2;x.beginPath();x.arc(0,14,25,Math.PI*1.15,Math.PI*1.85);x.stroke()})
+  for(let v=0;v<3;v++)mk('jal',v,(x)=>{const R2=rng(31+v);for(let i=0;i<3;i++){const cx=(R2()-.5)*30,cy=(R2()-.5)*30,r=11+R2()*3;x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.arc(cx+2,cy+3,r,0,7);x.fill();
+    x.fillStyle='#2f6b1f';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#9fcf6a';x.beginPath();x.arc(cx,cy,r*.78,0,7);x.fill();x.fillStyle='#d9eeb0';x.beginPath();x.arc(cx,cy,r*.42,0,7);x.fill();
+    x.fillStyle='#f6f0cf';for(let k=0;k<5;k++){const a=k/5*Math.PI*2+R2();x.beginPath();x.ellipse(cx+Math.cos(a)*r*.32,cy+Math.sin(a)*r*.32,1.8,1.1,a,0,7);x.fill()}}});
+  for(let v=0;v<3;v++)mk('pine',v,(x)=>{const R2=rng(53+v);for(let i=0;i<5;i++){const cx=(R2()-.5)*32,cy=(R2()-.5)*32,s=8+R2()*4;x.save();x.translate(cx,cy);x.rotate(R2()*6);
+    x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.moveTo(-s+2,s*.6+3);x.lineTo(s+2,s*.6+3);x.lineTo(s*.55+2,-s*.7+3);x.lineTo(-s*.55+2,-s*.7+3);x.closePath();x.fill();
+    const g=x.createLinearGradient(0,-s,0,s);g.addColorStop(0,'#fff1a8');g.addColorStop(1,'#e9b730');x.fillStyle=g;x.beginPath();x.moveTo(-s,s*.6);x.lineTo(s,s*.6);x.lineTo(s*.55,-s*.7);x.lineTo(-s*.55,-s*.7);x.closePath();x.fill();
+    x.strokeStyle='rgba(190,130,20,.6)';x.lineWidth=1;x.beginPath();x.moveTo(-s*.3,-s*.6);x.lineTo(-s*.5,s*.55);x.moveTo(s*.3,-s*.6);x.lineTo(s*.5,s*.55);x.stroke();x.restore()}});}
 function drawTop(x,t,px,py,s,rot,vi){buildSprites();const arr=TSPR[t];if(!arr){x.fillStyle='#999';x.beginPath();x.arc(px,py,s,0,7);x.fill();return}
   const v=arr[Math.abs(Math.floor(vi!=null?vi:px*7.3+py*3.1))%arr.length];x.save();x.translate(px,py);x.rotate(rot||0);const k=s*1.12;x.drawImage(v,-k*1.2,-k*1.2,k*2.4,k*2.4);x.restore()}
 
-const SZ={pep:.082,saus:.075,mush:.085,pepr:.1,onion:.1,olive:.055};
+const SZ={pep:.082,saus:.075,mush:.085,pepr:.1,onion:.1,olive:.055,jal:.07,pine:.08};
 function wedge(x,cx,cy,r,a0,a1){x.beginPath();if(a1-a0<6.28)x.moveTo(cx,cy);x.arc(cx,cy,r,a0,a1);x.closePath()}
-const DENS={pep:82,saus:120,mush:66,pepr:58,onion:58,olive:70};
+const DENS={pep:82,saus:120,mush:66,pepr:58,onion:58,olive:70,jal:80,pine:70};
 /* dense, even topping placement for a wedge; returns [{t,f,g,z}] */
 function autoTops(kinds,span,seed,dk){const R=rng(seed||11),out=[];dk=dk||1;const share=kinds.length>2?.5:kinds.length>1?.66:1;
   kinds.forEach((t,ki)=>{const n=Math.max(2,Math.round((DENS[t]||30)*share*dk*span/(Math.PI*2)));const off=R();
@@ -404,7 +413,7 @@ const HOWTO={
  stack:{goal:'Build whole pies by dropping falling slices into four tins.',steps:['A slice falls from the top. Move it over a tin and drop it.','Eight slices of one topping make a full pie for 800 points.','Two toppings in a tin make a half and half for 300.','A third topping in the same tin ruins it and costs a strike. Plain cheese fits anywhere.','Hold a slice you do not want right now and swap it back later.'],phone:'Tap a tin to move there, tap it again to drop. Use the Hold button to save a slice.',keys:'Left and right arrows move. Down arrow or Space drops. H or Shift holds.',score:'Finish pies back to back for streak bonuses. Three strikes ends the game.'},
  dash:{goal:'Ride your scooter across Bay County, deliver pies and stay in one piece.',steps:['Switch lanes to dodge cars, cones and potholes. Cars with a blinking light are about to change lanes.','Houses with a pizza pin want a delivery: ride the lane right next to them to drop a pie.','You carry up to six pies. Grab pizza boxes on the road to reload.','Grab toppings in a row to raise your multiplier, and pass close to cars for close-call points.','Power-ups: lightning is turbo, the blue diamond is a shield, the U is a magnet, the heart gives a hit back.','Every shift has three missions in the corner for bonus points. Deliver while the bag is still hot (the little bar next to your pies) for bigger tips. Rain puddles make you slide for a moment.'],phone:'Tap the left or right side of the road, or swipe. The arrow buttons work too.',keys:'Left and right arrows or A and D switch lanes. P pauses.',score:'Each mission is worth 300. Each lap gets faster, then sunset, then the night shift. Three hits ends the shift.'},
  toss:{goal:'Stretch each dough ball from 8 inches to a full 18 without tearing it.',steps:['Watch the meter on the right sweep up and down.','Toss when it is in the green to stretch the dough.','Hit the thin white line for a perfect trick and a streak bonus.','Yellow stretches a little. Red tears the dough.'],phone:'Tap anywhere on the game to toss.',keys:'Space or click to toss.',score:'Pies finished in fewer tosses score more. The meter speeds up every pie. Three tears ends your shift.'},
- peel:{goal:'Pull every pie out of the oven at a perfect golden bake.',steps:['Pies slide into the oven by themselves.','The ring around each pie fills as it bakes.','Tap a pie to pull it when its ring turns green.','Too early is doughy. If the ring goes black, it burned. Watch out for flare-ups.'],phone:'Tap the pie you want to pull.',keys:'Keys 1 to 6 pull the matching spot, left to right, top to bottom.',score:'Back-to-back perfect pulls multiply your points. Three burnt pies ends the game.'},
+ peel:{goal:'Pull every pie out of the oven at a perfect golden bake.',steps:['Pies slide into the oven by themselves.','The ring around each pie fills as it bakes.','Tap a pie to pull it when its ring turns green.','Too early is doughy. If the ring goes black, it burned. Watch out for flare-ups.'],phone:'Tap the pie you want to pull.',keys:'Keys 1 to 8 pull the matching spot, left to right, top to bottom.',score:'Back-to-back perfect pulls multiply your points. Three burnt pies ends the game.'},
  prep:{goal:'Prep the fresh toppings for the prep list before they hit the floor.',steps:['Whole toppings get tossed up over the prep table: black olives, mushrooms, green peppers, red and yellow onions, pineapple, tomatoes and cucumbers.','Swipe across them to cut them. Cut several in one swipe for a combo.','Fill the prep list in the corner for a big bonus, then a bigger list comes in.','Pineapples are tough and take two cuts. Sparkly farm-fresh ones are worth five times as much.','Leave anything rotten or moldy alone. Cutting it, or letting fresh food hit the floor, costs a life.']},
  catch:{goal:'Catch only the toppings on the order in 60 seconds.',steps:['The order card above the game shows what this pie needs.','Slide the pie to catch those toppings and dodge the rest.','Fill the order for a bonus and a fresh order.','Gold coins are 50 points. Blue arrows make your pie wider for a bit.'],phone:'Drag anywhere on the game to slide the pie.',keys:'Left and right arrows.',score:'A wrong topping costs points. Keep a streak of good catches for extra points.'},
  wordle:{goal:'Guess the five-letter pizza word in six tries.',steps:['Type any five letters and press Enter.','Green means the right letter in the right spot.','Yellow means the letter is in the word but in a different spot.','Gray means the letter is not in the word.','A new word comes out every day at midnight. Practice word gives you extra rounds.'],phone:'Use the keyboard on the screen.',keys:'Type letters, Enter to guess, Backspace to delete.',score:'Copy result shares your grid without spoiling the word. Keep your streak going day after day.'},
