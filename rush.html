@@ -13,6 +13,7 @@
 .ctl .btn.oven{flex:1}
 .pop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:bold 34px "American Typewriter","Courier Prime",ui-monospace,monospace;color:#fff;text-shadow:0 2px 0 #000;pointer-events:none;opacity:0;transition:opacity .2s,transform .6s}
 .pop.show{opacity:1;transform:translate(-50%,-110%)}
+@media(max-width:600px){.ctl{gap:6px;margin-top:8px}.ctl .lbl{display:none}.ctl .btn{font-size:13px;padding:6px 6px;min-height:40px;line-height:1.15}.ctl .row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ctl .btn.base{min-width:0}#tops .btn{font-size:12.5px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <main class="wrap">
@@ -28,7 +29,7 @@
 </div>
 <p class="sr" id="live" aria-live="polite"></p>
 </div>
-<p class="help">Tap the rack, the topping bins and the oven right on the counter, or use the buttons. Keys: A Red Sauce, S Oil &amp; Garlic, 1 to 7 toppings (7 is extra cheese), Space fires, Q and E pull the ovens, X trashes.</p>
+<p class="help">Tap the rack, the topping bins and the oven right on the counter, or use the buttons. Keys: A Red Sauce, S Oil &amp; Garlic, 1 to 9 toppings (9 is extra cheese), Space fires, Q and E pull the ovens, X trashes.</p>
 </main>
 <script src="common.js"></script>
 <script>
