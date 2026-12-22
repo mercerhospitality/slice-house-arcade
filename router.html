@@ -21,6 +21,7 @@
 .tkt .bar{height:5px;border-radius:3px;background:rgba(127,127,127,.25);margin-top:4px;overflow:hidden}.tkt .bar i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px;font:500 12px Rubik,sans-serif;color:var(--mut);margin:4px 0 8px}
 .legend span{border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.coachp{animation:coachp 1s ease-in-out infinite;box-shadow:0 0 0 0 rgba(255,210,58,.9)}@keyframes coachp{50%{box-shadow:0 0 0 8px rgba(255,210,58,0);transform:scale(1.06)}}
 .rmsg{font-weight:600;min-height:22px;margin:6px 0}
 .rtitle{font:bold 15px "American Typewriter","Courier Prime",ui-monospace,monospace;margin:10px 0 2px}
 </style>
@@ -100,7 +101,7 @@ const quote=n=>Math.max(30,46-n*2);
 const goal=n=>Math.min(.9,.6+n*.05);
 function spawn(){const used=new Set(orders.filter(o=>o.st!=='done').map(o=>o.node));const N=L.C*L.R,cand=[];for(let i=0;i<N;i++)if(i!==L.shop&&!used.has(i)&&md(i,L.shop)>=1)cand.push(i);if(!cand.length)return;
   const node=pick(cand),i=node%L.C,j=node/L.C|0;
-  const o={id:++oid,node,addr:`${AVES[i]} & ${STS[j]}`,who:pizzaName(Math.random()),placed:clock,ready:clock+rnd(7,12),promise:clock+quote(night),tip:3+((Math.random()*8)|0),st:'cook',drv:-1};orders.push(o);beep(1200,.04,'sine',.03)}
+  const o={id:++oid,node,addr:`${AVES[i]} & ${STS[j]}`,who:pizzaName(Math.random()),placed:clock,ready:clock+(coach&&oid===1?1.5:rnd(7,12)),promise:clock+quote(night),tip:3+((Math.random()*8)|0),st:'cook',drv:-1};orders.push(o);beep(1200,.04,'sine',.03)}
 /* ---------- drivers ---------- */
 function mkDrivers(n){const k=n<=1?1:n<=3?2:n<=6?3:4;drivers=[];for(let i=0;i<k;i++)drivers.push({i,name:DNAME[i],col:DCOL[i],st:'home',stops:[],node:L.shop,next:-1,t:0,dur:1,ang:0,wait:0})}
 function tgt(d){const o=d.stops.map(id=>orders.find(q=>q.id===id)).find(o=>o&&o.st==='out');return o?o.node:L.shop}
@@ -112,10 +113,10 @@ function deliver(o){o.st='done';o.at=clock;o.late=clock>o.promise;const P0=P(o.n
   if(!o.late){tot.on++;tips+=o.tip;tot.tips+=o.tip;const pts=Math.round((50+Math.min(40,(o.promise-clock)*2))*(1+.25*(night-1)));score+=pts;floatText(P0.x,P0.y-18,'+$'+o.tip,'#ffd23a',20);burst(P0.x,P0.y,['#ffd23a','#fff','#3fbf5a'],12,160);beep(988,.07,'triangle',.05)}
   else{score+=Math.round(10*(1+.25*(night-1)));floatText(P0.x,P0.y-18,'Late','#ff5a3c',20);beep(170,.15,'sawtooth',.04)}hud()}
 function send(){if(!build.length)return;const d=drivers.find(d=>d.st==='home');if(!d){note('Every driver is out. Watch for the next one back.');return}
-  build.forEach(id=>{const o=orders.find(q=>q.id===id);o.st='out';o.drv=d.i});d.stops=build.slice();build=[];d.st='out';d.node=L.shop;arrive(d);
+  build.forEach(id=>{const o=orders.find(q=>q.id===id);o.st='out';o.drv=d.i});d.stops=build.slice();build=[];d.st='out';if(coach){coach=false;$('send').classList.remove('coachp');say('Nice. Keep building routes until 9 PM.','#7fd07a')}d.node=L.shop;arrive(d);
   note(d.name+' is out with '+d.stops.length+(d.stops.length>1?' pies.':' pie.'));beep(392,.08,'square',.04);setTimeout(()=>beep(587,.1,'square',.04),90);plan=null;ui(true)}
 /* route preview with ETAs on the current roads */
-let plan=null;
+let plan=null,coach=true;/* first-shift coach: first pie is ready fast, then the pin and Send button are pointed out until the first driver goes out */
 function mkPlan(){if(!build.length){plan=null;return}let t=clock,at=L.shop,ok=true;const eta={},segs=[];
   for(const id of build){const o=orders.find(q=>q.id===id),D=dij(at),p=path(at,o.node,D);if(!p){ok=false;break}t+=D.d[o.node];eta[id]=t;segs.push(p);at=o.node}
   const D=dij(at),p=path(at,L.shop,D);if(p){segs.push(p);t+=D.d[L.shop]}else ok=false;plan={eta,segs,back:t,ok}}
@@ -189,6 +190,7 @@ function draw(){const {x,W,H}=G,now=performance.now()/1000;x.clearRect(0,0,W,H);
     x.save();x.shadowColor=d.col;x.shadowBlur=10;car(x,px,py,d.ang,d.col,lit,1.15);x.restore();x.fillStyle='#fff';x.font='bold 10px Rubik,sans-serif';x.textAlign='center';x.fillText(d.name+(d.wait?' (stuck)':''),px,py-12)});
   partsStep(x,1/60);floatsStep(x,1/60);x.restore();
   /* rain */if(L.rain){x.strokeStyle='rgba(180,210,255,.45)';x.lineWidth=1;x.beginPath();for(let k=0;k<90;k++){const rx=((k*97.3+now*260)%(W+60))-30,ry=((k*53.1+now*620)%(H+40))-20;x.moveTo(rx,ry);x.lineTo(rx-4,ry+12)}x.stroke();x.fillStyle='rgba(20,30,60,.12)';x.fillRect(0,0,W,H)}
+  if(coach&&running){const r0=orders.find(o=>o.st==='ready'&&!build.includes(o.id));if(r0){const q=P(r0.node),k=(now*2)%1;x.strokeStyle=`rgba(255,210,58,${1-k})`;x.lineWidth=4;x.beginPath();x.arc(q.x,q.y,14+k*22,0,7);x.stroke();x.font='bold 14px Rubik,sans-serif';x.textAlign='center';const ty=q.y<70?q.y+42:q.y-30,tw=x.measureText('Tap this order').width+18;x.fillStyle='rgba(15,12,20,.88)';x.fillRect(q.x-tw/2,ty-15,tw,22);x.fillStyle='#ffd23a';x.fillText('Tap this order',q.x,ty+1)}}
   /* night bar */const bw=W-24;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(12,8,bw,14);const pg=Math.min(1,clock/NIGHT);const gg=x.createLinearGradient(12,0,12+bw,0);gg.addColorStop(0,'#ff9a3c');gg.addColorStop(.5,'#b54ad6');gg.addColorStop(1,'#2b3a9a');x.fillStyle=gg;x.fillRect(12,8,bw*pg,14);
   x.fillStyle='#fff';x.font='bold 10px Rubik,sans-serif';x.textAlign='left';x.fillText('6 PM',16,19);x.textAlign='right';x.fillText('9 PM',8+bw,19);x.textAlign='center';x.fillText(`Night ${night} · ${fmt(clock)} PM`+(paused?' · PAUSED':''),W/2,19);
   if(banner&&banner.t>0){x.globalAlpha=Math.min(1,banner.t/.4);x.font='bold 15px Rubik,sans-serif';const tw=Math.min(W-30,x.measureText(banner.s).width+28);x.fillStyle='rgba(15,12,20,.85)';x.fillRect(W/2-tw/2,30,tw,30);x.fillStyle=banner.c;x.fillRect(W/2-tw/2,30,4,30);x.fillStyle='#fff';x.textAlign='center';x.fillText(banner.s,W/2,50,tw-14);x.globalAlpha=1}}
@@ -210,7 +212,7 @@ function step(dt){if(!running||paused)return;dt*=SPEED;clock+=dt;
 function frame(t){const dt=last?Math.min(.1,(t-last)/1000):0;last=t;step(dt);if(running&&!paused){uiT-=dt;if(uiT<=0){uiT=.25;mkPlan();ui()}}draw();requestAnimationFrame(frame)}
 /* ---------- UI ---------- */
 function hud(){$('nt').textContent=night;$('clk').textContent=fmt(clock);const due=orders.filter(o=>o.st==='done'||(o.st!=='done'&&clock>o.promise));const on=orders.filter(o=>o.st==='done'&&!o.late).length;$('ot').textContent=due.length?Math.round(on/due.length*100)+'%':'–';$('tp').textContent='$'+tips;$('score').textContent=score.toLocaleString()}
-function ui(force){hud();
+function ui(force){hud();$('send').classList.toggle('coachp',coach&&build.length>0);
   const home=drivers.filter(d=>d.st==='home').length;$('send').disabled=!build.length||!home;$('send').textContent=home?'Send driver':'All drivers out';
   if(plan){const lates=build.filter(id=>{const o=orders.find(q=>q.id===id);return plan.eta[id]>o.promise}).length;$('sum').textContent=`Route: ${build.length} stop${build.length>1?'s':''} · ${Math.round(plan.back-clock)} min round trip · back ${fmt(plan.back)}`+(lates?` · ${lates} will be late`:' · all on time');$('sum').style.color=lates?'#d2361c':''}
   else{$('sum').textContent=home?'Tap ready orders on the map or rail to build a route.':'Every driver is out. Orders keep cooking.';$('sum').style.color=''}
@@ -221,7 +223,9 @@ function ui(force){hud();
 function toggle(o){if(!running)return;if(o.st==='cook'){note('#'+o.id+' is still in the oven. Ready at '+fmt(o.ready)+'.');return}if(o.st==='out'){note(drivers[o.drv].name+' already has #'+o.id+'.');return}if(o.st!=='ready')return;
   const i=build.indexOf(o.id);if(i>=0)build.splice(i,1);else{if(build.length>=CAP){note('The hot bag holds '+CAP+' pies.');return}build.push(o.id);beep(500+build.length*70,.05,'triangle',.035)}mkPlan();ui()}
 c.addEventListener('pointerdown',e=>{if(!running||!L)return;const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null,bd=Math.max(24,lay.pr+12);orders.forEach(o=>{if(o.st==='done')return;const q=P(o.node),d=Math.hypot(px-q.x,py-q.y);if(d<bd){bd=d;best=o}});if(best)toggle(best)});
-$('rail').addEventListener('click',e=>{const b=e.target.closest('.tkt');if(!b)return;const o=orders.find(q=>q.id===+b.dataset.id);if(o)toggle(o)});
+/* The rail redraws 4 times a second, so a tap is caught on pointerdown (a click can land on a ticket that was just replaced and get lost). Keyboard Enter/Space still uses click. */
+const railPick=e=>{const b=e.target.closest('.tkt');if(!b)return;const o=orders.find(q=>q.id===+b.dataset.id);if(o)toggle(o)};
+$('rail').addEventListener('pointerdown',e=>{if(e.button>0)return;railPick(e)});$('rail').addEventListener('click',e=>{if(e.detail===0)railPick(e)});
 $('send').onclick=send;$('clr').onclick=()=>{build=[];mkPlan();ui()};$('undo').onclick=()=>{build.pop();mkPlan();ui()};
 $('pz').onclick=()=>{if(!running)return;paused=!paused;$('pz').textContent=paused?'Resume':'Pause'};
 document.addEventListener('keydown',e=>{if(!running||e.target.closest('input,textarea'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();send()}else if(e.key==='Backspace'||e.key==='z'){build.pop();mkPlan();ui()}else if(e.key==='p'){$('pz').click()}});
