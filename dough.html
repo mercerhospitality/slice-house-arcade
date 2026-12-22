@@ -13,12 +13,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .res{margin-top:14px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 18px}
 .res[hidden]{display:none}
 .res h3{margin:0 0 6px;font-size:26px}
-@media(max-width:600px){#dc{height:320px}.ctrl{grid-template-columns:1fr}}
+@media(max-width:600px){#dc{height:430px}.ctrl{grid-template-columns:1fr}}
 </style>
 <main class="wrap">
 <div class="hud"><div class="stat"><span>Batch</span><b id="bn">1 of 3</b></div><div class="stat"><span>Ferment</span><b id="hr">0 h</b></div><div class="stat"><span>Rise</span><b id="rs">100%</b></div><div class="stat"><span>Service at</span><b id="dl">-</b></div><div class="stat"><span>Total</span><b id="tot">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board"><canvas id="dc" aria-label="Dough tub and walk-in thermometer"></canvas>
-<div class="overlay" id="ov"><div><h2 id="ovT">Mind the dough</h2><p id="ovP">Every batch starts with the house starter and a slow, cold ferment. Set the walk-in temperature, let the hours tick by and pull the dough when it has doubled, right around 200 percent. Longer ferments taste better, so do not rush it, but push past about 260 percent and it collapses. Each batch also has a service time, and when dinner starts the dough comes out whether it is ready or not, so you may need to warm things up. Three batches, 100 points each.</p><button class="btn pri" id="go">Mix the first batch</button></div></div></div>
+<div class="overlay" id="ov"><div><h2 id="ovT">Mind the dough</h2><p id="ovP">Every batch starts with the house starter and a slow, cold ferment. Set the walk-in temperature and pull the dough when it has doubled, right around 200 percent. Longer ferments taste better, but past about 260 percent it collapses. When dinner service starts, the dough comes out ready or not, so warm things up if you need to. Three batches, 100 points each.</p><button class="btn pri" id="go">Mix the first batch</button></div></div></div>
 <div class="ctrl"><label><span class="lbl" style="display:block">Walk-in temperature <b id="tv">38°F</b></span><input type="range" id="temp" min="34" max="50" value="38" aria-label="Walk-in temperature"></label><button class="btn pri" id="pull" disabled>Pull and bake</button></div>
 <p class="help" id="mood" style="margin:10px 0 0;font-weight:600"></p>
 <div class="ev" id="ev" hidden><span id="evT" style="flex:1">Someone propped the walk-in door open. It is warming up fast.</span><button class="btn" id="evB">Shut the door</button></div>
