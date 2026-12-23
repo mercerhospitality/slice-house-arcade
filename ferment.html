@@ -37,9 +37,18 @@ function drawDough(x,W,H,h,seed){x.clearRect(0,0,W,H);const R=rng(seed),cx=W/2,w
   x.fillStyle='rgba(70,45,20,.22)';x.beginPath();x.ellipse(cx,base+1,w*.52,6,0,0,7);x.fill();
   x.save();x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.closePath();
   const g=x.createLinearGradient(0,base-tall,0,base);g.addColorStop(0,`hsl(38,${45+h/3}%,${86-h/9}%)`);g.addColorStop(1,`hsl(36,${40+h/3}%,${80-h/10}%)`);x.fillStyle=g;x.fill();x.clip();
-  const n=Math.round(30+peak*90-over*40),sz=1.5+peak*6+over*10;
-  for(let i=0;i<n;i++){const px=cx-w/2+R()*w,py=base-R()*tall*.95,r=Math.max(1,sz*(.3+R()*1.1)*(1+(R()<over*.4?3:0)));
-    x.fillStyle=`rgba(120,80,40,${.18+R()*.2})`;x.beginPath();x.ellipse(px,py,r*(1+over*.6),r*(.75+peak*.35-over*.3),R()*.4-.2,0,7);x.fill()}
+  /* bubbles scale with the dough, so the reference doughs read like the big one. Past about 50 hours the
+     small bubbles merge: fewer of them, and some become big torn holes you can see into. */
+  const k=Math.max(.35,w/320),n=Math.round((30+peak*90)*(1-over*.55)),sz=(1.5+peak*6+over*6)*k,T=rng(seed+3),torn=[];
+  for(let i=0;i<n;i++){const px=cx-w/2+R()*w,py=base-R()*tall*.95,big=R()<over*.35,r=Math.max(1,sz*(.3+R()*1.1)*(big?2.4:1));
+    const al=.18+R()*.2,rx=r*(1+over*.4),ry=r*(.75+peak*.35-over*.25),ro=R()*.4-.2;
+    if(big&&r>4*k&&torn.length<Math.round(2+over*4)){const c=Math.min(1,w*.12/rx);torn.push([px,py,rx*c,ry*c,ro]);continue}if(big){const c=Math.min(1,w*.06/rx);x.fillStyle=`rgba(120,80,40,${al})`;x.beginPath();x.ellipse(px,py,rx*c,ry*c,ro,0,7);x.fill();continue}
+    x.fillStyle=`rgba(120,80,40,${al})`;x.beginPath();x.ellipse(px,py,rx,ry,ro,0,7);x.fill()}
+  for(const[px,py,rx,ry,ro]of torn){const pts=[];for(let j=0;j<11;j++){const a=j/11*Math.PI*2,q=.7+T()*.45;pts.push([px+Math.cos(a+ro)*rx*q,py+Math.sin(a+ro)*ry*q])}
+    const path=()=>{x.beginPath();pts.forEach((p,j)=>j?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()};
+    x.fillStyle='rgba(110,70,32,.78)';path();x.fill();x.save();path();x.clip();x.fillStyle='rgba(60,35,15,.45)';x.beginPath();x.ellipse(px,py-ry*.45,rx*1.1,ry*.7,ro,0,7);x.fill();x.restore();
+    x.strokeStyle='rgba(255,240,205,.55)';x.lineWidth=1.2;x.beginPath();pts.slice(2,7).forEach((p,j)=>j?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}
+  if(over>.25){x.strokeStyle=`rgba(130,95,55,${Math.min(.5,over*.5)})`;x.lineWidth=1.5;for(let j=1;j<=3;j++){const yy=base-tall*(1-j*.09);x.beginPath();x.moveTo(cx-w*.36+j*8,yy+6);x.quadraticCurveTo(cx,yy-4,cx+w*.36-j*8,yy+6);x.stroke()}}
   /* flour dust on the top skin (its own random, so the bubbles stay the clue) */
   const F=rng(seed+9);x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<26;i++){const a=F(),fx=cx-w/2*.8+a*w*.8,fy=base-tall*.78*(1-Math.pow(2*a-1,2))-F()*10;x.fillRect(fx,fy,1.5+F()*1.5,1.5)}
   x.restore();x.strokeStyle='rgba(150,105,55,.6)';x.lineWidth=4;x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.stroke();
