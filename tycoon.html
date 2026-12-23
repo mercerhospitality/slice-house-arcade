@@ -320,7 +320,7 @@ function bubbleAt(x,px,py,k){x.save();x.translate(px,py);x.fillStyle='#fff';x.st
   x.restore()}
 function palm(x,px,py,s){x.save();x.translate(px,py);x.scale(s,s);x.strokeStyle='#7a5a36';x.lineWidth=7;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(10,-60,4,-110);x.stroke();
   x.fillStyle='#2f8a46';for(let i=0;i<7;i++){const a=-Math.PI+i*Math.PI/6;x.save();x.translate(4,-110);x.rotate(a+.3);x.beginPath();x.ellipse(24,4,26,6,.35,0,7);x.fill();x.restore()}x.restore()}
-function draw(dt){const {x,W}=G,d=devicePixelRatio||1,s=W/LW;x.setTransform(d*s,0,0,d*s,0,0);x.clearRect(0,0,LW,LH);x.save();applyShake(x,dt);
+function draw(dt){const {x,W}=G,d=Math.min(2,devicePixelRatio||1),s=W/LW;x.setTransform(d*s,0,0,d*s,0,0);x.clearRect(0,0,LW,LH);x.save();applyShake(x,dt);
   const h=sceneHour(),wx=wxId(),gray=wx==='rain'?.55:wx==='storm'?.75:wx==='cloud'?.25:0;let [st,sb]=skyAt(h);if(gray){st=mix(st,'#6d7886',gray);sb=mix(sb,'#9aa5b1',gray)}
   const night=clamp(h<7?1:h<8.5?(8.5-h)/1.5:h>18.5?(h-18.5)/2:0,0,1)*.62;
   let g=x.createLinearGradient(0,0,0,330);g.addColorStop(0,st);g.addColorStop(1,sb);x.fillStyle=g;x.fillRect(0,0,LW,LH);

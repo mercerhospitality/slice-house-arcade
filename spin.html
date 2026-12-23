@@ -38,18 +38,21 @@
 {
 const $=id=>document.getElementById(id);const c=$('wc');let G=fit(c);
 let CFG=REW_FALLBACK,rot=0,spinning=false,lit=0,spd=0,flap=0,lastRot=0,lastT=0;const LOGO=new Image();LOGO.onload=()=>draw();LOGO.src='logo.png';
-const COL=['#c8321c','#f2c04e'];
+const COL=['#c8321c','#f2c04e'],WC={key:''};
 function draw(){const {x,W,H}=G,cx=W/2,cy=H/2+8,R=Math.min(W,H)*.42,P=CFG.prizes,n=P.length,seg=Math.PI*2/n;x.clearRect(0,0,W,H);
   x.save();x.globalAlpha=.25;x.beginPath();x.arc(cx+5,cy+8,R+16,0,7);x.fillStyle='#000';x.fill();x.restore();
   x.beginPath();x.arc(cx,cy,R+16,0,7);x.fillStyle='#8f1f10';x.fill();
   for(let i=0;i<28;i++){const a=i/28*Math.PI*2;x.beginPath();x.arc(cx+Math.cos(a)*(R+8),cy+Math.sin(a)*(R+8),3.6,0,7);x.fillStyle=(spinning?(i+lit)%3===0:i%2===0)?'#ffe27a':'rgba(255,226,122,.3)';x.fill()}
   const now0=performance.now();if(lastT){const dt=Math.max(.001,(now0-lastT)/1000);spd=spd*.6+Math.abs(rot-lastRot)/dt*.4}lastRot=rot;lastT=now0;flap*=.82;
-  x.save();if(spd>10&&!RM&&innerWidth>=700)x.filter=`blur(${Math.min(2.4,(spd-10)/10).toFixed(2)}px)`;
-  P.forEach((p,i)=>{const a0=rot+i*seg-Math.PI/2,a1=a0+seg,kinds={sauce:['onion'],veg:['pepr','mush'],meat:['pep','saus'],top:['pep','olive'],bill10:['pep'],merch10:['olive'],pts25:['mush'],pts50:['pep']}[p.key]||[TKEYS[i%6]];
-    drawSlice(x,cx,cy,R,a0,a1,{sauce:'red',cheese:2,crust:1,tops:scatter(kinds,3,i+1)});
-    x.save();x.translate(cx,cy);x.rotate((a0+a1)/2);const fs=Math.max(12,Math.min(19,R*.075));x.font=`bold ${fs}px "American Typewriter","Courier Prime",ui-monospace,monospace`;x.textAlign='right';
-    const t=p.wheel||p.label,tw=x.measureText(t).width;x.fillStyle='rgba(30,12,6,.78)';x.beginPath();x.roundRect?x.roundRect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45,8):x.rect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45);x.fill();
-    x.fillStyle=p.where==='points'?'#ffe27a':p.where==='merch'?'#9fe0ff':'#fff';x.fillText(t,R*.86,fs*.36);x.restore()});x.restore();
+  /* The wheel face only changes when the prizes or size change: draw it once, then just rotate the picture. */
+  const key=W+'x'+H+'|'+n+'|'+(window.devicePixelRatio||1);if(WC.key!==key){const d=Math.min(2,window.devicePixelRatio||1),sz=Math.ceil(R*2+4);WC.c=WC.c||document.createElement('canvas');WC.c.width=WC.c.height=Math.ceil(sz*d);const w=WC.c.getContext('2d');w.setTransform(d,0,0,d,sz*d/2,sz*d/2);w.clearRect(-sz,-sz,sz*2,sz*2);WC.sz=sz;
+  P.forEach((p,i)=>{const a0=i*seg-Math.PI/2,a1=a0+seg,kinds={sauce:['onion'],veg:['pepr','mush'],meat:['pep','saus'],top:['pep','olive'],bill10:['pep'],merch10:['olive'],pts25:['mush'],pts50:['pep']}[p.key]||[TKEYS[i%6]];
+    drawSlice(w,0,0,R,a0,a1,{sauce:'red',cheese:2,crust:1,tops:scatter(kinds,3,i+1)});
+    w.save();w.rotate((a0+a1)/2);const fs=Math.max(12,Math.min(19,R*.075));w.font=`bold ${fs}px "American Typewriter","Courier Prime",ui-monospace,monospace`;w.textAlign='right';
+    const t=p.wheel||p.label,tw=w.measureText(t).width;w.fillStyle='rgba(30,12,6,.78)';w.beginPath();w.roundRect?w.roundRect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45,8):w.rect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45);w.fill();
+    w.fillStyle=p.where==='points'?'#ffe27a':p.where==='merch'?'#9fe0ff':'#fff';w.fillText(t,R*.86,fs*.36);w.restore()});
+    WC.key=key}
+  x.save();if(spd>10&&!RM&&innerWidth>=700)x.filter=`blur(${Math.min(2.4,(spd-10)/10).toFixed(2)}px)`;x.translate(cx,cy);x.rotate(rot);x.drawImage(WC.c,-WC.sz/2,-WC.sz/2,WC.sz,WC.sz);x.restore();
   if(spd>14&&!RM){x.save();x.globalAlpha=Math.min(.35,(spd-14)/60);x.strokeStyle='#fff';x.lineWidth=2;for(let k=0;k<10;k++){const a=rot*1.0+k*.63;x.beginPath();x.arc(cx,cy,R*(.35+k*.06),a,a+.5);x.stroke()}x.restore()}
   x.beginPath();x.arc(cx,cy,R*.18,0,7);x.fillStyle='#c8321c';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();if(LOGO.complete&&LOGO.naturalWidth){const lw=R*.25,lh=lw*LOGO.naturalHeight/LOGO.naturalWidth;x.drawImage(LOGO,cx-lw/2,cy-lh/2,lw,lh)}
   x.save();x.translate(cx,cy-R-24);x.rotate(-flap);x.fillStyle='#ffc23a';x.strokeStyle='#1e1612';x.lineWidth=2;x.beginPath();x.moveTo(-16,0);x.lineTo(16,0);x.lineTo(0,36);x.closePath();x.fill();x.stroke();x.restore()}
@@ -67,7 +70,7 @@ async function go(email,btn,msg){if(spinning)return;msg.textContent='';btn.disab
   if(!res.ok){stopFree();btn.disabled=false;if(res.already)rewardGate($('gate'),{cta:'Spin the wheel',onGo:go}),msg=$('gate').querySelector('.revmsg');msg.textContent=res.error||'Something went wrong.';if(res.already){const w=lastWin();if(w)showWin(w);msg.textContent='You already spun today. Next spin in '+untilMidnightCT()+'.'}return}
   const idx=Math.max(0,CFG.prizes.findIndex(p=>p.key===res.prize.key));
   landOn(idx,()=>{saveWin(res);showWin(res);btn.disabled=false;mountLadder($('ladder'),CFG,res.points,r=>{showWin(r);celebrate()});rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});celebrate()})}
-rewardsConfig().then(cfg=>{CFG=cfg;draw();$('rules').innerHTML=rulesHTML(cfg);loadLadder($('ladder'),cfg,r=>{showWin(r);celebrate()})});
+rewardsConfig().then(cfg=>{CFG=cfg;WC.key='';draw();$('rules').innerHTML=rulesHTML(cfg);loadLadder($('ladder'),cfg,r=>{showWin(r);celebrate()})});
 rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});
 {const w=lastWin();if(w)showWin(w)}
 window.__spin={get rot(){return rot},get label(){return CFG.prizes[tick()].label}};
