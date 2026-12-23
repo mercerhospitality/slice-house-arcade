@@ -9,7 +9,7 @@
 <div class="board"><canvas id="c" aria-label="Topping Drop game"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Topping Drop</h2><p id="ovP">Customers want toppings, and the ticket shows which. Two of the same that touch become the next one up. When the box holds everything on a ticket, press Serve and those pieces leave the box. Three walkouts and the shop closes.</p><div id="ovX"></div><button class="btn pri" id="go">Open the box</button></div></div></div>
 <div class="foot"><canvas id="lad" aria-label="Merge order, smallest to biggest"></canvas><button class="btn" id="shk">Shake x1</button><button class="btn pri" id="srv" style="min-height:50px;font-size:17px;padding:6px 12px" disabled>Serve order</button></div>
-<script src="kit.js?v=0e7ea05a"></script>
+<script src="kit.js?v=50069a86"></script>
 <script>
 {
 const c=$('c'),lad=$('lad');let G=fit(c);
@@ -100,9 +100,9 @@ function draw(dt){const {x,W,H}=G,{s,ox,oy}=geo();x.clearRect(0,0,W,H);backdrop(
   for(const b of B){const k=b.r*(1+.14*Math.sin(b.pop*3.14));x.fillStyle='rgba(50,22,5,.28)';x.beginPath();x.arc(b.x+2.5,b.y+3.5,b.r,0,7);x.fill();piece(x,b.l,b.x,b.y,k,b.a);if(want.has(b.l)){x.strokeStyle='rgba(120,220,95,.9)';x.lineWidth=2.5;x.beginPath();x.arc(b.x,b.y,b.r+1,0,7);x.stroke()}}
   for(const f of FLY){f.t+=dt*1.8;const e=f.t*f.t;x.globalAlpha=Math.max(0,1-f.t*.6);piece(x,f.l,lerp(f.x,40,e),lerp(f.y,-30,e),f.r*(1+.3*Math.sin(Math.min(1,f.t)*3.14)),f.t*5)}x.globalAlpha=1;for(let i=FLY.length;i--;)if(FLY[i].t>=1)FLY.splice(i,1);
   partsStep(x,dt);floatsStep(x,dt);x.restore();side()}
-let ladK='';function ladder(){const want=new Set(T3.flatMap(o=>o.w.map(q=>q.l))),n=N.map((_,i)=>count(i));ladK=[...want]+'|'+n+'|'+seen;const g=fit(lad),x=g.x;x.clearRect(0,0,g.W,g.H);const w=g.W/N.length;for(let i=0;i<N.length;i++){const r=Math.min(w*.4,9+i*.9),px=w*i+w/2;if(want.has(i)){x.fillStyle='#2f7d28';x.beginPath();x.roundRect(px-w/2+1,2,w-2,g.H-4,7);x.fill()}x.globalAlpha=seen[i]||i<5?1:.4;piece(x,i,px,18,r,0);x.globalAlpha=1;x.fillStyle=n[i]?'#fff':'rgba(255,255,255,.35)';x.font='600 13px Rubik,sans-serif';x.textAlign='center';x.fillText(n[i],px,g.H-6)}}
+let ladK='';function ladder(){const want=new Set(T3.flatMap(o=>o.w.map(q=>q.l))),n=N.map((_,i)=>count(i));ladK=[...want]+'|'+n+'|'+seen+devicePixelRatio;const g=fit(lad),x=g.x;x.clearRect(0,0,g.W,g.H);const w=g.W/N.length;for(let i=0;i<N.length;i++){const r=Math.min(w*.4,9+i*.9),px=w*i+w/2;if(want.has(i)){x.fillStyle='#2f7d28';x.beginPath();x.roundRect(px-w/2+1,2,w-2,g.H-4,7);x.fill()}x.globalAlpha=seen[i]||i<5?1:.4;piece(x,i,px,18,r,0);x.globalAlpha=1;x.fillStyle=n[i]?'#fff':'rgba(255,255,255,.35)';x.font='600 13px Rubik,sans-serif';x.textAlign='center';x.fillText(n[i],px,g.H-6)}}
 function shkT(){$('shk').textContent='Shake x'+shakes;$('shk').disabled=!shakes||!run}
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run){tickets(dt);if((ladT+=dt)>.2){ladT=0;const w=[...new Set(T3.flatMap(o=>o.w.map(q=>q.l)))];if([w]+'|'+N.map((_,i)=>count(i))+'|'+seen!==ladK)ladder()}acc+=dt;let n=0;while(acc>1/360&&n++<24){step(1/360);acc-=1/360}cool-=dt;chainT-=dt;
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run){tickets(dt);if((ladT+=dt)>.2){ladT=0;const w=[...new Set(T3.flatMap(o=>o.w.map(q=>q.l)))];if([w]+'|'+N.map((_,i)=>count(i))+'|'+seen+devicePixelRatio!==ladK)ladder()}acc+=dt;let n=0;while(acc>1/360&&n++<24){step(1/360);acc-=1/360}cool-=dt;chainT-=dt;
     let bad=false;for(const b of B){if(b.age>1&&b.y-b.r<LINE&&b.vy>-60){b.hi+=dt;bad=true;if(b.hi>2.2&&!over){over=1;end()}}else b.hi=Math.max(0,b.hi-dt*2)}danger=bad?danger+dt:0}
   draw(dt);requestAnimationFrame(loop)}
 function drop(){if(!run||over||cool>0)return;const r=RAD[cur];add(cur,clamp(ax,L+r,RR-r)+rand(-.3,.3),HELD);cur=nxt;nxt=wildN>0?(wildN--,WILD):newL();cool=.42;beep(200,.05,'triangle',.05)}

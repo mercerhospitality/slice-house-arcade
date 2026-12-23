@@ -165,11 +165,12 @@ const ART={
 const BSZ={pep:.17,ham:.12,bacon:.15,chik:.21,ched:.2,mozz:.22,pepr:.19,yonion:.19,olive:.1,mush:.16,jal:.11,tom:.19,pine:.13,basil:.2,shmozz:.13};
 function buildArt(){if(BS.ok)return;BS.ok=1;Object.keys(ART).forEach(k=>{BS[k]=[];const R=rng(k.length*977+k.charCodeAt(0)*31);for(let v=0;v<BV;v++){const [c,x]=bsCanvas();ART[k](x,R,v);BS[k].push(c)}})}
 /* ---- smooth on any phone: draw at 2x at most, and step the canvas resolution down if frames run long ---- */
-const QUAL={real:window.devicePixelRatio||1,cap:2,min:1};try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(QUAL.real,QUAL.cap)})}catch(e){}
-{const f0=fit,L=new Map();fit=function(c){const g=f0(c);L.set(c,g);return g};
+const QUAL={real:window.devicePixelRatio||1,cap:2,min:1,fits:0};try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(QUAL.real,QUAL.cap)})}catch(e){}
+{const fk=fit,f0=c=>{QUAL.fits++;return fk(c)},L=new Map();fit=function(c){const g=f0(c);L.set(c,g);return g};
 /* big screens start below full sharpness: at most about 3.2 million pixels a frame, which older iPads can fill */
 const room=()=>{QUAL.big=Math.max(1.25,Math.sqrt(3.2e6/(innerWidth*innerHeight||1)));QUAL.cap=Math.min(QUAL.low||2,QUAL.big)};room();addEventListener('resize',room);
-let last=0,slow=0,sum=0,n=0;const watch=t=>{const d=t-last;last=t;if(d>0&&d<400&&!document.hidden){n++;sum+=d;if(d>24)slow++;if(n>=90||n>=30&&sum>n*40){const now=Math.min(QUAL.real,QUAL.cap);if(slow>n/2&&now>QUAL.min){QUAL.cap=QUAL.low=Math.max(QUAL.min,sum>n*55?1:now-.5);for(const[c,g]of L)if(c.isConnected)Object.assign(g,f0(c))}n=slow=sum=0}}requestAnimationFrame(watch)};requestAnimationFrame(watch)}
+QUAL.step=v=>{QUAL.cap=QUAL.low=Math.max(QUAL.min,v);for(const[c,g]of L)if(c.isConnected)Object.assign(g,f0(c))};
+let last=0,slow=0,sum=0,n=0;const watch=t=>{const d=t-last;last=t;if(d>0&&d<400&&!document.hidden){n++;sum+=d;if(d>24)slow++;if(n>=90||n>=30&&sum>n*40){const now=Math.min(QUAL.real,QUAL.cap);if(slow>n/2&&now>QUAL.min)QUAL.step(sum>n*55?1:now-.5);n=slow=sum=0}}requestAnimationFrame(watch)};requestAnimationFrame(watch)}
 
 /* ---------- test kitchen additions ---------- */
 /* Italian sausage: rough browned crumbles with fennel flecks */
