@@ -6,14 +6,14 @@
 <header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Slice Sudoku</h1><span class="beta">Beta</span></header>
 <style>
 .sg{display:grid;gap:4px;max-width:460px;margin:10px auto;background:var(--redd);padding:8px;border-radius:16px}
-.sc{aspect-ratio:1;border:0;border-radius:8px;background:light-dark(#fff8ec,#2a1f19);padding:0;cursor:pointer;position:relative;transition:transform .12s}
-.sc:focus-visible{outline:3px solid var(--cheese);outline-offset:-3px}
-.sc.alt:not(.fix){background:light-dark(#fde9cf,#33261e)}
-.sc.fix{background:light-dark(#f1dcb0,#4a3526);cursor:default}.sc.alt.fix{background:light-dark(#e9cd98,#5a4230)}
-.sc.bad{box-shadow:inset 0 0 0 3px var(--red)}.sc.hint{box-shadow:inset 0 0 0 3px var(--basil)}
-.sc.same{box-shadow:inset 0 0 0 3px var(--cheese)}
-.sc.win{animation:win .5s ease both}@keyframes win{50%{transform:scale(1.12) rotate(4deg)}}
-.sc canvas{position:absolute;inset:10%;width:80%;height:80%}
+#sg .sc{aspect-ratio:1;border:0;border-radius:8px;background:light-dark(#fff8ec,#2a1f19);padding:0;cursor:pointer;position:relative;transition:transform .12s}
+#sg .sc:focus-visible{outline:3px solid var(--cheese);outline-offset:-3px}
+#sg .sc.alt:not(.fix){background:light-dark(#fde9cf,#33261e)}
+#sg .sc.fix{background:light-dark(#f1dcb0,#4a3526);cursor:default}#sg .sc.alt.fix{background:light-dark(#e9cd98,#5a4230)}
+#sg .sc.bad{box-shadow:inset 0 0 0 3px var(--red)}#sg .sc.hint{box-shadow:inset 0 0 0 3px var(--basil)}
+#sg .sc.same{box-shadow:inset 0 0 0 3px var(--cheese)}
+#sg .sc.win{animation:win .5s ease both}@keyframes win{50%{transform:scale(1.12) rotate(4deg)}}
+#sg .sc canvas{position:absolute;inset:10%;width:80%;height:80%}
 .tray{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .tray button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px}
 .tray canvas{width:30px;height:30px}
@@ -50,19 +50,19 @@ function gen(n,keepN){N=n;BR=2;BC=n===4?2:3;SYM=sh(TKEYS).slice(0,N);
   $('sg').innerHTML=grid.map((v,i)=>{const r=Math.floor(i/N),c=i%N,alt=(Math.floor(r/BR)+Math.floor(c/BC))%2;return`<button class="sc ${fixed[i]?'fix':''} ${alt?'alt':''}" data-i="${i}"><canvas></canvas></button>`}).join('');
   render();$('msg').textContent='Pick a topping from the tray, then tap squares to place it. Tap again to clear.'}
 function label(i){return`Row ${Math.floor(i/N)+1}, column ${i%N+1}, ${grid[i]==null?'empty':TOPS[SYM[grid[i]]].n}`}
-function render(){document.querySelectorAll('.sc').forEach(b=>{const i=+b.dataset.i;paint(b.querySelector('canvas'),grid[i]==null?null:SYM[grid[i]]);b.setAttribute('aria-label',label(i));b.classList.toggle('same',grid[i]===sel&&!done)})}
+function render(){document.querySelectorAll('#sg .sc').forEach(b=>{const i=+b.dataset.i;paint(b.querySelector('canvas'),grid[i]==null?null:SYM[grid[i]]);b.setAttribute('aria-label',label(i));b.classList.toggle('same',grid[i]===sel&&!done)})}
 function groups(){const G=[];for(let r=0;r<N;r++)G.push([...Array(N)].map((_,c)=>r*N+c));for(let c=0;c<N;c++)G.push([...Array(N)].map((_,r)=>r*N+c));
   for(let br=0;br<N;br+=BR)for(let bc=0;bc<N;bc+=BC){const g=[];for(let a=0;a<BR;a++)for(let b=0;b<BC;b++)g.push((br+a)*N+bc+b);G.push(g)}return G}
 function solveFrom(g0){const g=g0.slice(),G=groups(),of=[...Array(N*N)].map((_,i)=>G.filter(gr=>gr.includes(i)));const ok=(i,v)=>of[i].every(gr=>gr.every(j=>j===i||g[j]!==v));
   for(let i=0;i<N*N;i++)if(g[i]!=null){const v=g[i];g[i]=null;if(!ok(i,v))return null;g[i]=v}
   let steps=0;const rec=()=>{if(++steps>200000)return false;const i=g.indexOf(null);if(i<0)return true;for(let v=0;v<N;v++)if(ok(i,v)){g[i]=v;if(rec())return true}g[i]=null;return false};return rec()?g:null}
 function conflicts(){const bad=new Set();groups().forEach(g=>g.forEach(i=>{if(grid[i]!=null&&g.some(j=>j!==i&&grid[j]===grid[i]))bad.add(i)}));return bad}
-function mark(show){const bad=show?conflicts():new Set();document.querySelectorAll('.sc').forEach(b=>b.classList.toggle('bad',bad.has(+b.dataset.i)));return bad}
+function mark(show){const bad=show?conflicts():new Set();document.querySelectorAll('#sg .sc').forEach(b=>b.classList.toggle('bad',bad.has(+b.dataset.i)));return bad}
 function set(i,v){hist.push([i,grid[i]]);grid[i]=v;const b=document.querySelector(`.sc[data-i="${i}"]`);paint(b.querySelector('canvas'),v==null?null:SYM[v]);b.setAttribute('aria-label',label(i));
-  document.querySelectorAll('.sc').forEach(x=>x.classList.toggle('same',grid[+x.dataset.i]===sel));mark(false);
+  document.querySelectorAll('#sg .sc').forEach(x=>x.classList.toggle('same',grid[+x.dataset.i]===sel));mark(false);
   if(grid.every(v=>v!=null)&&!conflicts().size)win()}
 function win(){done=true;clearInterval(timer);const s=Math.floor((performance.now()-t0)/1000);let n=0;try{n=(+localStorage.getItem('shArcade.sudoku')||0)+1;localStorage.setItem('shArcade.sudoku',n)}catch(e){}$('solved').textContent=n;
-  document.querySelectorAll('.sc').forEach((b,k)=>{b.classList.remove('same');if(!RM){b.style.animationDelay=k*25+'ms';b.classList.add('win')}});
+  document.querySelectorAll('#sg .sc').forEach((b,k)=>{b.classList.remove('same');if(!RM){b.style.animationDelay=k*25+'ms';b.classList.add('win')}});
   $('msg').textContent=`Solved in ${s} seconds${hints?' with '+hints+' hint'+(hints>1?'s':''):', no hints'}. That is one well-balanced pie.`;jingle();celebrate()}
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;sel=+b.dataset.s;document.querySelectorAll('#tray .btn').forEach(x=>x.classList.toggle('on',x===b));render()});
 $('sg').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b||done)return;const i=+b.dataset.i;if(fixed[i])return;set(i,grid[i]===sel?null:sel);beep(grid[i]==null?240:380+sel*60,.04,'triangle')});

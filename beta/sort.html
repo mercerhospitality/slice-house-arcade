@@ -1,19 +1,19 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Topping Sort</title>
 <meta name="claude:search" content="A relaxing sorting puzzle with pizza pans. Move slices between pans until every pie holds one topping, then it bakes. Hundreds of levels that get harder. Also known as a colour sort or water sort style puzzle.">
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kit.css?v=892a719e">
+<link rel="stylesheet" href="kit.css?v=39bfbd8e">
 <style>.foot .btn{padding:10px 6px}</style></head><body>
 <header class="top"><a href="../beta.html">‹ Games</a><h1>Topping Sort</h1></header>
 <div class="hud"><div class="stat"><span>Level</span><b id="lv">1</b></div><div class="stat"><span>Moves</span><b id="mv">0</b></div><div class="stat"><span>Par</span><b id="par">0</b></div><div class="stat"><span>Stars</span><b id="st">0</b></div></div>
 <div class="board"><canvas id="c" aria-label="Topping Sort game"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Topping Sort</h2><p id="ovP">Tap a pan to pick up its loose slices, then tap where they go. Slices only land on a matching topping or an empty pan. Fill a pie with one topping and it bakes.</p><div id="ovX"></div><button class="btn pri" id="go">Start sorting</button></div></div></div>
 <div class="foot"><button class="btn" id="undo">Undo</button><button class="btn" id="hn">Hint</button><button class="btn" id="re">Restart</button><button class="btn" id="ex">Extra pan</button></div>
-<script src="kit.js?v=b3000b82"></script>
+<script src="kit.js?v=0e7ea05a"></script>
 <script>
 {
 const c=$('c');let G=fit(c);
-let CAP=4;const KS=['pep','olive','pine','jal','mush','tom','basil','bacon','mozz','pepr','ched','chik','ham','saus'];
+const CAP=6;const KS=['pep','olive','pine','jal','mush','tom','basil','bacon','mozz','pepr','ched','chik','ham','saus'];
 /* each pan is a stack: the last slice added is the loose one */
 const topRun=p=>{if(!p.length)return 0;const t=p[p.length-1];let n=0;while(n<p.length&&p[p.length-1-n]===t)n++;return n};
 const done=p=>p.length===CAP&&topRun(p)===CAP;
@@ -25,17 +25,16 @@ function solve(P,limit){const seen=new Set();let nodes=0,bestPath=null;
     const mv=[];for(let i=0;i<s.length;i++)for(let j=0;j<s.length;j++){const a=s[i],b=s[j];if(!can(a,b))continue;const r=topRun(a);if(!b.length&&r===a.length)continue;const sp=CAP-b.length;mv.push([i,j,(b.length?4:0)+(r===a.length?3:0)+(sp>=r?2:-3)+(b.length+r===CAP&&topRun(b)===b.length&&b.length?5:0)])}
     mv.sort((p,q)=>q[2]-p[2]);for(const[i,j]of mv){const n=s.map(p=>p.slice()),r=Math.min(topRun(n[i]),CAP-n[j].length);for(let k=0;k<r;k++)n[j].push(n[i].pop());const g=go(n,[...d,[i,j]]);if(g!=null)return g}return null}
   return go(P.map(p=>p.map(k=>String.fromCharCode(97+KS.indexOf(k)))),[])}
-/* from level 10, every third level is a real six-slice pie, with fewer toppings so it is no harder */
-const six=l=>l>=10&&l%3===1;
-function make(l){CAP=six(l)?6:4;const n0=l<2?2:l<4?3:l<7?4:l<11?5:l<17?6:l<25?7:l<36?8:l<50?9:10,n=six(l)?Math.max(3,Math.min(5,n0-2)):n0,emp=l<2?1:2;
-  for(let t=0;t<60;t++){const R=rng(l*7919+t*104729+17),ks=[...KS].map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]);let s=[];ks.forEach(k=>{for(let i=0;i<CAP;i++)s.push(k)});for(let i=s.length-1;i>0;i--){const j=(R()*(i+1))|0;[s[i],s[j]]=[s[j],s[i]]}
-    const P=[];for(let i=0;i<n;i++)P.push(s.slice(i*CAP,i*CAP+CAP));if(P.some(done))continue;for(let i=0;i<emp;i++)P.push([]);const m=solve(P,6000);if(m!=null&&m.length>1)return{P,par:m.length,hide:l>=12&&l%4===0&&!six(l)}}
-  return{P:[['pep','pep','mush','mush'],['mush','mush','pep','pep'],[],[]],par:3}}
+/* every pie is six slices. Early levels deal the slices in matching pairs, later ones break the pairs up */
+function make(l){const n=l<2?2:l<5?3:l<11?4:l<20?5:l<32?6:l<48?7:8,emp=l<2?1:2,single=l<8?0:l<16?.3:l<30?.55:.8;
+  for(let t=0;t<90;t++){const R=rng(l*7919+t*104729+17),ks=KS.map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]),ch=[];ks.forEach(k=>{for(let i=0;i<3;i++)R()<single?ch.push([k],[k]):ch.push([k,k])});for(let i=ch.length-1;i>0;i--){const j=(R()*(i+1))|0;[ch[i],ch[j]]=[ch[j],ch[i]]}
+    const s=ch.flat(),P=[];for(let i=0;i<n;i++)P.push(s.slice(i*CAP,i*CAP+CAP));if(P.some(done))continue;for(let i=0;i<emp;i++)P.push([]);const m=solve(P,5000);if(m!=null&&m.length>1)return{P,par:m.length,hide:l>=12&&l%4===0}}
+  return{P:[['pep','pep','pep','mush','mush','mush'],['mush','mush','mush','pep','pep','pep'],[],[]],par:3}}
 let L=1,P=[],par=0,mv=0,sel=-1,hist=[],fly=[],lift=[],bake=[],last=0,play=false,extra=1,stars={},hid=null,ogs=[],nope=-1,nopeT=0,won=false,tipT=0,tipTo=-1,hinted=0;
 {const s=keep('sort');if(s){L=s.L||1;stars=s.stars||{}}}
 function load(){const m=make(L);P=m.P;par=m.par;mv=0;sel=-1;hist=[];fly=[];extra=1;won=false;hinted=0;tipT=0;lift=P.map(()=>0);bake=P.map(()=>0);ogs=P.map((_,i)=>rng(L*31+i)()<.35);hid=m.hide?P.map(p=>Math.max(0,p.length-1)):null;hud();$('ex').textContent='Extra pan';$('ex').disabled=false}
 function hud(){$('lv').textContent=L;$('mv').textContent=mv;$('par').textContent=par;$('st').textContent=Object.values(stars).reduce((a,b)=>a+b,0);$('undo').disabled=!hist.length||won;}
-function lay(){const n=P.length,{W,H}=G;let b=null;for(let col=2;col<=6;col++){const rows=Math.ceil(n/col),r=Math.min(W/col/2,(H-34)/rows/2)*.9;if(!b||r>b.r)b={col,rows,r}}b.r=Math.min(b.r,115);const cw=Math.min(W/b.col,b.r*2.5),ch=Math.min((H-34)/b.rows,b.r*2.5);
+function lay(){const n=P.length,{W,H}=G;let b=null;for(let col=2;col<=6;col++){const rows=Math.ceil(n/col),r=Math.min(W/col/2,(H-34)/rows/2)*.9;if(!b||r>b.r)b={col,rows,r}}b.r=Math.min(b.r,H>700?185:135);const cw=Math.min(W/b.col,b.r*2.5),ch=Math.min((H-34)/b.rows,b.r*2.5);
   b.at=i=>{const row=(i/b.col)|0,inRow=row===b.rows-1?n-row*b.col:b.col;return[W/2+((i%b.col)-(inRow-1)/2)*cw,17+(H-34)/2+(row-(b.rows-1)/2)*ch]};return b}
 const QC={},A=()=>Math.PI*2/CAP;
 function quarter(r,k,og,bk){const d=Math.min(3,devicePixelRatio||1),key=[Math.round(r),k,og,bk,CAP].join();if(QC[key])return QC[key];const S=r+8,cv=document.createElement('canvas');cv.width=cv.height=S*d;const x=cv.getContext('2d');x.scale(d,d);x.translate(4,4);/* wedge from the right-angle corner at 0,0 */
@@ -75,7 +74,7 @@ $('go').onclick=()=>{Music.play('../music/memory.mp3');play=true;hide();load()};
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;draw(dt);requestAnimationFrame(loop)}
 load();if(L>1)$('go').textContent='Continue at level '+L;new ResizeObserver(()=>{G=fit(c)}).observe(c);requestAnimationFrame(loop);
 targets(()=>{const B=lay();return P.map((p,i)=>{const[x,y]=B.at(i);return[x-B.r,y-B.r,B.r*2,B.r*2,'Pan '+(i+1)]})});
-window.T={six,chk(a,b){const o=[];for(let l=a;l<=b;l++){const t=performance.now(),m=make(l);o.push([l,m.P.length,m.par,Math.round(performance.now()-t)])}return o},lv(l){L=l;load()},P:()=>P,tap};
+window.T={chk(a,b){const o=[];for(let l=a;l<=b;l++){const t=performance.now(),m=make(l);o.push([l,m.P.length,m.par,Math.round(performance.now()-t)])}return o},lv(l){L=l;load()},P:()=>P,tip:()=>tipT>0?tipTo:-1,tap};
 }
 </script>
 <script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Topping Sort'}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=3a20545d" defer></script></body></html>
