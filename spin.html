@@ -46,7 +46,7 @@ function draw(){const {x,W,H}=G,cx=W/2,cy=H/2+8,R=Math.min(W,H)*.42,P=CFG.prizes
   const now0=performance.now();if(lastT){const dt=Math.max(.001,(now0-lastT)/1000);spd=spd*.6+Math.abs(rot-lastRot)/dt*.4}lastRot=rot;lastT=now0;flap*=.82;
   /* The wheel face only changes when the prizes or size change: draw it once, then just rotate the picture. */
   const key=W+'x'+H+'|'+n+'|'+(window.devicePixelRatio||1);if(WC.key!==key){const d=Math.min(2,window.devicePixelRatio||1),sz=Math.ceil(R*2+4);WC.c=WC.c||document.createElement('canvas');WC.c.width=WC.c.height=Math.ceil(sz*d);const w=WC.c.getContext('2d');w.setTransform(d,0,0,d,sz*d/2,sz*d/2);w.clearRect(-sz,-sz,sz*2,sz*2);WC.sz=sz;
-  P.forEach((p,i)=>{const a0=i*seg-Math.PI/2,a1=a0+seg,kinds={sauce:['onion'],veg:['pepr','mush'],meat:['pep','saus'],top:['pep','olive'],bill10:['pep'],merch10:['olive'],pts25:['mush'],pts50:['pep']}[p.key]||[TKEYS[i%6]];
+  P.forEach((p,i)=>{const a0=i*seg-Math.PI/2,a1=a0+seg,kinds={sauce:['onion'],veg:['pepr','mush'],meat:['pep','saus'],top:['pep','olive'],bill10:['pep'],merch10:['olive'],pts25:['mush'],pts50:['pep']}[p.key]||[TKEYS[i%TKEYS.length]];
     drawSlice(w,0,0,R,a0,a1,{sauce:'red',cheese:2,crust:1,tops:scatter(kinds,3,i+1)});
     w.save();w.rotate((a0+a1)/2);const fs=Math.max(12,Math.min(19,R*.075));w.font=`bold ${fs}px "American Typewriter","Courier Prime",ui-monospace,monospace`;w.textAlign='right';
     const t=p.wheel||p.label,tw=w.measureText(t).width;w.fillStyle='rgba(30,12,6,.78)';w.beginPath();w.roundRect?w.roundRect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45,8):w.rect(R*.86-tw-10,-fs*.75,tw+16,fs*1.45);w.fill();

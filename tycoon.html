@@ -175,7 +175,7 @@ function step(dm){D.t+=dm;const h=D.t/60;
   // servers
   for(const sv of D.srv){if(sv.c){sv.busy-=dm;if(sv.busy<=0)serveDone(sv)}}
   for(const cu of D.q){if(cu.inSvc)continue;const sv=D.srv.find(s=>!s.c);if(!sv)break;const n=need(cu.o);
-    if(D.stock>=n){D.stock-=n;cu.inSvc=true;sv.c=cu;sv.busy=sv.b0=svcTime(cu.o,sv.s.skill);if(cu.o.slice+cu.o.top>0){VS.push({si:D.srv.indexOf(sv),t:0,tp:cu.o.top?[TKEYS[(Math.random()*6)|0]]:[]});if(VS.length>8)VS.shift()}}
+    if(D.stock>=n){D.stock-=n;cu.inSvc=true;sv.c=cu;sv.busy=sv.b0=svcTime(cu.o,sv.s.skill);if(cu.o.slice+cu.o.top>0){VS.push({si:D.srv.indexOf(sv),t:0,tp:cu.o.top?[TKEYS[(Math.random()*TKEYS.length)|0]]:[]});if(VS.length>8)VS.shift()}}
     else{if(doughN()===0&&!D.ov.some(o=>o.on)){D.lost.sold++;bubble(cu,'sold');leave(cu,'sold');if(!D.soldOut){D.soldOut=true;note('Out of dough. People are leaving.');unlock('sell')}}break}}
   for(const cu of D.q){if(!cu.inSvc){cu.wait+=dm;if(cu.wait>cu.pat){D.lost.wait++;bubble(cu,'wait');leave(cu,'wait')}}}
   if(D.t>=660&&D.q.length===0&&!D.srv.some(s=>s.c))closeDay();else if(D.t>=700){D.q.slice().forEach(cu=>leave(cu,null));D.srv.forEach(s=>s.c=null);closeDay()}}

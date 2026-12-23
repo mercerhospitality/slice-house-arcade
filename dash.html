@@ -134,11 +134,11 @@ function spawn(){const d=DIST[Math.max(0,dIdx)].mix,r=Math.random(),l=(Math.rand
   if(pu){const k=Math.random();t=k<.35?'turbo':k<.65?'shield':k<.9?'magnet':'heart';if(t==='heart'&&hp>=3)t='shield'}
   else if(rain&&Math.random()<.16)t='puddle';
   else if(r<d.car)t='car';else if(r<d.car+d.cone)t='cone';else if(r<d.car+d.cone+d.hole)t='hole';else if(r<.88)t='top';else t='box';
-  const o={l,y:-90,t,k:TKEYS[(Math.random()*6)|0],c:CARC[(Math.random()*CARC.length)|0],x:laneX(l),rot:Math.random()*Math.PI*2};
+  const o={l,y:-90,t,k:TKEYS[(Math.random()*TKEYS.length)|0],c:CARC[(Math.random()*CARC.length)|0],x:laneX(l),rot:Math.random()*Math.PI*2};
   if(t==='car'){const q=Math.random();o.kind=q<.42?'sedan':q<.6?'truck':q<.74?'suv':q<.86?'van':q<.95?'jeep':'cop';if(dIdx>=2&&Math.random()<.16)o.kind='bus';if(o.kind==='cop')o.c='#f4f4f4';if(o.kind==='bus')o.c='#f2b705';o.v=o.kind==='bus'?.32:Math.random()*.25;
     if(Math.random()<Math.min(.45,meters/2500)){o.sw=Math.random()<.5?-1:1;if(o.l+o.sw<0||o.l+o.sw>2)o.sw=-o.sw;o.swAt=.1+Math.random()*.18}}
   objs.push(o);
-  if(t==='top'){for(let i=1;i<4;i++)objs.push({...o,y:-90-i*46,k:TKEYS[(Math.random()*6)|0],rot:Math.random()*Math.PI*2})}
+  if(t==='top'){for(let i=1;i<4;i++)objs.push({...o,y:-90-i*46,k:TKEYS[(Math.random()*TKEYS.length)|0],rot:Math.random()*Math.PI*2})}
   if((t==='car'||t==='cone')&&Math.random()<Math.min(.45,meters/3000)){const l2=(l+1+((Math.random()*2)|0))%3;objs.push({l:l2,y:-90-Math.random()*40,t:'cone',x:laneX(l2)})}}
 function speed(){return G.H*Math.min(1.6,.62+meters/2300)*(turbo>0?1.55:1)}
 function carDims(o){const {lw}=road(),w=lw*({truck:.64,van:.62,suv:.62,jeep:.56,cop:.6,sedan:.58,bus:.68}[o.kind]||.58);return[w,w*({truck:2.15,van:2,suv:1.9,jeep:1.6,cop:1.95,sedan:1.95,bus:3}[o.kind]||1.95)]}
