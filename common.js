@@ -298,16 +298,27 @@ function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
   lbEl.classList.add('on');load();const inp=lbEl.querySelector('input');if(inp)setTimeout(()=>inp.focus(),60)}
 {const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(v<=prev&&/^(rush|prep|dash|toss|peel|catch|stack)$/.test(k))setTimeout(()=>playHit('gameover',.24),250);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off)setTimeout(()=>openBoard(k,v),1300);return r}}
 const RM_LB={off:false};
-/* Arcade-wide leaderboard on the menu page */
-async function arcadeBoard(el,weekly){el.innerHTML='<p class="help">Loading champions…</p>';
-  try{const filter=weekly?{_createdDate:{$gte:{$date:weekStart()}}}:{};let rows;try{rows=await wixQuery('ArcadeScores',{filter,sort:[{fieldName:'score',order:'DESC'}],paging:{limit:1000}})}catch(e){rows=await wixQuery('ArcadeScores',{sort:[{fieldName:'score',order:'DESC'}],paging:{limit:1000}});if(weekly){const ws=weekStart();rows=rows.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=ws)}}
-    rows=await cleanRows(rows);const champ={};rows.forEach(x=>{if(GAME_NAMES[x.game]&&!champ[x.game])champ[x.game]=x});const g=Object.keys(GAME_NAMES).filter(k=>champ[k]);
-    const plays={};rows.forEach(x=>{plays[x.name]=(plays[x.name]||0)+1});const crowns={};g.forEach(k=>{crowns[champ[k].name]=(crowns[champ[k].name]||0)+1});const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,5);
-    el.innerHTML=g.length?`<div class="champs">${g.map(k=>`<div class="champ"><span>${escH(GAME_NAMES[k])}</span><b>${escH(champ[k].name)}</b><i>${fmtScore(k,champ[k].score)}</i></div>`).join('')}</div>${kings.length?`<p class="help" style="margin-top:12px">Most crowns: ${kings.map(([n,c])=>`${escH(n)} (${c})`).join(', ')}</p>`:''}`:`<p class="help">No scores ${weekly?'this week':'yet'}. Play a game and grab the first crown.</p>`}
-  catch(e){el.innerHTML='<p class="help">The live leaderboard shows up on slice.house/arcade.</p>'}}
+/* Arcade-wide leaderboard on the menu page: Hall of Fame (all time) and this week's champions */
+/* Crowns: the best score of the last week anyone played a game holds the crown (weeks start Monday, Central time).
+   Played this week: this week's champ. Not played this week: the last winner stays on as reigning champ. */
+const crownDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
+const rowWhen=x=>String(x._createdDate&&x._createdDate.$date||x._createdDate||'');
+function weekOf(d){const n=Date.parse(crownDay.format(d)+'T00:00:00Z')/864e5;return n-((n+3)%7)}
+function crownHolders(rows,now){const cur=weekOf(now||new Date()),g={};
+  rows.forEach(x=>{const w=rowWhen(x);if(!w)return;const k=weekOf(new Date(w)),o=g[x.game];if(!o||k>o.week)g[x.game]={week:k,rows:[x]};else if(k===o.week)o.rows.push(x)});
+  Object.values(g).forEach(o=>{o.fresh=o.week>=cur;const seen=new Set();o.top=o.rows.sort((a,b)=>b.score-a.score||rowWhen(a).localeCompare(rowWhen(b))).filter(x=>!seen.has(x.name)&&seen.add(x.name)).slice(0,3)});return g}
+const mergeRows=(...l)=>{const m=new Map();l.flat().forEach(x=>m.set(x._id||x.game+x.name+x.score+rowWhen(x),x));return[...m.values()]};
+async function arcadeBoard(el,weekly){const tk=el._tk=(el._tk||0)+1;el.innerHTML='<p class="help">Loading champions…</p>';
+  try{const by=f=>wixQuery('ArcadeScores',{sort:[{fieldName:f,order:'DESC'}],paging:{limit:1000}});
+    const rows=await cleanRows(mergeRows(...await Promise.all([by('_createdDate'),by('score')])));if(tk!==el._tk)return;
+    let H=crownHolders(rows);if(!weekly){H={};rows.sort((a,b)=>b.score-a.score).forEach(x=>{if(!H[x.game])H[x.game]={top:[x]}})}
+    const g=Object.keys(GAME_NAMES).filter(k=>H[k]);if(weekly)g.sort((a,b)=>H[b].fresh-H[a].fresh);
+    const crowns={};g.forEach(k=>{const n=H[k].top[0].name;crowns[n]=(crowns[n]||0)+1});const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    el.innerHTML=g.length?`<p class="help" style="margin:0 0 10px">${weekly?'New week every Monday. If nobody plays a game that week, its champ keeps reigning.':'The best score ever posted in each game.'}</p><div class="champs">${g.map(k=>{const x=H[k].top[0];return `<div class="champ${weekly&&!H[k].fresh?' reign':''}"><span>${escH(GAME_NAMES[k])}</span><b>${escH(x.name)}</b><i>${fmtScore(k,x.score)}</i>${weekly?`<em>${H[k].fresh?'👑 This week’s champ':'🏆 Reigning champ'}</em>`:''}</div>`}).join('')}</div><p class="help" style="margin-top:12px">${weekly?'Most crowns':'Most records'}: ${kings.map(([n,c])=>`${escH(n)} (${c})`).join(', ')}</p>`:`<p class="help">No scores yet. Play a game and grab the first crown.</p>`}
+  catch(e){if(tk===el._tk)el.innerHTML='<p class="help">The live leaderboard shows up on slice.house/arcade.</p>'}}
 addEventListener('DOMContentLoaded',()=>{if(pageFile()!=='index.html')return;const first=document.querySelector('main .sec,main #grid');if(!first)return;const s=document.createElement('section');s.className='lbhome';
-  s.innerHTML=`<div class="lbhead"><h2 class="sec" style="margin:0">Arcade leaderboard</h2><div class="row"><button class="btn on" type="button" data-aw="1">This week</button><button class="btn" type="button" data-aw="0">All time</button></div></div><div id="aboard"></div>`;
-  first.parentNode.insertBefore(s,first);const el=s.querySelector('#aboard');s.querySelectorAll('[data-aw]').forEach(b=>b.onclick=()=>{s.querySelectorAll('[data-aw]').forEach(x=>x.classList.toggle('on',x===b));arcadeBoard(el,b.dataset.aw==='1')});arcadeBoard(el,true)});
+  s.innerHTML=`<div class="lbhead"><h2 class="sec" style="margin:0">Hall of Fame</h2><div class="row"><button class="btn on" type="button" data-aw="0" aria-pressed="true">All time</button><button class="btn" type="button" data-aw="1" aria-pressed="false">This week</button></div></div><div id="aboard"></div>`;
+  first.parentNode.insertBefore(s,first);const el=s.querySelector('#aboard'),h=s.querySelector('h2');s.querySelectorAll('[data-aw]').forEach(b=>b.onclick=()=>{const wk=b.dataset.aw==='1';s.querySelectorAll('[data-aw]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});h.textContent=wk?'This week’s champions':'Hall of Fame';arcadeBoard(el,wk)});arcadeBoard(el,false)});
 
 /* ---------- Slice Rewards: shared by Spin and Win and the scratch card ---------- */
 const REWARDS_URL=window.__REWARDS_URL||'https://www.slice.house/_functions/sliceRewards';

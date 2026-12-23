@@ -28,6 +28,8 @@ h2{margin:8px 0 6px;font:clamp(28px,5vw,52px)/1 Bungee,Impact,sans-serif;color:#
 .board{background:#fbf3e2;color:#1e1612;padding:20px 24px 24px}
 .bh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .bh h3{margin:0;font:clamp(22px,3vw,30px) Bungee,Impact,sans-serif;color:#c8321c}
+.hof{font:700 14px Rubik;color:#c8321c;text-decoration:none;border:2px solid #c8321c;border-radius:999px;padding:9px 16px}.hof:hover{background:#c8321c;color:#fff}.hof:focus-visible{outline:3px solid #1e1612;outline-offset:3px}
+.g .ch{flex-wrap:wrap}.g .ch em{flex-basis:100%;font:700 12px Rubik;color:#8a4b12}.g.reign{border-color:#d9a92e}.g.reign .ch{background:#ffe9a8}.g.reign .ch em{color:#6b4700}
 .tabs{display:flex;gap:6px}.tab{font:600 14px Rubik;border:2px solid #e3d3b5;background:#fff;color:#1e1612;border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px}.tab[aria-pressed=true]{border-color:#c8321c;color:#c8321c}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .g{display:flex;flex-direction:column;background:#fff;border:2px solid #eadbbf;border-radius:16px;padding:12px 14px;text-decoration:none;transition:transform .15s,border-color .15s;animation:in .4s ease both}
@@ -59,10 +61,10 @@ h2{margin:8px 0 6px;font:clamp(28px,5vw,52px)/1 Bungee,Impact,sans-serif;color:#
 </section>
 <div class="tick" aria-label="Latest scores"><div id="tick"><span>Fresh scores loading…</span></div></div>
 <section class="board">
-<div class="bh"><h3>👑 Arcade champions</h3><div class="tabs" role="group" aria-label="Time range"><button class="tab" id="tW" aria-pressed="true">This week</button><button class="tab" id="tA" aria-pressed="false">All time</button></div></div>
+<div class="bh"><h3>👑 This week’s champions</h3><a class="hof" href="https://www.slice.house/arcade" target="_top">All-time Hall of Fame ▶</a></div>
 <div class="grid" id="grid"></div>
 <div class="more"><h4>Also in the arcade</h4><div class="mg" id="more"></div></div>
-<p class="foot">Scores update every two minutes. Beat a champ, take the crown. Play at <a href="https://www.slice.house/arcade" target="_top">slice.house/arcade</a>.</p>
+<p class="foot">New week every Monday. If nobody plays a game that week, its champ keeps reigning. The next player to post a score takes the crown. Play at <a href="https://www.slice.house/arcade" target="_top">slice.house/arcade</a>.</p>
 </section></div>
 <script>
 {
@@ -122,12 +124,20 @@ const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=(k,v)=>(M[k]?'$':'')+Math.round(v).toLocaleString();
 function ws(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString()}
 async function q(t,query,col){const r=await fetch('https://www.wixapis.com/wix-data/v2/items/query',{method:'POST',headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:col||'ArcadeScores',query})});if(!r.ok)throw new Error(r.status);return((await r.json()).dataItems||[]).map(x=>x.data)}
-let ALL=[],weekly=true;
+let ALL=[];
 document.getElementById('more').innerHTML=MORE.map(m=>`<a class="m" href="${PLAY+m[0]}" target="_top"><b>${esc(m[1])}</b><span>${esc(m[2])}</span></a>`).join('');
-function render(){const w=ws(),rows=weekly?ALL.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=w):ALL;
-  const by={};rows.forEach(x=>{if(!N[x.game])return;(by[x.game]=by[x.game]||[]);const l=by[x.game];if(!l.some(y=>y.name===x.name))l.push(x)});
-  document.getElementById('grid').innerHTML=G.map(([k,n,c],i)=>{const l=(by[k]||[]).slice(0,3);
-    return l.length?`<a class="g" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch">👑 <b>${esc(l[0].name)}</b><i>${fmt(k,l[0].score)}</i></span>${l.length>1?`<ol start="2">${l.slice(1).map(x=>`<li><span>${esc(x.name)}</span>${fmt(k,x.score)}</li>`).join('')}</ol>`:''}<span class="pl">Beat it ▶</span></a>`
+/* Crowns: the best score of the last week anyone played a game holds the crown (weeks start Monday, Central time).
+   Played this week: this week's champ. Not played this week: the last winner stays on as reigning champ. */
+const crownDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
+const rowWhen=x=>String(x._createdDate&&x._createdDate.$date||x._createdDate||'');
+function weekOf(d){const n=Date.parse(crownDay.format(d)+'T00:00:00Z')/864e5;return n-((n+3)%7)}
+function crownHolders(rows,now){const cur=weekOf(now||new Date()),g={};
+  rows.forEach(x=>{const w=rowWhen(x);if(!w)return;const k=weekOf(new Date(w)),o=g[x.game];if(!o||k>o.week)g[x.game]={week:k,rows:[x]};else if(k===o.week)o.rows.push(x)});
+  Object.values(g).forEach(o=>{o.fresh=o.week>=cur;const seen=new Set();o.top=o.rows.sort((a,b)=>b.score-a.score||rowWhen(a).localeCompare(rowWhen(b))).filter(x=>!seen.has(x.name)&&seen.add(x.name)).slice(0,3)});return g}
+const mergeRows=(...l)=>{const m=new Map();l.flat().forEach(x=>m.set(x._id||x.game+x.name+x.score+rowWhen(x),x));return[...m.values()]};
+function render(){const w=ws(),H=crownHolders(ALL),rank=k=>H[k]?(H[k].fresh?0:1):2;
+  document.getElementById('grid').innerHTML=G.slice().sort((a,b)=>rank(a[0])-rank(b[0])).map(([k,n,c],i)=>{const h=H[k],l=h?h.top:[];
+    return l.length?`<a class="g${h.fresh?'':' reign'}" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch"><em>${h.fresh?'👑 This week’s champ':'🏆 Reigning champ'}</em><b>${esc(l[0].name)}</b><i>${fmt(k,l[0].score)}</i></span>${h.fresh&&l.length>1?`<ol start="2">${l.slice(1).map(x=>`<li><span>${esc(x.name)}</span>${fmt(k,x.score)}</li>`).join('')}</ol>`:''}<span class="pl">${h.fresh?'Beat it':'Play it, take the crown'} ▶</span></a>`
       :`<a class="g empty" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch">No champ yet</span><span class="pl">Claim the crown ▶</span></a>`}).join('');
   const wk=ALL.filter(x=>(x._createdDate&&x._createdDate.$date||'')>=w);
   document.getElementById('cScores').textContent=wk.length.toLocaleString();
@@ -136,13 +146,10 @@ function render(){const w=ws(),rows=weekly?ALL.filter(x=>(x._createdDate&&x._cre
   if(rec.length){const h=rec.map(x=>`<span>🍕 <i>${esc(x.name)}</i> scored ${fmt(x.game,x.score)} in ${esc(N[x.game])}</span>`).join('');document.getElementById('tick').innerHTML=h+h}}
 async function run(){try{
   const t=(await (await fetch('https://www.wixapis.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:CID,grantType:'anonymous'})})).json()).access_token;
-  let rows=await q(t,{sort:[{fieldName:'score',order:'DESC'}],paging:{limit:1000}});let bans=new Set();
+  const [r1,r2]=await Promise.all([['_createdDate'],['score']].map(([f])=>q(t,{sort:[{fieldName:f,order:'DESC'}],paging:{limit:1000}})));const rows=mergeRows(r1,r2);let bans=new Set();
   try{bans=new Set((await q(t,{paging:{limit:1000}},'ArcadeBans')).map(x=>String(x.playerId||'').toUpperCase()))}catch(e){}
   ALL=rows.filter(x=>!bans.has(String(x.playerId||'').toUpperCase())).map(x=>nameOk(x.name)?x:{...x,name:pizzaName(x._id||x.name)});
-  if(weekly&&!ALL.some(x=>(x._createdDate&&x._createdDate.$date||'')>=ws())){weekly=false;setTabs()}
   render()}catch(e){ALL=[];render();document.getElementById('cScores').textContent='—';document.getElementById('cPlayers').textContent='—'}}
-function setTabs(){document.getElementById('tW').setAttribute('aria-pressed',String(weekly));document.getElementById('tA').setAttribute('aria-pressed',String(!weekly))}
-document.getElementById('tW').onclick=()=>{weekly=true;setTabs();render()};document.getElementById('tA').onclick=()=>{weekly=false;setTabs();render()};
 render();run();setInterval(run,120000);
 }
 </script></body></html>
