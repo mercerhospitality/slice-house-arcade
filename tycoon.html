@@ -159,7 +159,7 @@ const REVS={hi:['Best slice in Bay County, and that crust has real flavor.','The
 function review(cu,r){let k=r>=4.5?'hi':r>=3.5?'mid':cu.wait/cu.pat>.65?'wait':S.clean<55?'dirty':S.qual==='basic'?'basic':'price';D.revs.push({r,t:rnd(REVS[k]),who:rnd(FIRST)+' '+String.fromCharCode(65+(Math.random()*26|0))+'.',critic:cu.critic})}
 function serveDone(sv){const cu=sv.c;sv.c=null;cu.inSvc=false;const o=cu.o;let rev=0;
   for(const k of Object.keys(o)){if(k==='knots'&&o.knots){D.kn+=o.knots;while(D.kn>=3){if(!useDough()){o.knots=0;break}D.kn-=3}}rev+=S.prices[k]*o[k];D.rev[k]+=S.prices[k]*o[k];D.n[k]+=o[k]}
-  D.drinks+=o.drink;S.cash+=rev;D.served++;D.s48+=D.lastAge===2?(o.slice+o.top):0;S.clean=Math.max(0,S.clean-.11);
+  D.drinks+=o.drink;S.cash+=rev;D.served++;D.s48+=D.lastAge===2?(o.slice+o.top):0;S.clean=Math.max(0,S.clean-(S.diff==='hard'?.2:.11));
   const r=rate(cu);D.rat.push({r,w:cu.critic?6:1});if(cu.critic||Math.random()<.12)review(cu,r);if(cu.critic){note(`The critic left. Rated it ${r} stars.`);if(r>=5)unlock('five')}
   cu.carry=o.pie?'box':'slice';bubble(cu,r>=4.5?'star':r>=3.5?'heart':r>=2.5?'meh':'mad');floatText(440+Math.random()*30,292-Math.random()*20,'+'+m2(rev),'#3d922c',15);beep(990,.03,'triangle',.03);
   D.q=D.q.filter(x=>x!==cu);cu.st='done';cu.path=[[880,372],[905,394],[LW+40,394]]}
@@ -182,7 +182,8 @@ function step(dm){D.t+=dm;const h=D.t/60;
 /* ---------- night ---------- */
 function closeDay(){if(phase!=='live')return;phase='report';const dow=(S.day-1)%7;
   const ing=D.pies*QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1)+D.drinks*.4,wages=S.staff.reduce((a,s)=>a+s.wage,0)+(D.temp?90:0),rent=180,util=40+25*ovens(),int=Math.round(S.loan*.008);
-  let fine=0,insp='';if(S.ev==='inspect'){if(S.clean<55){fine=250;S.rep=Math.max(1,S.rep-.25);insp='The inspector wrote you up for a dirty kitchen. $250 fine and a hit to your rating.'}else{S.rep=Math.min(5,S.rep+.1);insp='The inspector gave you an A. Customers love seeing that sticker.'}}
+  let fine=0,insp='';if(S.diff==='hard'&&S.ev!=='inspect'&&S.clean<55&&Math.random()<.35){fine=600;S.rep=Math.max(1,S.rep-.4);insp='Surprise inspection. The kitchen was dirty: $600 fine and a big hit to your rating. On Hard, keep it clean.'}
+  else if(S.ev==='inspect'){if(S.clean<55){fine=250;S.rep=Math.max(1,S.rep-.25);insp='The inspector wrote you up for a dirty kitchen. $250 fine and a hit to your rating.'}else{S.rep=Math.min(5,S.rep+.1);insp='The inspector gave you an A. Customers love seeing that sticker.'}}
   const costs={Ingredients:ing,Wages:wages,'Rent and utilities':rent+util,'Loan interest':int,Fines:fine};const ctot=Object.values(costs).reduce((a,b)=>a+b,0);S.cash-=ctot;
   const rev=Object.values(D.rev).reduce((a,b)=>a+b,0),profit=rev-ctot-(D.mkt||0);
   let w=0,sum=0;D.rat.forEach(x=>{w+=x.w;sum+=x.r*x.w});const avg=w?sum/w:S.rep;const old=S.rep;S.rep=clamp(S.rep*.7+avg*.3,1,5);
@@ -192,7 +193,7 @@ function closeDay(){if(phase!=='live')return;phase='report';const dow=(S.day-1)%
   R={rev,ctot,costs,profit,avg,old,lost,spoil,insp,dow,used:D.ageUsed[1]+D.ageUsed[2]};show()}
 let R=null;
 function nextMorning(prep){const room=doughCap()-doughN();prep=clamp(prep,0,room);S.cash-=prep*.9;if(prep)S.dough.push({age:1,n:prep});
-  S.staff.forEach(s=>{s.days++;s.skill=Math.min(5,+(s.skill+.04).toFixed(2))});S.camps.forEach(c=>c.days--);S.camps=S.camps.filter(c=>c.days>0);S.comp--;S.clean=Math.max(0,S.clean-3);
+  S.staff.forEach(s=>{s.days++;s.skill=Math.min(5,+(s.skill+.04).toFixed(2))});S.camps.forEach(c=>c.days--);S.camps=S.camps.filter(c=>c.days>0);S.comp--;S.clean=Math.max(0,S.clean-(S.diff==='hard'?6:3));
   if(S.cash<0){const need=Math.ceil(-S.cash/500)*500;if(S.loan+need<=6000){S.loan+=need;S.cash+=need;S.borrowedEver=true;toast(`The bank covered you with a ${money(need)} loan`)}else return final(true)}
   S.day++;if(S.day>30)return final(false);morning()}
 function final(broke){phase='final';const nw=S.cash-S.loan+S.spent*.4;const prev=getHi('tycoon'),b=setHi('tycoon',Math.round(nw));try{localStorage.removeItem('shArcade.tycoon2')}catch(e){}
