@@ -6,7 +6,7 @@
 <header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Prep Ninja</h1><span class="beta">Beta</span></header>
 <style>#pc{width:100%;height:520px;cursor:crosshair;touch-action:none;display:block}@media(max-width:600px){#pc{height:470px}}</style>
 <main class="wrap">
-<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Lives</span><b id="lives">♥♥♥♥♥</b></div><div class="stat"><span>Prep lists</span><b id="lists">0</b></div><div class="stat"><span>Best combo</span><b id="combo">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Lives</span><b id="lives">♥♥♥♥♥</b></div><div class="stat"><span>Lists</span><b id="lists">0</b></div><div class="stat"><span>Combo</span><b id="combo">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board"><canvas id="pc" aria-label="Fresh toppings flying over the prep table"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Prep shift</h2><p id="ovP">Fresh toppings get tossed over the prep table. Swipe across them to prep them and fill the prep list. Leave anything rotten or moldy alone. Cutting it costs a life, and so does letting fresh food hit the floor. Pineapples are tough and take two cuts. Sparkly farm-fresh ones are worth five times as much.</p><button class="btn pri" id="go">Grab the knife</button></div></div></div>
 <p class="help">Swipe with a finger on a phone, or hold the mouse button and drag on a computer. Clear a prep list for a big bonus.</p>
@@ -22,9 +22,9 @@ const VEG={
   yelon:{n:'Yellow onions',s:.95,pts:10},
   pine:{n:'Pineapple',s:1.25,pts:25,hp:2},
   tomato:{n:'Tomatoes',s:.9,pts:10},
-  jal:{n:'Jalapenos',s:.8,pts:14}};
+  jal:{n:'Jalapeños',s:.8,pts:14}};
 const VK=Object.keys(VEG);
-let items=[],halves=[],bits=[],trail=[],score=0,lives=3,bestCombo=0,lists=0,running=false,last=0,spawn=0,elapsed=0,down=false,fx=[],prep=[],listFlash=0;
+let items=[],halves=[],bits=[],trail=[],score=0,lives=5,bestCombo=0,lists=0,running=false,last=0,spawn=0,elapsed=0,down=false,fx=[],prep=[],listFlash=0;
 
 /* ---------- drawing ---------- */
 function gradBall(x,r,c1,c2,c3){const g=x.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r*1.1);g.addColorStop(0,c1);g.addColorStop(.6,c2);g.addColorStop(1,c3);return g}
@@ -125,7 +125,7 @@ function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);las
   items.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=g*dt;p.a+=p.va*dt;if(Math.abs(p.a)>.12)p.va=-p.va});
   halves.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=g*dt;p.a+=p.va*dt});
   bits.forEach(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=g*.8*dt;b.a+=b.va*dt;b.life-=dt});bits=bits.filter(b=>b.life>0);
-  for(const p of [...items])if(p.y>H+70&&p.vy>0){items.splice(items.indexOf(p),1);if(!p.bad){lives--;fx.push({x:p.x,y:H-40,s:'Hit the floor',c:'#ff6a4a',t:900});beep(160,.25,'sawtooth');vib(60);hud();if(lives<=0)return end()}}
+  for(const p of [...items])if(p.y>H+70&&p.vy>0){items.splice(items.indexOf(p),1);if(!p.bad){lives--;fx.push({x:Math.max(105,Math.min(G.W-105,p.x)),y:H-40,s:'Hit the floor',c:'#ff6a4a',t:900});beep(160,.25,'sawtooth');vib(60);hud();if(lives<=0)return end()}}
   halves=halves.filter(h=>h.y<H+90);fx.forEach(f=>{f.t-=dt*1000;f.y-=dt*30});fx=fx.filter(f=>f.t>0);draw(dt);requestAnimationFrame(loop)}
 function start(){items=[];halves=[];bits=[];fx=[];PARTS.length=0;score=0;lives=5;bestCombo=0;lists=0;elapsed=0;spawn=.4;running=true;newList();$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){if(!running)return;running=false;const prev=getHi('prep'),b=setHi('prep',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Shift over';

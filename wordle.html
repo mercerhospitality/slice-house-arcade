@@ -23,6 +23,7 @@
 .dr div{background:#7d756f;color:#fff;text-align:right;padding:1px 6px;border-radius:4px;min-width:24px;font-weight:600}.dr div.me{background:#3f8a3a}
 .msg{text-align:center;min-height:28px;font-weight:600}
 .end{text-align:center;margin-top:14px}.end[hidden]{display:none}
+@media(max-width:600px){.k.wide{flex:1.6;font-size:11.5px}.wg{max-width:clamp(205px,calc((100dvh - 390px)*.84),330px);margin:6px auto 8px;gap:5px}.wr{gap:5px}.wt{font-size:clamp(20px,6vw,30px)}.k{min-height:46px}.kr{gap:4px}.kb{gap:5px;margin-top:8px!important}.msg{min-height:22px}}
 </style>
 <main class="wrap">
 <div class="hud" style="justify-content:center"><div class="stat"><span>Puzzle</span><b id="num">#1</b></div><div class="stat"><span>Streak</span><b id="streak">0</b></div><div class="stat"><span>Solved</span><b id="solved">0</b></div></div>
@@ -31,18 +32,18 @@
 <div class="end" id="end" hidden><button class="btn pri" id="share">Copy result</button> <button class="btn" id="prac">Practice word</button></div>
 <div class="stats" id="stats" hidden></div>
 <div class="kb" id="kb" style="margin-top:14px"></div>
-<p class="help" style="text-align:center">A new word every day at midnight. Beta: any five letters count as a guess, and the word list is a starter set.</p>
+<p class="help" style="text-align:center">A new word every day at midnight. Any five letters count as a guess.</p>
 </main>
 <script src="common.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const WORDS=['crust','dough','basil','sauce','slice','olive','onion','pesto','flour','yeast','pizza','spicy','crisp','salty','knots','proof','knead','melts','baker','herbs','chili','bacon','honey','stone','peels','boxes','ovens','grate','cheese'.slice(0,5),'toast','order','tangy','chewy','fresh','oiled','wings','ranch','salad','share','lunch'].filter((w,i,a)=>w.length===5&&a.indexOf(w)===i);
+const WORDS=['crust','dough','basil','sauce','slice','olive','onion','pesto','flour','yeast','pizza','spicy','crisp','salty','knots','proof','knead','melts','baker','herbs','chili','bacon','honey','stone','peels','boxes','ovens','grate','cheese'.slice(0,5),'toast','order','tangy','chewy','fresh','oiled','wings','ranch','salad','share','lunch','grill','spice','bread','wheat','crumb','smoky','gooey','zesty','cured','thyme','caper','clams','steak','bites','feast','party','table','apron','tongs','plate','wedge','combo','extra','large','serve','scoop','brick','flame','roast','tasty','broil','brush','salsa','aroma','curds','dairy','vegan','stack','whole','round','punch','dozen','timer','savor','lemon','mixer','drink','knife'].filter((w,i,a)=>w.length===5&&a.indexOf(w)===i);
 const day=Math.floor((new Date(new Date().toDateString())-new Date('2026-12-01'))/864e5);
 let reveal=-1;
 let idx=((day%WORDS.length)+WORDS.length)%WORDS.length,ans=WORDS[idx],rows=[],cur='',done=false,practice=false;
 let st={};try{st=JSON.parse(localStorage.getItem('shArcade.word')||'{}')}catch(e){}
-$('num').textContent='#'+(day+1);$('streak').textContent=st.streak||0;$('solved').textContent=st.solved||0;
+$('num').textContent='#'+(day+1);if(st.lastWin!==day&&st.lastWin!==day-1)st.streak=0;$('streak').textContent=st.streak||0;$('solved').textContent=st.solved||0;
 if(st.day===day&&Array.isArray(st.rows)){rows=st.rows;done=st.done}
 const K=['qwertyuiop','asdfghjkl','+zxcvbnm-'];
 $('kb').innerHTML=K.map(r=>`<div class="kr">${[...r].map(ch=>ch==='+'?'<button class="k wide" data-k="Enter">Enter</button>':ch==='-'?'<button class="k wide" data-k="Backspace" aria-label="Delete">Del</button>':`<button class="k" data-k="${ch}">${ch}</button>`).join('')}</div>`).join('');

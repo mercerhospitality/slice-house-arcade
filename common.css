@@ -111,3 +111,6 @@ canvas{display:block;touch-action:none}
 @media(max-width:600px){.overlay{display:flex;overflow-y:auto;overscroll-behavior:contain;padding:14px}.overlay>div{margin:auto}.overlay h2{font-size:28px;margin-bottom:6px}.overlay p{font-size:14.5px;line-height:1.4;margin-bottom:12px}}
 /* Phones: title gets its own first row next to the back link and logo, and the small control buttons sit in a tidy row under it (the title was being squeezed to a few letters per line) */
 @media(max-width:600px){.top{padding:8px 12px;gap:6px 6px}.top a{padding:7px 11px;font-size:14px}.top .mark{width:28px}.top h1{font-size:19px;line-height:1.1;flex:1 1 calc(100% - 150px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .snd{padding:5px 9px;font-size:12.5px}.top .howbtn{margin-left:auto}}
+/* Phones: full titles, start screens that fit their buttons */
+@media(max-width:600px){.top h1{font-size:clamp(14px,4.3vw,19px)}.stat{padding:3px 6px}
+.scene:has(>#title:not([hidden])){aspect-ratio:auto;height:max-content;min-height:300px}.scene:has(>#title:not([hidden]))>canvas{position:absolute;inset:0}.scene>#title:not([hidden]){position:relative;min-height:300px}}

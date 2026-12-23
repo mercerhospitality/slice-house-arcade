@@ -18,7 +18,7 @@
 <div class="hud" style="justify-content:center"><div class="stat"><span>Question</span><b id="qn">1/10</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="qcard" id="card"><div class="tbar"><div id="tb"></div></div><h2 id="q">Ready for ten questions?</h2><div class="opts" id="opts"></div><p class="note" id="note" hidden></p><button class="btn" id="fifty" hidden style="margin-top:12px">50/50, once per round</button>
 <div class="row" style="margin-top:16px"><button class="btn pri" id="go">Start the round</button></div></div>
-<p class="help" style="text-align:center">You get 15 seconds a question. Faster answers and answer streaks earn more, and you get one 50/50 per round. Beta question set, which we can swap for your own trivia-night questions.</p>
+<p class="help" style="text-align:center">You get 15 seconds a question. Faster answers and answer streaks earn more, and you get one 50/50 per round.</p>
 </main>
 <script src="common.js"></script>
 <script>
@@ -54,7 +54,25 @@ const Q=[
 ['Besides flavor, what does salt do in pizza dough?',['Makes it rise faster','Tightens the gluten and slows fermentation','Turns it brown','Nothing else'],1,'Salt strengthens the dough and keeps the yeast in check.'],
 ['Panama City Beach is in which Florida county?',['Walton County','Gulf County','Bay County','Okaloosa County'],2,'Bay County is home to Panama City, Panama City Beach, Lynn Haven and Callaway.'],
 ['Which cheese goes on a classic Margherita?',['Cheddar','Mozzarella','Parmesan only','Provolone'],1,'Fresh mozzarella, tomato and basil.'],
-['What does the word pizza most likely trace back to?',['A Latin or Old Italian word for a flatbread or a pinch','The name of a baker','A Greek god','A Neapolitan street'],0,'The origin is debated, but it is first recorded in southern Italy around the year 997.']];
+['What does the word pizza most likely trace back to?',['A Latin or Old Italian word for a flatbread or a pinch','The name of a baker','A Greek god','A Neapolitan street'],0,'The origin is debated, but it is first recorded in southern Italy around the year 997.'],
+["Which organization added the art of the Neapolitan pizza maker to its heritage list in 2017?",["NATO", "UNESCO", "FIFA", "The Red Cross"],1,"UNESCO recognized the craft of the Neapolitan pizzaiuolo."],
+["What is missing from a classic pizza marinara?",["Tomato", "Garlic", "Cheese", "Oregano"],2,"Tomato, garlic, oregano and olive oil. No cheese, and no seafood either."],
+["What does quattro formaggi mean?",["Four seasons", "Four cheeses", "Four corners", "Extra cheese"],1,"Quattro is four, formaggi is cheeses."],
+["What does quattro stagioni on a pizza menu mean?",["Four seasons", "Four meats", "Four slices", "Four sauces"],0,"Each quarter of the pie gets its own toppings, one for each season."],
+["What does a pizza bianca, or white pizza, leave out?",["Salt", "Cheese", "Tomato sauce", "Olive oil"],2,"White pies skip the red sauce."],
+["What is inside a ball of burrata?",["Ricotta", "Cream and soft shreds of curd", "Melted butter", "Nothing, it is solid"],1,"A mozzarella shell wraps a creamy filling."],
+["What does ricotta literally mean in Italian?",["Little cloud", "Recooked", "Soft cheese", "Sheep"],1,"It is made by heating the whey left over from making other cheese."],
+["Mozzarella and provolone are both pasta filata cheeses. What does that mean?",["Made for pasta", "Smoked", "The curd is stretched", "Aged a year"],2,"Hot, stretched curd is where that cheese pull comes from."],
+["St. Louis-style pizza is known for which cheese?",["Provel", "Feta", "Swiss", "Gouda"],0,"Provel is a processed blend of cheddar, Swiss and provolone."],
+["Sicilian-style pizza in the US is usually what shape?",["Round and thin", "Thick and rectangular", "Folded in half", "Star shaped"],1,"It has roots in Sicily’s thick, focaccia-like sfincione."],
+["What scale measures how hot a jalapeño is?",["Richter", "Scoville", "Beaufort", "Kelvin"],1,"Jalapeños usually land somewhere around 2,500 to 8,000 units."],
+["What is the main difference between green and ripe black olives?",["Different trees", "Ripeness when picked", "Black ones are dyed grapes", "Size"],1,"Green olives are picked earlier. Olives darken as they ripen."],
+["How do pineapples grow?",["On tall trees", "On a vine", "On a plant close to the ground", "Underground"],2,"Each plant sends up a fruit from the middle of its leaves."],
+["Mushrooms belong to which group of living things?",["Vegetables", "Fungi", "Algae", "Legumes"],1,"They are the fruiting bodies of fungi."],
+["What does the windowpane test check?",["Oven temperature", "Whether the dough’s gluten is developed", "How clean the oven door is", "Cheese quality"],1,"Good dough stretches thin enough to let light through without tearing."],
+["What is an autolyse?",["A type of oven", "Resting flour and water before mixing in the rest", "A dough cutter", "A sauce"],1,"That rest lets the flour soak up water and gluten start to form."],
+["What is the browning reaction that gives crust its toasty flavor?",["Maillard reaction", "Photosynthesis", "Osmosis", "Fermentation"],0,"Amino acids and sugars react under high heat."],
+["What do you use a pizza peel for?",["Slicing the pie", "Moving pies in and out of the oven", "Peeling tomatoes", "Grating cheese"],1,"It is the flat paddle. You can practice with one in Peel Pull."]];
 let streak=0,used50=false;
 let round=[],qi=0,score=0,t0=0,timer=null,answered=false;
 function show(){answered=false;const [q,o]=round[qi];$('qn').textContent=(qi+1)+'/10';$('q').textContent=q;$('note').hidden=true;$('go').hidden=true;

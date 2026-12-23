@@ -9,9 +9,10 @@
 .pad{display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr;gap:10px;margin-top:12px}
 .pad .btn{min-height:56px;font-size:20px}
 @media(max-width:600px){#kc{height:440px}}
+@media(max-width:600px){.stk{grid-template-columns:repeat(12,minmax(0,1fr))}.stk .stat{grid-column:span 3}.stk .stat:nth-child(6){order:1}.stk .stat:nth-child(4){order:2;grid-column:span 5}.stk .stat:nth-child(5){order:3;grid-column:span 4}.stk .stat:nth-child(7){order:4}}
 </style>
 <main class="wrap">
-<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Pies</span><b id="pies">0</b></div><div class="stat"><span>Strikes</span><b id="strikes">○○○</b></div><div class="stat"><span>Next</span><b id="next">-</b></div><div class="stat"><span>Hold</span><b id="hold">-</b></div><div class="stat"><span>Level</span><b id="lvl">1</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="hud stk"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Pies</span><b id="pies">0</b></div><div class="stat"><span>Strikes</span><b id="strikes">○○○</b></div><div class="stat"><span>Next</span><b id="next">-</b></div><div class="stat"><span>Hold</span><b id="hold">-</b></div><div class="stat"><span>Level</span><b id="lvl">1</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board"><canvas id="kc" aria-label="Four pie tins with a slice falling above them"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Fill the tins</h2><p id="ovP">Steer each falling slice into one of the four tins. Eight slices of one topping make a full pie for 800 points, and a half and half with two toppings is worth 300. A third topping in the same tin ruins it and costs you a strike. Plain cheese slices fit anywhere.</p><button class="btn pri" id="go">Start stacking</button></div></div></div>
 <div class="pad"><button class="btn" id="lb" aria-label="Move left">◀</button><button class="btn pri" id="db">Drop</button><button class="btn" id="rb" aria-label="Move right">▶</button><button class="btn" id="hb">Hold</button></div>
@@ -35,7 +36,7 @@ function draw(dt){const {x,W,H}=G,{lw,R,cy,top}=geo();x.clearRect(0,0,W,H);x.sav
     tins&&tins[i].forEach((t,k)=>{const a0=-Math.PI/2+k*Math.PI/4;drawSlice(x,cx,cy,R,a0,a0+Math.PI/4,{sauce:'red',cheese:2,crust:1,tops:t==='cheese'?[]:scatter([t],2,k+3),ts:.9})});
     if(tins&&running&&i===lane&&cur){const t=[...tins[i],cur],ks=new Set(t.filter(k=>k!=='cheese'));x.lineWidth=4;x.strokeStyle=ks.size>2?'#ff5a3c':t.length===8?'#7fd07a':'rgba(255,255,255,.6)';x.setLineDash([8,6]);x.beginPath();x.arc(cx,cy,R+11,0,7);x.stroke();x.setLineDash([])}
     if(flash[i]>0){x.globalAlpha=Math.min(1,flash[i]/300);x.beginPath();x.arc(cx,cy,R+6,0,7);x.fillStyle=flashC[i];x.fill();x.globalAlpha=1}
-    if(tins){const ks=[...new Set(tins[i].filter(t=>t!=='cheese'))];x.fillStyle='#fff';x.font='600 12px Rubik,sans-serif';x.textAlign='center';x.fillText(ks.length?ks.map(k=>TOPS[k].n.split(' ').pop()).join(' + '):'empty',cx,H-6)}}
+    if(tins){const ks=[...new Set(tins[i].filter(t=>t!=='cheese'))];x.fillStyle='#fff';x.font='600 12px Rubik,sans-serif';x.textAlign='center';x.fillText(ks.length?ks.map(k=>{const w=TOPS[k].n.split(' ').pop();return w[0].toUpperCase()+w.slice(1)}).join(' + '):'empty',cx,H-6)}}
   if(cur&&running){const cx=lane*lw+lw/2,y=p*(top-R*1.1);drawSlice(x,cx,y+R*1.1,R*1.1,-Math.PI/2-Math.PI/8,-Math.PI/2+Math.PI/8,{sauce:'red',cheese:2,crust:1,tops:cur==='cheese'?[]:scatter([cur],3,9),ts:.9});
     x.fillStyle='#fff';x.font='600 14px Rubik,sans-serif';x.textAlign='center';if(y>4)x.fillText(name(cur),cx,Math.max(16,y-6))}
   partsStep(x,dt||0);floatsStep(x,dt||0);x.restore()}

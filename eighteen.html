@@ -27,12 +27,13 @@
 .bin.on{border-color:var(--red);box-shadow:0 0 0 3px var(--red);transform:translateY(-2px)}
 .bin.done::after{content:'✓';position:absolute;top:2px;right:6px;color:#3f8a3a;font-weight:800}
 @media(max-width:600px){.bins{grid-template-columns:repeat(3,minmax(0,1fr))}.bin{flex-direction:row;justify-content:center;gap:6px;padding:7px 4px}.bin canvas{width:28px;height:28px}.tix{grid-template-columns:1fr}.tk{min-height:0;padding:6px 10px}.tk .ln{grid-template-columns:18px auto minmax(40px,1fr);margin:2px 0}.tk.them{min-height:0}.tk.them .ln{display:none}}
+@media(max-width:600px){#ov>div{margin:0 auto}#diff{flex-wrap:nowrap;gap:8px}#diff .btn{padding:8px 14px}}
 </style>
 <main class="wrap">
 <div class="hud"><div class="stat"><span>Time</span><b id="time">60.0</b></div><div class="stat"><span>Your pies</span><b id="mine">0</b></div><div class="stat"><span>Their pies</span><b id="theirs">0</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="tix"><div class="tk" id="tk" aria-live="polite"></div><div class="tk them" id="tkr"></div></div>
 <div class="board"><canvas id="ec" aria-label="Your 18-inch pie and the rival's 18-inch pie"></canvas>
-<div class="overlay" id="ov"><div><h2 id="ovT">Orders are flying in</h2><p id="ovP">You and the rival each get an 18-inch pie and the same stack of order tickets. Some orders are one topping, some are combos of 2 to 4. Tap a topping bin, then drag across your pie to load it up. When every topping on the ticket is filled, the pie goes out and the next ticket comes in. Toppings that aren't on the ticket don't count. Top more pies than the rival in 60 seconds to win.</p><div class="row" style="justify-content:center;margin-bottom:12px" id="diff"><button class="btn" data-d="190">Easy rival</button><button class="btn on" data-d="135">Normal</button><button class="btn" data-d="95">Hard rival</button></div><button class="btn pri" id="go">Start topping</button></div></div></div>
+<div class="overlay" id="ov"><div><h2 id="ovT">Orders are flying in</h2><p id="ovP">Tap a topping bin, then drag across your pie to fill the ticket. Fill every topping and the next order comes in. Top more pies than the rival in 60 seconds to win.</p><div class="row" style="justify-content:center;margin-bottom:12px" id="diff"><button class="btn" data-d="190">Easy</button><button class="btn on" data-d="135">Normal</button><button class="btn" data-d="95">Hard</button></div><button class="btn pri" id="go">Start topping</button></div></div></div>
 <div class="bins" id="bins" role="toolbar" aria-label="Topping bins"></div>
 <p class="help">Keys 1 to 8 pick a bin on a computer. Fill each topping's bar on the ticket. Faster pies and clean pies, with nothing off the ticket, score bonus points.</p>
 </main>
@@ -80,7 +81,7 @@ function bars(p,el){if(!p.order)return;const nd=need(p);el.querySelectorAll('.ln
   if(el===$('tkr')){const h=el.querySelector('h4');if(h&&L&&L.narrow){const pct=Math.round(p.order.reduce((a,k)=>a+fillOf(p,k),0)/p.order.length*100);h.firstChild.textContent='Rival ticket #'+(p.done+1)+' · '+pct+'%'}}}
 function paintBins(){document.querySelectorAll('.bin').forEach(b=>{const k=b.dataset.k,on=me&&me.order&&me.order.includes(k);b.classList.toggle('on',k===sel);b.classList.toggle('need',!!(running&&on));b.classList.toggle('done',!!(running&&on&&have(me,k)>=need(me)))})}
 function choose(k){sel=k;paintBins();beep(520,.03,'square',.03)}
-$('bins').innerHTML=TKEYS.map((k,i)=>`<button type="button" class="bin" data-k="${k}" aria-label="${TOPS[k].n}"><kbd>${i+1}</kbd><span class="ic"></span>${TOPS[k].n.replace('Black ','').replace('Green ','').replace('Red ','')}</button>`).join('');
+$('bins').innerHTML=TKEYS.map((k,i)=>`<button type="button" class="bin" data-k="${k}" aria-label="${TOPS[k].n}"><kbd>${i+1}</kbd><span class="ic"></span>${TOPS[k].n}</button>`).join('');
 document.querySelectorAll('.bin').forEach(b=>{b.querySelector('.ic').appendChild(icon(b.dataset.k,38));b.addEventListener('click',()=>choose(b.dataset.k))});
 addEventListener('keydown',e=>{if(!running)return;const i=+e.key;if(i>=1&&i<=TKEYS.length){choose(TKEYS[i-1]);e.preventDefault()}});
 function hud(){$('mine').textContent=me?me.done:0;$('theirs').textContent=them?them.done:0;$('score').textContent=score}

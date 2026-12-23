@@ -6,7 +6,7 @@
 <header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Dough Toss</h1><span class="beta">Beta</span></header>
 <style>#tc{width:100%;height:480px;background:light-dark(#f3e9dc,#1b1411)}@media(max-width:600px){#tc{height:420px}}</style>
 <main class="wrap">
-<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Size</span><b id="size">8 in</b></div><div class="stat"><span>Tosses</span><b id="tosses">0</b></div><div class="stat"><span>Tears</span><b id="tears">○○○</b></div><div class="stat"><span>Pies</span><b id="pies">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Size</span><b id="size">8″</b></div><div class="stat"><span>Tosses</span><b id="tosses">0</b></div><div class="stat"><span>Tears</span><b id="tears">○○○</b></div><div class="stat"><span>Pies</span><b id="pies">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board"><canvas id="tc" aria-label="Pizza dough and a toss power meter"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Show off a little</h2><p id="ovP">The meter on the right sweeps up and down. Tap, click or press Space to toss. Land in the green and the dough stretches nicely, and hit the thin white line for a perfect trick and a streak bonus. Yellow stretches a little. Red tears it. Stretch each pie from 8 to 18 inches, and three tears ends your shift.</p><button class="btn pri" id="go">Start tossing</button></div></div></div>
 <p class="help">Each finished pie scores more the fewer tosses it took. The meter speeds up with every pie.</p>
@@ -47,7 +47,7 @@ function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);backdrop(x,W,H,'kitchen')
   if(msgT>0){x.globalAlpha=Math.min(1,msgT/300);x.fillStyle='#c8321c';x.font='bold 30px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';x.fillText(msg,cx,50);x.globalAlpha=1}
   partsStep(x,dt||0);floatsStep(x,dt||0);x.restore()}
 function shadeHex(h,f){const n=parseInt(h.slice(1),16);const c=v=>Math.min(255,Math.round(v*f));return`rgb(${c(n>>16)},${c(n>>8&255)},${c(n&255)})`}
-function hud(){$('size').textContent=size.toFixed(1)+' in';$('tosses').textContent=tosses;$('tears').textContent='●'.repeat(tears)+'○'.repeat(3-tears);$('pies').textContent=pies;$('score').textContent=score}
+function hud(){$('size').textContent=size.toFixed(1)+'″';$('tosses').textContent=tosses;$('tears').textContent='●'.repeat(tears)+'○'.repeat(3-tears);$('pies').textContent=pies;$('score').textContent=score}
 function say(t){msg=t;msgT=900}
 function toss(){if(!running||air>0)return;const z=zone(m);tosses++;airMax=m;air=.0001;
   const cx=(G.W-80)/2,by=G.H-70;

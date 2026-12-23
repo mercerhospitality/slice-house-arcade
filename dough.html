@@ -16,7 +16,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 @media(max-width:600px){#dc{height:430px}.ctrl{grid-template-columns:1fr}}
 </style>
 <main class="wrap">
-<div class="hud"><div class="stat"><span>Batch</span><b id="bn">1 of 3</b></div><div class="stat"><span>Ferment</span><b id="hr">0 h</b></div><div class="stat"><span>Rise</span><b id="rs">100%</b></div><div class="stat"><span>Service at</span><b id="dl">-</b></div><div class="stat"><span>Total</span><b id="tot">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="hud"><div class="stat"><span>Batch</span><b id="bn">1/3</b></div><div class="stat"><span>Hours</span><b id="hr">0 h</b></div><div class="stat"><span>Rise</span><b id="rs">100%</b></div><div class="stat"><span>Due at</span><b id="dl">-</b></div><div class="stat"><span>Total</span><b id="tot">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board"><canvas id="dc" aria-label="Dough tub and walk-in thermometer"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Mind the dough</h2><p id="ovP">Every batch starts with the house starter and a slow, cold ferment. Set the walk-in temperature and pull the dough when it has doubled, right around 200 percent. Longer ferments taste better, but past about 260 percent it collapses. When dinner service starts, the dough comes out ready or not, so warm things up if you need to. Three batches, 100 points each.</p><button class="btn pri" id="go">Mix the first batch</button></div></div></div>
 <div class="ctrl"><label><span class="lbl" style="display:block">Walk-in temperature <b id="tv">38°F</b></span><input type="range" id="temp" min="34" max="50" value="38" aria-label="Walk-in temperature"></label><button class="btn pri" id="pull" disabled>Pull and bake</button></div>
@@ -63,7 +63,7 @@ function drawBake(){
   for(let i=0;i<spots;i++){const a=Math.PI+.15+R()*(Math.PI-.3);x.beginPath();x.arc(cx+Math.cos(a)*w/2*.97,cy+Math.sin(a)*h/2*.92,3+R()*3,0,7);x.fill()}
   x.font='600 14px Rubik,sans-serif';x.textAlign='center';x.fillStyle=getComputedStyle(document.body).color;x.fillText('Crumb shot, batch '+batch,cx,cy+h*.12+28);
 }
-function hud(){$('dl').textContent=dead+' h';$('bn').textContent=Math.min(batch,3)+' of 3';$('hr').textContent=Math.floor(hours)+' h';$('rs').textContent=Math.round(rise)+'%';$('tot').textContent=total;$('tv').textContent=temp()+'°F'+(door?' (door open)':'')}
+function hud(){$('dl').textContent=dead+' h';$('bn').textContent=Math.min(batch,3)+'/3';$('hr').textContent=Math.floor(hours)+' h';$('rs').textContent=Math.round(rise)+'%';$('tot').textContent=total;$('tv').textContent=temp()+'°F'+(door?' (door open)':'')}
 function newBatch(){batch++;hours=0;rise=100;str=.82+Math.random()*.36;dead=24+Math.round(Math.random()*12)*2;forced=false;
   $('mood').textContent=(str>1.08?'The starter is lively today, it will move fast.':str<.92?'The starter is sluggish today, give it some help.':'The starter is behaving normally.')+` Dough has to be pulled by hour ${dead} for dinner service.`;door=false;nextEv=7+Math.random()*10;baked=null;running=true;
   $('res').hidden=true;$('ev').hidden=true;$('ov').hidden=true;$('pull').disabled=false;last=performance.now();hud();requestAnimationFrame(loop)}
