@@ -144,6 +144,7 @@ canvas{display:block;touch-action:none}
 .shnav .shapp-nav{color:var(--cheese)}
 .shnav-tools{margin-left:auto;display:flex;gap:4px;flex:none}
 .shnav-tools button{font-size:14px;color:rgba(255,248,236,.85)}
+@media(max-width:430px){.shnav{gap:0;padding:4px 6px}.shnav a,.shnav button{padding:0 9px;font-size:14px;gap:5px}}
 .shhasnav .top>a:first-child{display:none}
 @media(max-width:600px){.shnav{gap:2px;padding:2px 6px}.shnav a,.shnav button{padding:0 10px;font-size:14px;gap:5px}}
 @media(max-width:420px){.shnav a,.shnav button{padding:0 9px}.shnav .shapp-nav b{display:none}.shnav .shapp-nav i{display:inline}}
