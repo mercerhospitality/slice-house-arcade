@@ -590,6 +590,7 @@ addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=docume
 const pg=(location.pathname.split('/').pop()||'').replace('.html','');
 const PAUSE=/^(catch|peel|prep|rush|eighteen|stack|toss|dough)$/.test(pg), COUNT=/^(catch|peel|prep|rush|eighteen|stack|toss|dash)$/.test(pg);
 const rNow=performance.now.bind(performance),rRaf=window.requestAnimationFrame.bind(window),rTo=window.setTimeout.bind(window),rInt=window.setInterval.bind(window);
+window.__real={now:rNow,raf:rRaf,to:rTo};
 let ov=null,off=0,frozen=null,raf=[],late=[],mode='',box=null,seq=0,pbtn=null;
 const playing=()=>!!ov&&ov.hidden;
 if(PAUSE||COUNT){
@@ -647,3 +648,19 @@ function dailyScore(k,v){const d=daily();if(d.done||k!==d.game||!(v>=d.target))r
   try{localStorage.setItem('shArcade.daily',JSON.stringify({last:dayNo(),streak,best}))}catch(e){return}
   const earned=DAILY_BADGE.find(b=>b[0]===streak&&d.best<streak);const t=document.createElement('div');t.className='dtoast';t.setAttribute('role','status');
   t.textContent=`Daily challenge done! ${streak} day${streak>1?'s':''} in a row.${earned?' New badge: '+earned[1]+'.':''}`;document.body.appendChild(t);setTimeout(()=>t.remove(),5200)}
+/* ---------- Controllers: shared gamepad.js + per-game button layouts ---------- */
+window.PAD_SETUP_URL='controller.html';
+window.PAD_PROFILE=window.PAD_PROFILE||({
+  catch:{name:'Topping Catch',arrows:true,help:{left:'Move the pie',right:'Move the pie'}},
+  stack:{name:'Slice Stack',arrows:true,keys:{a:' ',b:'h',x:'h'},help:{left:'Move',right:'Move',down:'Drop fast',a:'Slam',b:'Hold',x:'Hold',rt:'Tap at cursor'}},
+  dash:{name:'Delivery Dash',arrows:true,keys:{start:'p'},help:{left:'Change lane',right:'Change lane',start:'Pause'}},
+  rush:{name:'Slice Rush',keys:{x:'a',y:'s',b:'x',l:'q',r:'e',rt:' '},help:{x:'Red Sauce base',y:'Oil & Garlic base',b:'Trash',l:'Pull oven 1',r:'Pull oven 2',rt:'Fire it',a:'Tap toppings and customers'}},
+  router:{name:'Rush Hour Router',keys:{x:'Enter',y:'z'},help:{x:'Send driver',y:'Undo last stop',a:'Tap orders and drivers',start:'Pause'}},
+  toss:{name:'Dough Toss',keys:{a:' '},help:{a:'Toss',rt:'Tap at cursor'}}
+}[(location.pathname.split('/').pop()||'index.html').replace('.html','')]||{});
+(function(){const s=document.createElement('script');s.src='gamepad.js?v=1';s.defer=true;document.head.appendChild(s)})();
+addEventListener('DOMContentLoaded',()=>{if(!('getGamepads' in navigator))return;const hero=document.querySelector('.hero');
+  if(hero){const app=hero.querySelector('.shapp'),l=document.createElement('a');l.href='controller.html';l.className='btn';l.textContent='🎮 Play with a controller';l.style.cssText='margin:12px 0 0 8px;background:transparent;color:#fff8ec;border-color:#fff8ec;font-weight:700;text-decoration:none;display:inline-flex;align-items:center';if(app)app.after(l);return}
+  const bar=document.querySelector('.top');if(!bar||innerWidth<600)return;
+  const b=document.createElement('button');b.className='snd shpad';b.type='button';b.textContent='🎮';b.title='Controller setup';b.setAttribute('aria-label','Controller setup');
+  b.onclick=e=>{e.stopPropagation();window.Pad?Pad.openSetup():location.href='controller.html'};bar.appendChild(b)});
