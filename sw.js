@@ -1,6 +1,6 @@
 /* Offline cache for the Slice House Arcade. Bump VERSION on every deploy so phones pick up the new games. */
-const VERSION = 'sha-2026-12-23-prephow';
-const CORE = ['./', 'common.css', 'common.js', 'gamepad.js?v=1', 'controller.html', 'logo.png', 'logo-red.png', 'manifest.webmanifest',
+const VERSION = 'sha-2026-12-23-pad2';
+const CORE = ['./', 'common.css', 'common.js', 'gamepad.js?v=2', 'controller.html', 'logo.png', 'logo-red.png', 'manifest.webmanifest',
   'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/apple-touch-icon.png?v=2', 'icons/favicon-64.png?v=2',
   'build.html', 'catch.html', 'dash.html', 'dough.html', 'eighteen.html', 'ferment.html', 'index.html', 'memory.html', 'peel.html', 'prep.html', 'router.html', 'rush.html', 'scratch.html', 'season.html', 'spin.html', 'stack.html', 'sudoku.html', 'toss.html', 'trivia.html', 'tycoon.html', 'wordle.html'];
 self.addEventListener('install', e => {

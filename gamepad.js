@@ -69,16 +69,20 @@ function showCur(){cursor().style.display='block';curShown=NOW();place()}
 function place(){if(!cur)return;cx=Math.max(2,Math.min(innerWidth-2,cx));cy=Math.max(2,Math.min(innerHeight-2,cy));cur.style.left=cx+'px';cur.style.top=cy+'px'}
 let toastT=0;function toast(html,ms){style();let t=document.getElementById('padToast');if(!t){t=document.createElement('div');t.id='padToast';document.body.appendChild(t)}t.innerHTML=html;t.hidden=false;clearTimeout(toastT);toastT=TO(()=>t.hidden=true,ms||5000);const b=t.querySelector('[data-padsetup]');if(b)b.onclick=()=>{t.hidden=true;openSetup()}}
 /* ---------- pointer emulation ---------- */
-let downEl=null,lastHover=null;
+let downEl=null,lastHover=null,capEl=null;
+/* Synthetic pointers can't really be captured: remember who asked, send moves/up there, never throw. */
+const _cap=Element.prototype.setPointerCapture,_rel=Element.prototype.releasePointerCapture;
+Element.prototype.setPointerCapture=function(id){if(downEl){capEl=this;try{_cap.call(this,id)}catch(e){}return}return _cap.call(this,id)};
+Element.prototype.releasePointerCapture=function(id){if(this===capEl)capEl=null;try{return _rel.call(this,id)}catch(e){}};
 function evt(type,el,extra){const o={bubbles:true,cancelable:true,composed:true,clientX:cx,clientY:cy,screenX:cx,screenY:cy,pageX:cx+scrollX,pageY:cy+scrollY,button:0,buttons:downEl?1:0,view:window,...extra};
   if(type.startsWith('pointer')){try{el.dispatchEvent(new PointerEvent(type,{pointerId:1,pointerType:'mouse',isPrimary:true,width:1,height:1,pressure:downEl?.5:0,...o}))}catch(e){}}
   else el.dispatchEvent(new MouseEvent(type,o))}
 function at(){const m=document.getElementById('padModal');let el=document.elementFromPoint(cx,cy);if(m&&el&&!m.contains(el))return null;return el}
 function press(){const el=at();if(!el)return;downEl=el;cur&&cur.classList.add('down');evt('pointerdown',el,{buttons:1});evt('mousedown',el,{buttons:1});
   const f=el.closest('input,textarea,select,button,a,[tabindex]');if(f&&f.focus)try{f.focus({preventScroll:true})}catch(e){}}
-function release(){if(!downEl)return;const el=at()||downEl,d=downEl;downEl=null;cur&&cur.classList.remove('down');evt('pointerup',el,{buttons:0});evt('mouseup',el,{buttons:0});
+function release(){if(!downEl)return;const el=capEl||at()||downEl,d=downEl;downEl=null;capEl=null;cur&&cur.classList.remove('down');evt('pointerup',el,{buttons:0});evt('mouseup',el,{buttons:0});
   if(el===d||d.contains(el)||el.contains(d)){const tgt=el.closest('button,a,label,summary,input,select,[role=button],[onclick]')||el;if(tgt.click)tgt.click();else evt('click',tgt)}}
-function moveTo(nx,ny){cx=nx;cy=ny;place();const el=downEl||at();if(!el)return;evt('pointermove',el);evt('mousemove',el);if(!downEl&&el!==lastHover){if(lastHover)evt('mouseout',lastHover);evt('mouseover',el);lastHover=el}}
+function moveTo(nx,ny){if(!isFinite(nx)||!isFinite(ny))return;cx=nx;cy=ny;place();const el=capEl||downEl||at();if(!el)return;evt('pointermove',el);evt('mousemove',el);if(!downEl&&el!==lastHover){if(lastHover)evt('mouseout',lastHover);evt('mouseover',el);lastHover=el}}
 /* ---------- spatial navigation between buttons ---------- */
 const FOC='button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,textarea,summary,[role=button],[tabindex]:not([tabindex="-1"]),.gi,canvas';
 function vis(el){const r=el.getBoundingClientRect();if(r.width<6||r.height<6||r.bottom<0||r.right<0||r.top>innerHeight||r.left>innerWidth)return null;const s=getComputedStyle(el);if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0)return null;const top=document.elementFromPoint(Math.min(innerWidth-1,Math.max(0,r.left+r.width/2)),Math.min(innerHeight-1,Math.max(0,r.top+r.height/2)));if(top&&!(el===top||el.contains(top)||top.contains(el)))return null;return r}
@@ -119,7 +123,7 @@ function loop(now){raf=RAF(loop);const pads=[...(navigator.getGamepads?navigator
       else if(S[k]>.5&&now>rep[k]&&menu){hop(dx,dy);rep[k]=now+170}}});
   // cursor movement: right stick always, left stick when directions aren't sent as keys and not in a menu
   let mx=rx,my=ry;if(!arrowsToKeys&&!menu&&!keys.left&&!keys.up){if(Math.abs(lx)>DZ)mx=lx;if(Math.abs(ly)>DZ)my=ly}
-  if(Math.abs(mx)>DZ||Math.abs(my)>DZ){showCur();const sp=1100*dt,f=v=>Math.sign(v)*Math.pow((Math.abs(v)-DZ)/(1-DZ),1.6);moveTo(cx+f(mx)*sp,cy+f(my)*sp);if(focusEl&&!downEl)setFocus(null)}
+  if(Math.abs(mx)>DZ||Math.abs(my)>DZ){showCur();const sp=1100*dt,f=v=>Math.abs(v)<=DZ?0:Math.sign(v)*Math.pow((Math.abs(v)-DZ)/(1-DZ),1.6);moveTo(cx+f(mx)*sp,cy+f(my)*sp);if(focusEl&&!downEl)setFocus(null)}
   // buttons
   const clickBtn=(!keys.a||menu)?'a':(!keys.rt?'rt':null);
   ['a','b','x','y','l','r','lt','rt','start','select'].forEach(k=>{
