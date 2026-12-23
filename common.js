@@ -656,7 +656,9 @@ function mood(){if(!playing()||frozen!==null)return 1;
   if(/^(rush|stack|toss|peel)$/.test(pg)){const s=num(pg==='toss'?'tears':pg==='peel'?'burnt':'strikes').split('●').length-1;if(s===2)return 1.07}
   return 1}
 addEventListener('DOMContentLoaded',()=>{ov=document.getElementById('ov');if(!ov)return;
-  if(PAUSE){pbtn=document.createElement('button');pbtn.type='button';pbtn.className='snd shpz';pbtn.textContent='❚❚';pbtn.title='Pause (P)';pbtn.setAttribute('aria-label','Pause');pbtn.hidden=ov.hidden!==true;pbtn.onclick=pause;const s=document.querySelector('.top .snd');s?s.before(pbtn):document.querySelector('.top')?.appendChild(pbtn)}
+  if(PAUSE){pbtn=document.createElement('button');pbtn.type='button';pbtn.className='snd shpz';pbtn.textContent='❚❚';pbtn.title='Pause (P)';pbtn.setAttribute('aria-label','Pause');pbtn.hidden=ov.hidden!==true;pbtn.onclick=pause;const s=document.querySelector('.top .snd');s?s.before(pbtn):document.querySelector('.top')?.appendChild(pbtn)
+    /* touch tablets scroll the header away during play, so the pause button rides in the score row instead */
+    const hudEl=document.querySelector('.hud');if(hudEl&&innerWidth>600&&matchMedia('(pointer:coarse)').matches){pbtn.classList.add('hudpz');hudEl.appendChild(pbtn)}}
   let was=ov.hidden;new MutationObserver(()=>{const h=ov.hidden;if(h===was)return;was=h;if(pbtn)pbtn.hidden=!h;
     /* one frame first, so the fresh board is on screen behind the numbers */
     if(h&&COUNT){const my=++seq;rRaf(()=>rTo(()=>{if(my===seq&&playing()&&mode===''&&frozen===null)countdown()},0))}
@@ -718,7 +720,9 @@ addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');
     if(changed){dispatchEvent(new Event('resize'));o_cb()}busy=false}
   function o_cb(){FITS.forEach(f=>f.o.onfit&&f.o.onfit())}
   const sched=()=>{if(busy)return;clearTimeout(tmr);tmr=T(run,60)};
-  window.shFit=function(el,o){if(!el)return;FITS.push({el,o:o||{}});sched();T(run,400);T(run,1200)};
+  const ro=window.ResizeObserver?new ResizeObserver(sched):null;
+  window.shFit=function(el,o){if(!el)return;o=o||{};FITS.push({el,o});sched();T(run,400);T(run,1200);
+    if(ro){const main=el.closest('main')||document.body;[main.querySelector('.hud'),...(o.end?document.querySelectorAll(o.end):[]),...[...main.children].filter(c=>c.contains(el)?false:c.getBoundingClientRect().top<el.getBoundingClientRect().top)].filter(Boolean).forEach(e=>ro.observe(e))}};
   addEventListener('resize',sched);window.visualViewport&&visualViewport.addEventListener('resize',sched);addEventListener('orientationchange',()=>T(run,250));
   document.fonts&&document.fonts.ready.then(sched);
   /* touch tablets: while a round runs, bring the score row to the top of the screen */

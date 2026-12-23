@@ -150,3 +150,4 @@ canvas{display:block;touch-action:none}
 @media(max-width:600px){.shplaying .shnav{display:none}}
 .top .snd,.top .howbtn{min-height:44px}
 @media(max-width:600px){.top .snd,.top .howbtn{min-height:44px}.shplaying .top .snd,.shplaying .top .howbtn{min-height:40px}}
+.hud .shpz.hudpz{min-height:48px;min-width:60px;align-self:center;margin-left:auto;background:var(--red);color:#fff;font-size:16px;border-radius:12px}
