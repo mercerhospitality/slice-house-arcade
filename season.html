@@ -445,4 +445,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 const ro=new ResizeObserver(()=>{G=fit(c)});ro.observe(c);
 window.__dbg=()=>({S,R,setPhase:(p)=>{phase=p}});if(load())$('cont').hidden=false;show();requestAnimationFrame(loop);
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.querySelector('.scene'),{mode:'width',min:260});
 </script></body></html>

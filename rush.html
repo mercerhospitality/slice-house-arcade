@@ -6,7 +6,7 @@
 <header class="top"><a href="index.html">← Arcade</a><img class="mark" src="logo.png" alt="Slice House"><h1>Slice Rush</h1><span class="beta">Beta</span></header>
 <style>
 .stage{position:relative;border-radius:16px;overflow:hidden;background:#2a1a12}
-#sc{width:100%;display:block;touch-action:manipulation;cursor:pointer}
+#sc{width:100%;display:block;touch-action:manipulation;cursor:pointer}.shplaying #sc{touch-action:none}
 .ctl{display:grid;gap:8px;margin-top:10px}
 .ctl .row{gap:6px}.ctl .lbl{margin:0}
 .ctl .btn.base{min-width:84px}
@@ -197,8 +197,11 @@ c.addEventListener('pointerdown',e=>{const r=c.getBoundingClientRect(),px=e.clie
 addEventListener('keydown',e=>{if(!running)return;const k=e.key.toLowerCase();
   if(k==='a')pickBase('red');else if(k==='s')pickBase('og');else if(k>='1'&&k<=String(RT.length))toggle(RT[+k-1]);
   else if(k===' '||k==='enter'){e.preventDefault();fire()}else if(k==='q')pull(0);else if(k==='e')pull(1);else if(k==='x'||k==='backspace')trash()});
-function size(){const w=c.clientWidth||c.parentElement.clientWidth;c.style.height=Math.round(w<640?w*1.2:Math.min(560,w*.58))+'px';G=fit(c);BGk='';draw(0)}
+function size(){const w=c.clientWidth||c.parentElement.clientWidth;if(!c.dataset.fit)c.style.height=Math.round(w<640?w*1.2:Math.min(560,w*.58))+'px';G=fit(c);BGk='';draw(0)}
 const ro=new ResizeObserver(size);ro.observe(c.parentElement);size();
 window.__rush=()=>({custs,ovens,get cur(){return cur},fire,pull,pickBase,toggle,serveTo});
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('sc'),{end:'.ctl',min:300,max:Math.max(560,innerWidth*.8)});
 </script></body></html>

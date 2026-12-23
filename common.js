@@ -695,3 +695,33 @@ window.PAD_PROFILE=window.PAD_PROFILE||({
 addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');if(!ov)return;const root=document.documentElement;
   const upd=()=>{const on=ov.hidden;root.classList.toggle('shplaying',on);if(on&&innerWidth<=600){const t=document.querySelector('.hud')||ov.closest('.board');if(t)requestAnimationFrame(()=>t.scrollIntoView({block:'start',behavior:'instant'}))}};
   new MutationObserver(upd).observe(ov,{attributes:true,attributeFilter:['hidden']});upd()});
+/* ---- Tablet and computer fit: size the playfield so the whole game, from the score row to the last
+   control, fits the visible screen. On touch screens the page scrolls the header away during play, so the
+   header isn't counted; on computers it is, so nothing needs scrolling. Phones (600 px and under) keep
+   their own layouts. shFit(el,{end:'.pad',min,max,mode:'width'}) — mode 'width' shrinks a grid's width
+   instead of setting a height. ---- */
+(function(){const FITS=[];let busy=false,tmr=0;const coarse=matchMedia('(pointer:coarse)').matches;
+  const T=(f,ms)=>(window.__real&&window.__real.to||setTimeout)(f,ms);
+  const vis=e=>e&&e.offsetParent!==null&&e.getBoundingClientRect().height>0;
+  function run(){if(busy)return;busy=true;let changed=false;const vh=window.visualViewport?visualViewport.height:innerHeight,big=innerWidth>600;
+    for(const f of FITS){const {el,o}=f;if(!el.isConnected)continue;
+      if(!big){if(el.dataset.fit){delete el.dataset.fit;el.style.height=f.h0;el.style.maxWidth=f.w0;changed=true}continue}
+      const main=el.closest('main')||document.body,hud=main.querySelector('.hud');
+      const ends=[el,...(o.end?[...document.querySelectorAll(o.end)]:[])].filter(vis);
+      const sc=coarse&&!!document.getElementById('ov'),top=sc?(hud&&vis(hud)?hud:el).getBoundingClientRect().top+scrollY:0,bot=Math.max(...ends.map(e=>e.getBoundingClientRect().bottom))+scrollY;
+      const r=el.getBoundingClientRect(),extra=(bot-top)-r.height,head=0;
+      let t=vh-extra-head-(o.pad==null?14:o.pad);t=Math.max(o.min||260,Math.min(o.max||1e4,t));
+      if(!el.dataset.fit){f.h0=el.style.height;f.w0=el.style.maxWidth;el.dataset.fit='1'}
+      if(o.mode==='width'){const ratio=r.width/Math.max(1,r.height),pw=el.parentElement.clientWidth,w=Math.min(pw,Math.round(t*ratio));
+        if(Math.abs((parseFloat(el.style.maxWidth)||pw)-w)>2){el.style.maxWidth=w+'px';el.style.marginLeft=el.style.marginRight='auto';changed=true}}
+      else if(Math.abs(r.height-t)>2){el.style.height=Math.round(t)+'px';changed=true}}
+    if(changed){dispatchEvent(new Event('resize'));o_cb()}busy=false}
+  function o_cb(){FITS.forEach(f=>f.o.onfit&&f.o.onfit())}
+  const sched=()=>{if(busy)return;clearTimeout(tmr);tmr=T(run,60)};
+  window.shFit=function(el,o){if(!el)return;FITS.push({el,o:o||{}});sched();T(run,400);T(run,1200)};
+  addEventListener('resize',sched);window.visualViewport&&visualViewport.addEventListener('resize',sched);addEventListener('orientationchange',()=>T(run,250));
+  document.fonts&&document.fonts.ready.then(sched);
+  /* touch tablets: while a round runs, bring the score row to the top of the screen */
+  addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');if(!ov||!coarse)return;
+    const go=()=>{if(!ov.hidden||innerWidth<=600)return;const t=document.querySelector('.hud');if(t)T(()=>t.scrollIntoView({block:'start',behavior:'instant'}),30)};
+    new MutationObserver(go).observe(ov,{attributes:true,attributeFilter:['hidden']});addEventListener('resize',()=>T(go,120))})})();

@@ -77,4 +77,7 @@ window.__spin={get rot(){return rot},get label(){return CFG.prizes[tick()].label
 (function idle(now){if(!spinning){rot+=.0016;draw()}requestAnimationFrame(idle)})(performance.now());
 const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('wc'),{mode:'width',min:260});
 </script></body></html>

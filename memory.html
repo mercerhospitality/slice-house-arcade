@@ -48,4 +48,7 @@ $('mg').addEventListener('click',e=>{const b=e.target.closest('.mc');if(!b||lock
   hud()});
 $('new').onclick=()=>{deal();$('res').textContent='New board. Good luck.'};document.querySelectorAll('#sz [data-p]').forEach(b=>b.onclick=()=>{pairs=+b.dataset.p;document.querySelectorAll('#sz [data-p]').forEach(x=>x.classList.toggle('on',x===b));deal();$('res').textContent='New board. Good luck.'});$('best').textContent=getHi('memory');deal();
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('mg'),{end:'#sz',mode:'width',min:260});
 </script></body></html>

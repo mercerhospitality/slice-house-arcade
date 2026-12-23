@@ -79,4 +79,7 @@ $('check').onclick=()=>{const n=mark(true).size;$('msg').textContent=n?`${n} squ
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [n,k]=b.dataset.m.split(',').map(Number);gen(n,k)});
 $('solved').textContent=getHi('sudoku');addEventListener('resize',()=>{render();document.querySelectorAll('#tray canvas').forEach((cv,i)=>paint(cv,SYM[i]))});gen(4,9);
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('sg'),{end:'#undo',mode:'width',min:260});
 </script></body></html>

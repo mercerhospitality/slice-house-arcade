@@ -133,4 +133,7 @@ const ro=new ResizeObserver(()=>{G=fit(c);layout();draw()});ro.observe(c);
 orders=mkOrders();me=mkPie(0);them=mkPie(1);loadOrder(me,0);loadOrder(them,0);me.order=['pep','mush'];them.order=['pep','mush'];ticket(me,$('tk'),true);ticket(them,$('tkr'),false);layout();draw();
 window.__e18=()=>({get L(){return L},get me(){return me},get them(){return them},get score(){return score},choose,drop,need,isDone,serve});
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('ec'),{end:'#bins',min:300,max:900});
 </script></body></html>

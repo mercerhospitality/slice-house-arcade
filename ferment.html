@@ -47,4 +47,7 @@ const _b=burst;burst=function(...a){_b(...a);if(!raf)raf=requestAnimationFrame(t
 document.querySelector('details').addEventListener('toggle',()=>document.querySelectorAll('.refs canvas').forEach((cv,i)=>{const f=fit(cv);drawDough(f.x,f.W,f.H,+cv.dataset.h,i*77+3)}));
 const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);round();
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('fc'),{end:'#lock',min:220,max:520});
 </script></body></html>

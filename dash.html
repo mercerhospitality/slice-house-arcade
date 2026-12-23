@@ -301,4 +301,7 @@ $('best').textContent=getHi('dash');
 const ro=new ResizeObserver(()=>{G=fit(c);if(!running){dIdx=0;mult=1;chain=0;turbo=0;magnet=0;shield=false;pies=3;lap=0;setup();draw(0)}});ro.observe(c);
 window.__dash=()=>({setLap:n=>{meters=(meters%2800)+n*2800},setD:n=>{meters=Math.floor(meters/2800)*2800+n*700+5;dIdx=n;setup()},get pies(){return pies},god:()=>{hp=999},rain:()=>{rain=true},st:()=>({ST,heat,slip,missions:missions.map(m=>[m.t,m.done,m.v()])}),kill:()=>{hp=0;end()},get dels(){return dels},run:()=>running});
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('rc'),{end:'.pad,.pad+.row',min:320,max:1100});
 </script></body></html>

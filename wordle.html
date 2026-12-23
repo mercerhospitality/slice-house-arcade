@@ -67,4 +67,7 @@ $('share').onclick=async()=>{const t=`Slice House Pizza Word ${practice?'(practi
 $('prac').onclick=()=>{practice=true;ans=WORDS[(Math.random()*WORDS.length)|0];rows=[];cur='';done=false;$('msg').textContent='Practice word. It does not count toward your streak.';render()};
 render();if(done)$('msg').textContent=rows[rows.length-1]===ans?'You already got today’s word. Come back tomorrow.':'Today’s word was '+ans.toUpperCase()+'. New one tomorrow.';
 }
+
+/* tablet and computer fit (common.js) */
+shFit(document.getElementById('grid'),{end:'#kb',mode:'width',min:220});
 </script></body></html>
