@@ -17,17 +17,23 @@
 {
 const $=id=>document.getElementById(id);const c=$('cc');let G=fit(c);
 let wide=0,streak=0,base='red',placed=[];
-let drops=[],need={},have={},px=0,keys={},score=0,orders=0,running=false,last=0,t0=0,spawn=0,fx=[];
+let gull=null,gullIn=0,drops=[],need={},have={},px=0,keys={},score=0,orders=0,running=false,last=0,t0=0,spawn=0,fx=[];
 function newOrder(){need={};have={};placed=[];base=Math.random()<.5?'red':'og';const ks=[...TKEYS].sort(()=>Math.random()-.5).slice(0,2+(orders>2?1:0));ks.forEach(k=>need[k]=2+((Math.random()*3)|0));renderOrder()}
 function renderOrder(){$('order').innerHTML=`<span class="base">${base==='og'?'Oil &amp; Garlic':'Red Sauce'} + shredded mozz</span>`+Object.keys(need).map(k=>`<span class="${(have[k]||0)>=need[k]?'done':''}">${TOPS[k].n} ${Math.min(have[k]||0,need[k])}/${need[k]}</span>`).join('')}
 function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);backdrop(x,W,H,'beach');const R=Math.min(70,W*.12)*(wide>0?1.6:1),py=H-Math.min(70,W*.12)*.55;
   drops.forEach(d=>{if(d.p){x.beginPath();x.arc(d.x,d.y,20,0,7);x.fillStyle=d.p==='gold'?'#ffc23a':'#4aa8e0';x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();x.fillStyle='#fff';x.font='bold 16px "American Typewriter","Courier Prime",monospace';x.textAlign='center';x.fillText(d.p==='gold'?'$':'↔',d.x,d.y+6)}else x.fillStyle='rgba(0,0,0,.18)',x.beginPath(),x.ellipse(d.x+3,d.y+5,20,8,0,0,7),x.fill(),drawTop(x,d.t,d.x,d.y,24,d.a,d.vi)});
+  if(gull){const g=gull;if(g.warn>0){x.save();x.globalAlpha=.5+.4*Math.sin(performance.now()/90);x.fillStyle='#fff';x.font='bold 20px "American Typewriter","Courier Prime",monospace';x.textAlign=g.dir>0?'left':'right';x.fillText(g.dir>0?'Seagull! →':'← Seagull!',g.dir>0?10:W-10,py-R*1.4);x.restore()}
+    else{const fl=Math.sin(performance.now()/70)*10;x.save();x.translate(g.x,g.y);x.scale(g.dir,1);x.fillStyle='rgba(0,0,0,.15)';x.beginPath();x.ellipse(0,py-g.y+8,26,6,0,0,7);x.fill();x.strokeStyle='#8a9096';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(-26,-fl);x.quadraticCurveTo(-10,-14,0,-2);x.quadraticCurveTo(10,-14,26,-fl);x.stroke();x.fillStyle='#fff';x.beginPath();x.ellipse(0,0,18,8,0,0,7);x.fill();x.fillStyle='#e8a33a';x.beginPath();x.moveTo(17,-1);x.lineTo(27,1);x.lineTo(17,3);x.fill();x.fillStyle='#1e1612';x.beginPath();x.arc(12,-3,1.8,0,7);x.fill();if(g.got){drawTop(x,g.got,-4,9,12,0)}x.restore()}}
   x.save();x.translate(px,py);x.scale(1,.5);drawSlice(x,0,0,R,0,Math.PI*2,{sauce:base,shred:.55,crust:1,tops:placed,ts:1.1});x.restore();
   fx.forEach(f=>{x.globalAlpha=Math.max(0,f.t/700);x.fillStyle=f.c;x.font='bold 22px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';x.fillText(f.s,f.x,f.y);x.globalAlpha=1});partsStep(x,dt||0);if(streak>2){x.fillStyle='#c8321c';x.font='bold 18px "American Typewriter","Courier Prime",monospace';x.textAlign='left';x.fillText('Streak x'+streak,12,26)}if(wide>0){x.fillStyle='#2f7fb0';x.font='bold 16px "American Typewriter","Courier Prime",monospace';x.textAlign='right';x.fillText('Wide peel '+Math.ceil(wide)+'s',W-12,26)}}
 function hud(left){$('score').textContent=score;$('time').textContent=Math.ceil(left);$('orders').textContent=orders}
 function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;const {W,H}=G,left=60-(now-t0)/1000,R=Math.min(70,W*.12)*(wide>0?1.6:1),py=H-Math.min(70,W*.12)*.55;wide-=dt;
   if(keys.ArrowLeft||keys.a)px-=W*.9*dt;if(keys.ArrowRight||keys.d)px+=W*.9*dt;px=Math.max(R,Math.min(W-R,px));
   spawn-=dt;if(spawn<=0){const want=Object.keys(need),t=Math.random()<.5?want[(Math.random()*want.length)|0]:TKEYS[(Math.random()*TKEYS.length)|0];const pr=Math.random();drops.push({t,p:pr<.035?'gold':pr<.06?'wide':null,x:20+Math.random()*(W-40),y:-20,v:H*(.28+Math.random()*.15+(60-left)/200),a:Math.random()*6,w:(Math.random()<.5?-1:1)*(0.105+Math.random()*0.105),vi:(Math.random()*1000)|0});spawn=.45+Math.random()*.4}
+  if(60-left>20){gullIn-=dt;if(!gull&&gullIn<=0){const dir=Math.random()<.5?1:-1;gull={dir,x:dir>0?-40:W+40,y:py-R*1.6,warn:1,got:null,hit:false};gullIn=6+Math.random()*3;beep(1500,.08,'square')}}
+  if(gull){const g=gull;if(g.warn>0)g.warn-=dt;else{g.x+=g.dir*W*.42*dt;const k=Math.abs(g.x-W/2)/(W/2+40);g.y=py-R*(.25+1.35*k*k);
+      if(!g.hit&&Math.abs(g.x-px)<R*.85&&Math.abs(g.y-py)<R*.6){g.hit=true;const last=placed.pop();if(last){have[last.t]=Math.max(0,(have[last.t]||0)-1);g.got=last.t;renderOrder();streak=0;fx.push({x:px,y:py-50,s:'Seagull stole a '+TOPS[last.t].n.toLowerCase(),c:'#c8321c',t:1000});shake(5);beep(220,.2,'sawtooth')}}
+      if(g.x<-60||g.x>W+60)gull=null}}
   for(const d of [...drops]){d.y+=d.v*dt;d.a+=(d.w||0)*dt;
     if(d.y>py-R*.4&&d.y<py+10&&Math.abs(d.x-px)<R){drops.splice(drops.indexOf(d),1);
       if(d.p){if(d.p==='gold'){score+=50;floatText(d.x,py-50,'+50','#ffc23a',24);burst(d.x,py-20,['#ffc23a','#fff'],20,220);playHit('coin',.2,jingle)}else{wide=6;floatText(d.x,py-50,'Wide peel','#7fd0ff',24);beep(880,.1,'triangle')}continue}
@@ -36,7 +42,7 @@ function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);las
       else{score=Math.max(0,score-10);streak=0;fx.push({x:d.x,y:py-40,s:need[d.t]?'Already full':'Not on the order',c:'#c8321c',t:700});beep(160,.15,'sawtooth')}}
     else if(d.y>H+20)drops.splice(drops.indexOf(d),1)}
   fx.forEach(f=>{f.t-=dt*1000;f.y-=dt*30});fx=fx.filter(f=>f.t>0);hud(Math.max(0,left));draw(dt);if(left<=0)return end();requestAnimationFrame(loop)}
-function start(){drops=[];fx=[];score=orders=streak=0;wide=0;PARTS.length=0;px=G.W/2;newOrder();running=true;$('ov').hidden=true;t0=last=performance.now();requestAnimationFrame(loop)}
+function start(){gull=null;gullIn=0;drops=[];fx=[];score=orders=streak=0;wide=0;PARTS.length=0;px=G.W/2;newOrder();running=true;$('ov').hidden=true;t0=last=performance.now();requestAnimationFrame(loop)}
 function end(){running=false;const prev=getHi('catch'),b=setHi('catch',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Time';$('ovP').textContent=`You filled ${orders} orders for ${score} points. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Play again';$('ov').hidden=false;$('go').focus()}
 const mv=e=>{if(!running)return;px=e.clientX-c.getBoundingClientRect().left};c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);mv(e)});c.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')mv(e)});
 addEventListener('keydown',e=>{keys[e.key]=true;if(running&&e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
