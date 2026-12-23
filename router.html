@@ -96,14 +96,14 @@ function expire(){L.E.forEach(e=>{if(e.jam&&e.jam<=clock)e.jam=0;if(e.closed&&e.
   if(L.gate&&clock>=L.gateUntil)L.gate=false;if(L.rain&&clock>=L.rainUntil){L.rain=false;L.E.forEach(e=>e.flood=0);say('Storm passed. Streets are open again.','#6fc3ff')}}
 /* ---------- orders ---------- */
 const curve=t=>t<45?.55+.45*t/45:t<118?1:t<LAST_ORDER?1-.65*(t-118)/(LAST_ORDER-118):0;
-const target=n=>Math.min(46,11+n*4);
+const target=n=>Math.min(46,12+n*3.2);
 const quote=n=>Math.max(30,46-n*2);
-const goal=n=>Math.min(.9,.6+n*.05);
-function spawn(){const used=new Set(orders.filter(o=>o.st!=='done').map(o=>o.node));const N=L.C*L.R,cand=[];for(let i=0;i<N;i++)if(i!==L.shop&&!used.has(i)&&md(i,L.shop)>=1)cand.push(i);if(!cand.length)return;
+const goal=n=>Math.min(.86,.6+n*.04);
+function spawn(){const used=new Set(orders.filter(o=>o.st!=='done').map(o=>o.node));const N=L.C*L.R,cand=[],first=oid===0;for(let i=0;i<N;i++)if(i!==L.shop&&!used.has(i)&&md(i,L.shop)>=1&&(!first||md(i,L.shop)<=2))cand.push(i);if(!cand.length)return;
   const node=pick(cand),i=node%L.C,j=node/L.C|0;
-  const o={id:++oid,node,addr:`${AVES[i]} & ${STS[j]}`,who:pizzaName(Math.random()),placed:clock,ready:clock+(coach&&oid===1?1.5:rnd(7,12)),promise:clock+quote(night),tip:3+((Math.random()*8)|0),st:'cook',drv:-1};orders.push(o);beep(1200,.04,'sine',.03)}
+  const o={id:++oid,node,addr:`${AVES[i]} & ${STS[j]}`,who:pizzaName(Math.random()),placed:clock,ready:clock+(coach&&oid===1?1.5:oid===1?2.5:rnd(7,12)),promise:clock+quote(night),tip:3+((Math.random()*8)|0),st:'cook',drv:-1};orders.push(o);beep(1200,.04,'sine',.03)}
 /* ---------- drivers ---------- */
-function mkDrivers(n){const k=n<=1?1:n<=3?2:n<=6?3:4;drivers=[];for(let i=0;i<k;i++)drivers.push({i,name:DNAME[i],col:DCOL[i],st:'home',stops:[],node:L.shop,next:-1,t:0,dur:1,ang:0,wait:0})}
+function mkDrivers(n){const k=n<=1?1:n<=3?2:n<=5?3:4;drivers=[];for(let i=0;i<k;i++)drivers.push({i,name:DNAME[i],col:DCOL[i],st:'home',stops:[],node:L.shop,next:-1,t:0,dur:1,ang:0,wait:0})}
 function tgt(d){const o=d.stops.map(id=>orders.find(q=>q.id===id)).find(o=>o&&o.st==='out');return o?o.node:L.shop}
 function arrive(d){
   orders.forEach(o=>{if(o.st==='out'&&o.drv===d.i&&o.node===d.node)deliver(o)});
@@ -232,7 +232,7 @@ document.addEventListener('keydown',e=>{if(!running||e.target.closest('input,tex
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused){paused=true;$('pz').textContent='Resume'}});
 function legend(){const it=[['Jam','6 min a block'],[night>=2&&'Roadwork','closed'],[night>=3&&'Wreck','closed for a bit'],[night>=4&&'Train crossing','gates block it, use the bridge'],[night>=5&&'One-way','follow the arrows'],[night>=6&&'Storm','low streets flood, everything slower']].filter(a=>a[0]);$('leg').innerHTML=it.map(a=>`<span><b>${a[0]}</b> ${a[1]}</span>`).join('')}
 const NEWS={2:'New tonight: roadwork closes streets.',3:'New tonight: wrecks and the 7 PM rush peak.',4:'New tonight: train crossings. Use the bridge.',5:'New tonight: one-way streets.',6:'New tonight: storms flood the low streets by the bay.'};
-function startNight(){G=fit(c);genNight(night);layoutMap();clock=0;acc=.6;orders=[];build=[];plan=null;oid=0;evq=planEvents(night);mkDrivers(night);mkNPCs();running=true;paused=false;$('pz').textContent='Pause';legend();
+function startNight(){G=fit(c);genNight(night);layoutMap();clock=0;acc=1;orders=[];build=[];plan=null;oid=0;evq=planEvents(night);mkDrivers(night);mkNPCs();running=true;paused=false;$('pz').textContent='Pause';legend();
   say(`Night ${night}: ${drivers.length} driver${drivers.length>1?'s':''}, ${quote(night)} min quotes, boss wants ${Math.round(goal(night)*100)}% on time`,'#ffd23a');if(NEWS[night])setTimeout(()=>{if(running)say(NEWS[night],'#ff9a1f')},2800);ui(true)}
 function endNight(){running=false;const total=orders.length,on=orders.filter(o=>o.st==='done'&&!o.late).length,pct=total?on/total:1,pass=pct>=goal(night);tot.nights+=pass?1:0;
   const bonus=pass?Math.round(250*night*(pct>=.95?2:1)):0;score+=bonus;hud();
