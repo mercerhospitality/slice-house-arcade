@@ -71,4 +71,6 @@ $('go').onclick=start;c.addEventListener('pointerdown',toss);
 addEventListener('keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();toss()}});
 $('best').textContent=getHi('toss');const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);hud();draw();
 }
+
+shFit(document.getElementById('tc'),{min:380,max:900});
 </script></body></html>

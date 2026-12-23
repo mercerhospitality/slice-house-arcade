@@ -136,4 +136,6 @@ function idle(){if(running)return;draw();const {x,W,H}=G,t=performance.now()/100
 const ro=new ResizeObserver(()=>{G=fit(c);idle()});ro.observe(c);hud();idle();
 window.__prep=()=>({get items(){return items},get prep(){return prep},get score(){return score},get lives(){return lives},cut,launch,start,setLives:v=>lives=v});
 }
+
+shFit(document.getElementById('pc'),{min:380,max:900});
 </script></body></html>

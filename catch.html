@@ -48,4 +48,6 @@ const mv=e=>{if(!running)return;px=e.clientX-c.getBoundingClientRect().left};c.a
 addEventListener('keydown',e=>{keys[e.key]=true;if(running&&e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
 $('go').onclick=start;$('best').textContent=getHi('catch');const ro=new ResizeObserver(()=>{G=fit(c);px=px||G.W/2;draw()});ro.observe(c);
 }
+
+shFit(document.getElementById('cc'),{min:380,max:900});
 </script></body></html>
