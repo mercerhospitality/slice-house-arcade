@@ -128,3 +128,6 @@ canvas{display:block;touch-action:none}
 .dband>div{flex:1 1 240px}.dband h2{margin:0 0 4px;font-size:clamp(20px,3vw,26px)}.dband p{margin:0}.dband .btn{white-space:nowrap}
 .dband:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .dtoast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9998;background:#1e1612;color:#ffd98a;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+
+/* quick first-run card: goal, one control line, Let's play up top */
+.howto.quick .hbox{max-width:420px}.howto.quick .goal{font-size:18px;font-weight:600}.qctl{display:flex;gap:8px;align-items:flex-start;background:light-dark(#fff4d6,#2e2410);border-radius:12px;padding:10px 12px;margin:10px 0 14px}.qctl span{font-size:20px;line-height:1.1}.howto.quick .btn.pri{width:100%;font-size:18px;min-height:52px}.qmore{margin-top:12px}.qmore summary{cursor:pointer;font-weight:600;color:var(--mut)}

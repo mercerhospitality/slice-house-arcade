@@ -472,13 +472,15 @@ const HOWTO={
 (function(){const k=(pageFile()||'').replace('.html',''),h=HOWTO[k];if(!h)return;const top=document.querySelector('.top');if(!top)return;
   const b=document.createElement('button');b.type='button';b.className='snd howbtn';b.innerHTML='<span aria-hidden="true">?</span><em> How to play</em>';b.setAttribute('aria-label','How to play');
   const snd=top.querySelector('.snd');snd?top.insertBefore(b,snd):top.appendChild(b);
-  function open(){if(document.querySelector('.howto'))return;window.shHold&&shHold(true);const d=document.createElement('div');d.className='howto';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','How to play');
-    d.innerHTML=`<div class="hbox"><div class="hhead"><img src="logo-red.png" alt=""><h2>How to play</h2></div><p class="goal">${escH(h.goal)}</p><ol>${h.steps.map(s=>`<li>${escH(s)}</li>`).join('')}</ol>
-      <div class="ctl2"><p><b>On a phone:</b> ${escH(h.phone)}</p><p><b>On a computer:</b> ${escH(h.keys)}</p></div><p class="sc"><b>Scoring:</b> ${escH(h.score)}</p><button class="btn pri" type="button">Let's play</button></div>`;
+  function open(full){if(document.querySelector('.howto'))return;window.shHold&&shHold(true);const d=document.createElement('div');d.className='howto'+(full?'':' quick');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','How to play');
+    const touch=matchMedia('(pointer:coarse)').matches,ctl=touch?h.phone:h.keys,rules=`<ol>${h.steps.map(s=>`<li>${escH(s)}</li>`).join('')}</ol>
+      <div class="ctl2"><p><b>On a phone:</b> ${escH(h.phone)}</p><p><b>On a computer:</b> ${escH(h.keys)}</p></div><p class="sc"><b>Scoring:</b> ${escH(h.score)}</p>`;
+    d.innerHTML=full?`<div class="hbox"><div class="hhead"><img src="logo-red.png" alt=""><h2>How to play</h2></div><p class="goal">${escH(h.goal)}</p>${rules}<button class="btn pri" type="button">Let's play</button></div>`
+      :`<div class="hbox"><div class="hhead"><img src="logo-red.png" alt=""><h2>${escH((typeof GAME_NAMES!=='undefined'&&GAME_NAMES[k])||document.title.split('·')[0].trim())}</h2></div><p class="goal">${escH(h.goal)}</p>${ctl?`<p class="qctl"><span aria-hidden="true">${touch?'👆':'⌨️'}</span> ${escH(ctl)}</p>`:''}<button class="btn pri" type="button">Let's play</button><details class="qmore"><summary>Full rules</summary>${rules}</details></div>`;
     const close=()=>{d.remove();window.shHold&&shHold(false);document.removeEventListener('keydown',esc);b.focus()},esc=e=>{if(e.key==='Escape')close()};
     d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelector('button').onclick=()=>{close();const ov=document.getElementById('ov'),go=document.getElementById('go');if(ov&&go&&!ov.hidden&&!document.getElementById('diff'))go.click()};document.addEventListener('keydown',esc);document.body.appendChild(d);const hb=d.querySelector('.hbox');hb.tabIndex=-1;hb.focus({preventScroll:true});hb.scrollTop=0}
-  b.onclick=open;let seen=false;try{seen=!!localStorage.getItem('shArcade.how.'+k);localStorage.setItem('shArcade.how.'+k,'1')}catch(e){seen=true}
-  if(!seen)setTimeout(open,350)})();
+  b.onclick=()=>open(true);let seen=false;try{seen=!!localStorage.getItem('shArcade.how.'+k);localStorage.setItem('shArcade.how.'+k,'1')}catch(e){seen=true}
+  if(!seen)setTimeout(()=>open(false),350)})();
 
 /* ---- Standalone site (arcade.slice.house): offline install, full screen, visit stats ---- */
 (()=>{
