@@ -31,7 +31,12 @@ const $=id=>document.getElementById(id);
 const ALL=[...TKEYS,'cheese','basil','tomato','garlic'],NAMES={cheese:'Extra cheese',basil:'Fresh basil',tomato:'Tomato',garlic:'Garlic'};let SET=ALL.slice(0,8),pairs=8,run=0;
 let deck=[],open=[],got=0,moves=0,t0=0,timer=null,lock=false;
 function face(cv,t){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d');x.scale(d,d);const W=r.width,H=r.height;
-  if(TOPS[t]){drawTop(x,t,W/2-W*.14,H*.36,W*.14,.3);drawTop(x,t,W/2+W*.16,H*.46,W*.12,1.2);drawTop(x,t,W/2-W*.02,H*.62,W*.1,2)}
+  /* card face: cream card stock, red-check strip behind the name, a little Slice House pie under the topping */
+  let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fffaf0');g.addColorStop(1,'#f5ead2');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const cs=Math.max(5,W/14);for(let yy=H-H*.24,row=0;yy<H;yy+=cs,row++)for(let xx=0,k=row;xx<W;xx+=cs,k++){x.fillStyle=k%2?'rgba(200,50,28,.16)':'rgba(200,50,28,.05)';x.fillRect(xx,yy,cs,cs)}
+  const pr=Math.min(W*.4,H*.33);try{drawSlice(x,W/2,H*.44,pr,0,Math.PI*2,{sauce:'red',shred:1})}catch(e){}
+  x.fillStyle='rgba(255,250,236,.38)';x.beginPath();x.arc(W/2,H*.44,pr*.86,0,7);x.fill();
+  if(TOPS[t]){drawTop(x,t,W/2-W*.14,H*.36,W*.15,.3);drawTop(x,t,W/2+W*.16,H*.44,W*.13,1.2);drawTop(x,t,W/2-W*.02,H*.56,W*.11,2)}
   else if(t==='cheese'){x.fillStyle='#f6d27a';x.beginPath();x.moveTo(W*.2,H*.65);x.lineTo(W*.8,H*.65);x.lineTo(W*.7,H*.3);x.closePath();x.fill();x.fillStyle='#e8b84a';[[.5,.52],[.62,.45],[.4,.58]].forEach(([a,b])=>{x.beginPath();x.arc(W*a,H*b,W*.04,0,7);x.fill()})}
   else if(t==='tomato'){x.fillStyle='#d8402a';x.beginPath();x.arc(W/2,H*.5,W*.26,0,7);x.fill();x.fillStyle='#f08a6a';[[-.1,-.05],[.08,.06],[-.02,.1]].forEach(([a,b])=>{x.beginPath();x.ellipse(W/2+a*W,H*.5+b*W,W*.05,W*.03,a*9,0,7);x.fill()});x.strokeStyle='#ffd2c0';x.lineWidth=2;x.beginPath();x.arc(W/2,H*.5,W*.2,0,7);x.stroke()}
   else if(t==='garlic'){x.fillStyle='#f3eee2';x.strokeStyle='#cfc3a8';x.lineWidth=2;x.beginPath();x.moveTo(W/2,H*.3);x.bezierCurveTo(W*.85,H*.4,W*.8,H*.68,W/2,H*.68);x.bezierCurveTo(W*.2,H*.68,W*.15,H*.4,W/2,H*.3);x.fill();x.stroke();x.beginPath();x.moveTo(W/2,H*.32);x.lineTo(W/2,H*.66);x.moveTo(W*.38,H*.38);x.quadraticCurveTo(W*.34,H*.55,W*.4,H*.66);x.moveTo(W*.62,H*.38);x.quadraticCurveTo(W*.66,H*.55,W*.6,H*.66);x.stroke()}
