@@ -114,4 +114,4 @@ $('go').onclick=start;$('best').textContent=best('runaway').toLocaleString();res
 window.T={adv(s,ai){let t=0;while(t<s&&state==='run'){if(ai){let bx=0,bs=-1e9;for(let q=-6;q<=6;q+=.75){let v=-Math.abs(q-px)*.6;for(const o of tops)if(o.m.visible&&o.z>z&&o.z<z+22&&Math.abs(o.x-q)<1)v+=3;for(const o of obs)if(o.m.visible&&o.z>z-2&&o.z<z+24&&o.k!=='ramp'&&Math.abs(o.x-q)<o.w+R*.3+.5)v+=R>=o.need?4:-60;if(v>bs){bs=v;bx=q}}tx=bx}tick(1/60);t+=1/60}return{state,z:z|0,R:+R.toFixed(2),score,sp:+sp.toFixed(1),smashed}},R:v=>R=v,hot:()=>frenzy(),thumb(){start();T.adv(36,1);inv=0;PARTS.length=FLOATS.length=0}};
 }
 </script>
-<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Runaway Pie',arrows:true,keys:{a:' '},help:{left:'Steer',right:'Steer',a:'Hop'}}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=3a20545d" defer></script></body></html>
+<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Runaway Pie',arrows:true,keys:{a:' '},help:{left:'Steer',right:'Steer',a:'Hop'}}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=f5580318" defer></script></body></html>

@@ -2,7 +2,9 @@
    and one visit row per play so beta games show up in the daily report. */
 (() => {
 const LIVE = /^(arcade\.slice\.house|mercerhospitality\.github\.io)$/.test(location.hostname);
-const game = location.pathname.split('/').pop().replace('.html', '');
+/* beta/pinball.html is pinball, beta/pie-or-die/ is pie-or-die */
+const game = location.pathname.replace(/\/(index\.html)?$/, '').split('/').pop().replace('.html', '');
+const HOME = new URL('../beta.html', document.currentScript.src).href;
 const title = ((document.querySelector('.top h1') || {}).textContent || document.title).trim();
 const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
 function playerId() { let i = store.get('shArcade.pid'); if (!i) { i = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('shArcade.pid', i) } return i }
@@ -10,7 +12,7 @@ const device = () => { const s = Math.min(innerWidth, innerHeight); return s < 6
 
 /* the arcade is also shown inside slice.house, where the games' own back link does nothing */
 const back = document.querySelector('.top a');
-if (back) addEventListener('click', e => { if (back.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); location.href = '../beta.html' } }, true);
+if (back) addEventListener('click', e => { if (back.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); location.href = HOME } }, true);
 
 /* same Wix lists as the rest of the arcade */
 let tok = null;
@@ -64,9 +66,14 @@ function open() {
   }
   box.hidden = false; box.querySelector('input').focus();
 }
-function close() { if (box.hidden) return; box.hidden = true; btn.focus() }
+function close() { if (box.hidden) return; box.hidden = true; if (last) last.focus() }
 /* it sits on the start, pause and game over cards, so it never crowds the score or the controls */
-const go = document.getElementById('go'), btn = document.createElement('button');
-btn.type = 'button'; btn.className = 'fbb'; btn.textContent = 'Send feedback'; btn.onclick = e => { e.stopPropagation(); open() };
-if (go) go.parentNode.appendChild(btn);
+let last = null;
+for (const spot of [(document.getElementById('go') || {}).parentNode, document.querySelector('#end .card')]) {
+  if (!spot) continue;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'fbb'; b.textContent = 'Send feedback'; b.onclick = e => { e.stopPropagation(); last = b; open() };
+  if (spot.closest('#end')) b.style.color = 'inherit';
+  spot.appendChild(b);
+}
 })();
