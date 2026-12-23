@@ -296,8 +296,14 @@ function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
     catch(err){if(!(err.status>=400&&err.status<500)){queueScore(game,score,name);try{localStorage.setItem('shArcade.name',name)}catch(e4){}msg.textContent='The leaderboard did not answer, so your score is saved on this device and will post on its own next time you open a game.'}else{msg.textContent='The leaderboard turned that down ('+err.message+'). Tap Post my score to try again.'}btn.disabled=false}};
   {const rn=lbEl.querySelector('[data-rn]');if(rn)rn.onclick=()=>{f.n.value=randomName();f.querySelector('.revmsg').textContent=''}}
   lbEl.classList.add('on');load();const inp=lbEl.querySelector('input');if(inp)setTimeout(()=>inp.focus(),60)}
-{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(v<=prev&&/^(rush|prep|dash|toss|peel|catch|stack)$/.test(k))setTimeout(()=>playHit('gameover',.24),250);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off)setTimeout(()=>openBoard(k,v),1300);return r}}
+{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(v<=prev&&/^(rush|prep|dash|toss|peel|catch|stack)$/.test(k))setTimeout(()=>playHit('gameover',.24),250);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off)setTimeout(()=>offerBoard(k,v),400);return r}}
 const RM_LB={off:false};
+/* After a round, Play again stays first. The leaderboard is one tap away instead of popping up over it. */
+function offerBoard(k,v){const ov=document.getElementById('ov'),go=document.getElementById('go');
+  if(!ov||!go||ov.hidden){return openBoard(k,v)}
+  let b=ov.querySelector('.lbpost');if(!b){b=document.createElement('button');b.type='button';b.className='btn lbpost';go.after(b);
+    go.addEventListener('click',()=>{const x=ov.querySelector('.lbpost');if(x)x.remove()},{once:true})}
+  b.textContent='🏆 Post my score';b.onclick=()=>{openBoard(k,v);b.remove()};try{go.focus({preventScroll:true})}catch(e){}}
 /* Arcade-wide leaderboard on the menu page: Hall of Fame (all time) and this week's champions */
 /* Crowns: the best score of the last week anyone played a game holds the crown (weeks start Monday, Central time).
    Played this week: this week's champ. Not played this week: the last winner stays on as reigning champ. */
@@ -666,3 +672,8 @@ addEventListener('DOMContentLoaded',()=>{if(!('getGamepads' in navigator))return
   const bar=document.querySelector('.top');if(!bar||innerWidth<600)return;
   const b=document.createElement('button');b.className='snd shpad';b.type='button';b.textContent='🎮';b.title='Controller setup';b.setAttribute('aria-label','Controller setup');
   b.onclick=e=>{e.stopPropagation();window.Pad?Pad.openSetup():location.href='controller.html'};bar.appendChild(b)});
+
+/* ---- Phone play mode: while a round runs, slim the header and bring the game into view ---- */
+addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');if(!ov)return;const root=document.documentElement;
+  const upd=()=>{const on=ov.hidden;root.classList.toggle('shplaying',on);if(on&&innerWidth<=600){const t=document.querySelector('.hud')||ov.closest('.board');if(t)requestAnimationFrame(()=>t.scrollIntoView({block:'start',behavior:'instant'}))}};
+  new MutationObserver(upd).observe(ov,{attributes:true,attributeFilter:['hidden']});upd()});
