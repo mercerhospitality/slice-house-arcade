@@ -10,7 +10,7 @@ import hashlib, pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'beta'
-GAMES = ['last', 'proof', 'pinball', 'counter', 'bandit', 'twotag', 'patio', 'split', 'drop', 'cut', 'sort', 'beat', 'escape', 'runaway']
+GAMES = ['rail', 'last', 'proof', 'pinball', 'counter', 'bandit', 'twotag', 'patio', 'split', 'drop', 'cut', 'sort', 'beat', 'escape', 'runaway']
 SHARED = ['kit.css', 'kit.js', 'kit3.js', 'gamepad.js', 'charts.js', 'lib/three.min.js', 'logo.png']
 
 def main():
