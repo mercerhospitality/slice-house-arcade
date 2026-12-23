@@ -131,7 +131,7 @@ function bins(x){const {x:bx,y:by,w,h}=L().bins,n=RT.length,bw=w/n;x.fillStyle='
     x.fillStyle='rgba(0,0,0,.55)';rr(x,X+bw/2-9,by+h-14,18,13,4);x.fill();x.fillStyle='#fff';x.font='bold 10px Rubik,sans-serif';x.textAlign='center';x.fillText(i+1,X+bw/2,by+h-4);
     hits.push({x:X,y:by,w:bw,h,a:()=>toggle(k)})})}
 function board(x){const b=L().board;x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(b.x+4,b.y+6,b.r*1.35,b.r*1.05,0,0,7);x.fill();x.fillStyle='#e8c99a';x.beginPath();x.ellipse(b.x,b.y,b.r*1.35,b.r*1.05,0,0,7);x.fill();x.strokeStyle='#b98a52';x.lineWidth=3;x.stroke();
-  if(held){x.save();x.fillStyle='rgba(30,22,18,.85)';const tw=Math.max(150,b.r*2.4);rr(x,b.x-tw/2,b.y-b.r*1.05-34,tw,26,8);x.fill();x.fillStyle=held.t>6?'#ff8a7a':'#ffc23a';x.font=`600 ${Math.max(12,b.r*.15)}px Rubik,sans-serif`;x.textAlign='center';x.fillText('In hand: '+BASES[held.base].n+(held.tops.length?' + '+held.tops.length:''),b.x,b.y-b.r*1.05-16);x.restore()}
+  if(held){x.save();x.fillStyle='rgba(30,22,18,.85)';x.font=`600 ${Math.max(12,b.r*.15)}px Rubik,sans-serif`;const tw=Math.max(150,b.r*2.4,x.measureText('In hand: '+BASES[held.base].n+held.tops.map(k=>', '+RN(k).n).join('')).width+24);rr(x,b.x-tw/2,b.y-b.r*1.05-34,tw,26,8);x.fill();x.fillStyle=held.t>6?'#ff8a7a':'#ffc23a';x.font=`600 ${Math.max(12,b.r*.15)}px Rubik,sans-serif`;x.textAlign='center';x.fillText('In hand: '+BASES[held.base].n+(held.tops.length?', '+held.tops.map(k=>RN(k).n).join(', '):''),b.x,b.y-b.r*1.05-16);x.restore()}
   if(cur){drawSlice(x,b.x,b.y+b.r*.9,b.r*1.75,-Math.PI/2-.42,-Math.PI/2+.42,{...BASES[cur.base].o,crust:1,tops:cur.tops.length?autoTops(cur.tops,.84,cur.seed,.5):[],ts:.9})}
   else{x.fillStyle='rgba(60,30,10,.55)';x.font=`600 ${Math.max(12,b.r*.16)}px Rubik,sans-serif`;x.textAlign='center';x.fillText('Grab a base slice',b.x,b.y-4);x.fillText('from the rack',b.x,b.y+b.r*.2)}
   hits.push({x:b.x-b.r*1.35,y:b.y-b.r*1.05,w:b.r*2.7,h:b.r*2.1,a:()=>fire()})}
@@ -195,8 +195,8 @@ function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);las
     if(c2.state==='wait'){c2.left-=dt;c2.mood=c2.left/c2.dur;if(c2.left<=0){c2.state='angry';strikes++;combo=0;hud();pop(c2.who+' walked out','#ff8a7a');shake(6);beep(110,.35,'sawtooth');live();if(strikes>=3){end();return}}}
     if((c2.state==='out'||c2.state==='angry')&&(c2.x>G.W+60||c2.x<-60))custs.splice(custs.indexOf(c2),1)}
   draw(dt);requestAnimationFrame(loop)}
-function start(mode){weeds=mode==='weeds';held=null;score=combo=strikes=served=0;lastLvl=1;t=0;PARTS.length=0;FLOATS.length=0;custs=[];cur=null;ovens=[null,null];running=true;$('ov').hidden=true;hud();syncBtns();last=performance.now();spawnT=.3;requestAnimationFrame(loop)}
-function end(){running=false;const prev=getHi('rush'),b=setHi('rush',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;
+function start(mode){weeds=mode==='weeds';held=null;$('best').textContent=getHi(weeds?'weeds':'rush');score=combo=strikes=served=0;lastLvl=1;t=0;PARTS.length=0;FLOATS.length=0;custs=[];cur=null;ovens=[null,null];running=true;$('ov').hidden=true;hud();syncBtns();last=performance.now();spawnT=.3;requestAnimationFrame(loop)}
+function end(){running=false;const HK=weeds?'weeds':'rush',prev=getHi(HK),b=setHi(HK,score);if(score>prev&&score>0)celebrate();$('best').textContent=b;
   $('ovT').textContent=weeds?'Out of the weeds':'Rush is over';$('ovP').textContent=`You served ${served} slices for ${score} points. ${score>=b&&score>0?'That is a new best.':'Best so far is '+b+'.'} The line is already forming for dinner.`;$('go').textContent='Run it back';$('ov').hidden=false;$('go').focus();draw(0)}
 document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>pickBase(b.dataset.b));
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toggle(b.dataset.t));

@@ -23,7 +23,7 @@ input:focus-visible{outline:3px solid var(--cheese)}
 .gi .x{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:var(--line);color:var(--ink);cursor:pointer;font-size:16px}
 .empty{color:var(--mut);font-size:14px}
 /* tablets and computers: pie stays in view on the left, the choices scroll on the right */
-@media(min-width:761px){.peel{position:sticky;top:8px}#bc{width:min(100%,calc((100dvh - 56px)/1.05));margin:0 auto;display:block}.panel{position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}}
+@media(min-width:761px){.peel{position:sticky;top:8px}#bc{width:min(100%,calc((100dvh - 56px)/1.05));margin:0 auto;display:block}.panel{position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto}}
 @media(max-width:760px){.lay{grid-template-columns:1fr}.peel{position:sticky;top:0;z-index:4;padding:6px;box-shadow:0 6px 16px rgba(0,0,0,.25)}#bc{aspect-ratio:auto;height:min(46vh,420px)}}
 </style>
 <main class="wrap">
