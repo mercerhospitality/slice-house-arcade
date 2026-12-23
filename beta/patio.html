@@ -10,7 +10,7 @@
 <div class="board"><canvas id="c" aria-label="Patio Defense game"></canvas><div id="ctl"><button class="btn" id="sp">1x</button><button class="btn pri" id="call">Start wave</button></div><div id="pop" hidden></div>
 <div class="overlay" id="ov"><div><h2 id="ovT">Patio Defense</h2><p id="ovP">Every critter on the beach wants the patio pie. Pick a defender, tap the deck to place it, then call the wave. You have six slices, and each critter that gets through takes one. Stars mark the best spots.</p><div id="ovX"></div><button class="btn pri" id="go">Open the patio</button></div></div></div>
 
-<script src="kit.js?v=0e7ea05a"></script>
+<script src="kit.js?v=50069a86"></script>
 <script>
 {
 const c=$('c');let G=fit(c);let VW=360,VH=560,GX=9,GY=14,LS=0,PX=180,PY=518,prime=new Map(),nextQ=[];const CS=40;const top0=document.querySelector('.top');top0.insertBefore(document.querySelector('.hud'),top0.querySelector('h1').nextSibling);const nx=document.createElement('div');nx.id='nx';nx.setAttribute('aria-live','polite');top0.after(nx);

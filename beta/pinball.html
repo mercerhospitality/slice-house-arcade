@@ -13,7 +13,7 @@
 <div class="board"><canvas id="c" aria-label="Pizza Pinball game"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Pizza Pinball</h2><p id="ovP"></p><div id="ovX"><div class="how"><div><b>Launch</b><span>hold, watch the meter, let go</span></div><div><b>Flip</b><span>tap the left or right half</span></div><div><b>Score</b><span>hit six toppings, then shoot the oven to bake the pie and start multiball</span></div><div><b>Nudge</b><span>saves a ball, but three quick ones tilt the table</span></div></div></div><button class="btn pri" id="go">Insert slice</button></div></div></div>
 
-<script src="kit.js?v=0e7ea05a"></script>
+<script src="kit.js?v=50069a86"></script>
 <script>
 {
 const top0=document.querySelector('.top'),nd=document.createElement('button');nd.id='nd';nd.className='btn';nd.textContent='Nudge';top0.insertBefore(document.querySelector('.hud'),top0.querySelector('h1').nextSibling);top0.append(nd);const dm=document.createElement('div');dm.id='dm';dm.setAttribute('aria-live','polite');top0.after(dm);const seat=()=>{const w=innerWidth>innerHeight*1.1&&innerHeight<700&&innerWidth>700;if(w&&dm.parentNode!==top0)top0.insertBefore(dm,nd);else if(!w&&dm.parentNode===top0)top0.after(dm)};seat();addEventListener('resize',seat);
