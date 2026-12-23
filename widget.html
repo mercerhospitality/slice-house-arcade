@@ -57,21 +57,21 @@ h2{margin:8px 0 6px;font:clamp(28px,5vw,52px)/1 Bungee,Impact,sans-serif;color:#
 <div><span class="beta">Free · No ads · Beta</span><h2>Slice House Arcade</h2>
 <p class="lede">Twenty games built the way we really do it: base pies topped to order, 18-inch pies and sourdough that takes its time. Grab a slice, grab your phone, and put your name on the board.</p>
 <div class="chips"><span class="chip"><b>20</b>games</span><span class="chip"><b id="cScores">…</b>scores this week</span><span class="chip"><b id="cPlayers">…</b>players on the board</span></div>
-<div class="ctas"><a class="btn y" href="https://www.slice.house/arcade" target="_top">▶ Play free games</a><a class="btn o" href="https://www.slice.house/arcade?game=spin" target="_top">Spin for free toppings</a></div></div>
+<div class="ctas"><a class="btn y" href="https://www.slice.house/arcade" target="_top">▶ Play free games</a><a class="btn o" href="https://www.slice.house/arcade?game=spin" target="_top">Spin for a discount</a></div></div>
 </section>
 <div class="tick" aria-label="Latest scores"><div id="tick"><span>Fresh scores loading…</span></div></div>
 <section class="board">
 <div class="bh"><h3>👑 This week’s champions</h3><a class="hof" href="https://www.slice.house/arcade" target="_top">All-time Hall of Fame ▶</a></div>
 <div class="grid" id="grid"></div>
 <div class="more"><h4>Also in the arcade</h4><div class="mg" id="more"></div></div>
-<p class="foot">New week every Monday. If nobody plays a game that week, its champ keeps reigning. The next player to post a score takes the crown. Play at <a href="https://www.slice.house/arcade" target="_top">slice.house/arcade</a>.</p>
+<p class="foot"><b id="left"></b> New week every Monday. If nobody plays a game that week, its champ keeps reigning. The next player to post a score takes the crown. Play at <a href="https://www.slice.house/arcade" target="_top">slice.house/arcade</a>.</p>
 </section></div>
 <script>
 {
 const CID='00dad153-a9e4-4c0c-9b9c-4e789679336e',PLAY='https://www.slice.house/arcade?game=';
 const G=[['dash','Delivery Dash','Arcade'],['rush','Slice Rush','Arcade'],['prep','Prep Ninja','Arcade'],['eighteen','The 18-Inch Challenge','Arcade'],['stack','Slice Stack','Arcade'],['toss','Dough Toss','Arcade'],['peel','Peel Pull','Arcade'],['catch','Topping Catch','Arcade'],
  ['memory','Topping Memory','Brain game'],['trivia','Pizza Trivia','Brain game'],['ferment','Guess the Ferment','Brain game'],['dough','Dough Master','Behind the counter'],['router','Rush Hour Router','Behind the counter'],['tycoon','Slice House Operator','Behind the counter'],['season','Slice House Simulator','Behind the counter']];
-const MORE=[['wordle','Pizza Word','A new five-letter pizza word every day.'],['sudoku','Slice Sudoku','Toppings instead of numbers.'],['build','Build-a-Slice','Make your dream slice and save it.'],['spin','Spin and Win','One free spin a day: dips, toppings, 10% off.'],['scratch','Scratch the Lid','Scratch a pizza box lid for a prize.']];
+const MORE=[['wordle','Pizza Word','A new five-letter pizza word every day.'],['sudoku','Slice Sudoku','Toppings instead of numbers.'],['build','Build-a-Slice','Make your dream slice and save it.'],['spin','Spin and Win','One free spin a day for 5 to 20% off your order.'],['scratch','Scratch the Lid','Scratch a pizza box lid for 5 to 20% off.']];
 const N=Object.fromEntries(G.map(x=>[x[0],x[1]])),M={tycoon:1,season:1};
 /* Slice House Arcade name check v2: shared by the games, the home widget and the server guard */
 const NC_SUB=['pedo','paedo','pedofil','pdfile','pedobear','rape','rapist','raping','molest','incest','grope','groping','porn','sex','nude','naked','boob','tits','titty','titties','penis','vagina','dick','cock','pussy','cunt','fuck','fuk','fck','phuck','fvck','fuq','shit','sht','bitch','biatch','bich','bastard','whore','hoar','slut','skank','niga','niger','nigr','nigg','nibba','nikka','niglet','fagot','faggot','fagg','tranny','shemale','retard','spic','chink','chingchong','kike','kyke','wetback','beaner','gook','raghead','towelhead','sandnig','junglebunny','porchmonkey','jigaboo','golliwog','nazi','hitler','heil','siegheil','whitepower','whitepride','gasthe','lynch','jihad','hamas','alqaeda','taliban','terror','suicide','killyou','killall','killurself','killyourself','neckyourself','murder','shooter','schoolshoot','epstein','diddy','trump','biden','obama','kamala','putin','desantis','pelosi','libtard','cocaine','heroin','fentanyl','dildo','horny','jizz','orgasm','blowjob','handjob','rimjob','milf','booty','bootyc','hooker','pimp','genital','scrot','testic','wank','asshole','asswipe','asshat','dumbass','jackass','fatass','smartass','arsehole','butthole','buttplug','cumshot','cumslut','cumdump','creampie','deepthroat','ligma','sugma','deeznut','bofa','bendover','8008','boner','erection','clit','labia','anal','pegging','bdsm','fetish','onlyfans','admin','moderator','official','discordgg'];
@@ -135,7 +135,11 @@ function crownHolders(rows,now){const cur=weekOf(now||new Date()),g={};
   rows.forEach(x=>{const w=rowWhen(x);if(!w)return;const k=weekOf(new Date(w)),o=g[x.game];if(!o||k>o.week)g[x.game]={week:k,rows:[x]};else if(k===o.week)o.rows.push(x)});
   Object.values(g).forEach(o=>{o.fresh=o.week>=cur;const seen=new Set();o.top=o.rows.sort((a,b)=>b.score-a.score||rowWhen(a).localeCompare(rowWhen(b))).filter(x=>!seen.has(x.name)&&seen.add(x.name)).slice(0,3)});return g}
 const mergeRows=(...l)=>{const m=new Map();l.flat().forEach(x=>m.set(x._id||x.game+x.name+x.score+rowWhen(x),x));return[...m.values()]};
-function render(){const w=ws(),H=crownHolders(ALL),rank=k=>H[k]?(H[k].fresh?0:1):2;
+/* time left until Monday, midnight Central */
+function weekLeft(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()),g=t=>+p.find(q=>q.type===t).value;
+  const today=Date.parse(crownDay.format(new Date())+'T00:00:00Z')/864e5,m=(weekOf(new Date())+7-today)*1440-g('hour')*60-g('minute'),d=Math.floor(m/1440),h=Math.floor(m%1440/60),u=(n,s)=>n+' '+s+(n===1?'':'s');
+  return m<60?'Less than an hour left this week.':(d?u(d,'day')+(h?' and '+u(h,'hour'):''):u(h,'hour'))+' left this week.'}
+function render(){document.getElementById('left').textContent=weekLeft();const w=ws(),H=crownHolders(ALL),rank=k=>H[k]?(H[k].fresh?0:1):2;
   document.getElementById('grid').innerHTML=G.slice().sort((a,b)=>rank(a[0])-rank(b[0])).map(([k,n,c],i)=>{const h=H[k],l=h?h.top:[];
     return l.length?`<a class="g${h.fresh?'':' reign'}" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch"><em>${h.fresh?'👑 This week’s champ':'🏆 Reigning champ'}</em><b>${esc(l[0].name)}</b><i>${fmt(k,l[0].score)}</i></span>${h.fresh&&l.length>1?`<ol start="2">${l.slice(1).map(x=>`<li><span>${esc(x.name)}</span>${fmt(k,x.score)}</li>`).join('')}</ol>`:''}<span class="pl">${h.fresh?'Beat it':'Play it, take the crown'} ▶</span></a>`
       :`<a class="g empty" style="animation-delay:${i*40}ms" href="${PLAY+k}" target="_top"><span class="cat">${c}</span><span class="nm">${esc(n)}</span><span class="ch">No champ yet</span><span class="pl">Claim the crown ▶</span></a>`}).join('');
