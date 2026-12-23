@@ -501,16 +501,22 @@ addEventListener('pagehide',logVisitNow);
 /* ---- Music and sound cues (tracks by Slice House, made in Suno) ---- */
 (()=>{
 const pg=(location.pathname.split('/').pop()||'index.html').replace('.html','')||'index';
-const TRACKS={index:['index'],dash:['dash','dash-night'],rush:['rush'],eighteen:['eighteen'],prep:['prep','prep-2'],stack:['stack'],toss:['toss'],peel:['peel'],catch:['catch'],
-  wordle:['wordle'],sudoku:['sudoku'],memory:['memory'],trivia:['trivia'],ferment:['ferment'],dough:['dough'],router:['router'],spin:['spin'],scratch:['scratch'],
-  tycoon:['tycoon'],season:['season'],build:['build']};
+/* newest songs first, earlier ones after them */
+const TRACKS={index:['lobby-neon-marina','lobby-select-your-slice','lobby-high-score','lobby-insert-slice','lobby-after-hours','index'],
+  dash:['dash-quest','dash','dash-night'],rush:['rush-dungeon','rush'],eighteen:['eighteen-duel','eighteen'],prep:['prep-revenge','prep','prep-2'],stack:['stack-tower','stack'],
+  toss:['toss-mage','toss'],peel:['peel-temple','peel'],catch:['catch-shower','catch'],wordle:['wordle-spellbook','wordle'],sudoku:['sudoku-oracle','sudoku'],memory:['memory-mushrooms','memory'],
+  trivia:['trivia-quest','trivia'],ferment:['ferment-sage','ferment'],dough:['dough-legends','dough'],router:['router-realm','router'],spin:['spin-wheel','spin'],scratch:['scratch-treasure','scratch'],
+  tycoon:['tycoon-kingdom','tycoon'],season:['season-empire','season'],build:['build-destiny','build']};
 const COUNTER=/^(rush|eighteen|dash|prep|tycoon|season|peel)$/.test(pg), PRIZE=/^(spin|scratch)$/.test(pg);
 let musicOn=true;try{musicOn=localStorage.getItem('shArcade.music')!=='0'}catch(e){}
-const list=TRACKS[pg]||[];let idx=Math.floor(Math.random()*list.length)||0,audio=null,started=false;
+const list=TRACKS[pg]||[];let idx=0,audio=null,started=false;
+/* the first visit opens on the newest song; each visit after that opens on the next one */
+const NEXT='shArcade.song.'+pg;try{idx=(parseInt(localStorage.getItem(NEXT),10)||0)%(list.length||1)}catch(e){}
+const saveNext=()=>{try{localStorage.setItem(NEXT,(idx+1)%list.length)}catch(e){}};
 function track(){if(!list.length)return null;if(!audio){audio=new Audio();audio.preload='none';audio.volume=VOL;audio.preservesPitch=audio.webkitPreservesPitch=false;
-  audio.addEventListener('ended',()=>{idx=(idx+1)%list.length;audio.src='music/'+list[idx]+'.mp3';audio.play().catch(()=>{})})}
+  audio.addEventListener('ended',()=>{idx=(idx+1)%list.length;saveNext();audio.src='music/'+list[idx]+'.mp3';audio.play().catch(()=>{})})}
   if(!audio.src)audio.src='music/'+list[idx]+'.mp3';audio.loop=list.length===1;return audio}
-function startMusic(){if(!musicOn||document.hidden)return;const a=track();if(a)a.play().then(()=>{started=true}).catch(()=>{})}
+function startMusic(){if(!musicOn||document.hidden)return;const a=track();if(a)a.play().then(()=>{if(!started)saveNext();started=true}).catch(()=>{})}
 function stopMusic(){if(audio)audio.pause()}
 /* the games set the pace: faster near the end, softer on pause and big moments */
 const VOL=.32;let duckTil=0;
