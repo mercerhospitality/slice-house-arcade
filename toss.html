@@ -32,7 +32,7 @@ function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);backdrop(x,W,H,'kitchen')
   if(streak>1){x.fillStyle='#c8321c';x.font='bold 18px "American Typewriter","Courier Prime",monospace';x.textAlign='left';x.fillText('Streak x'+streak,14,30)}
   const cx=(W-80)/2,base=H-70,y=base-air*(H-200),R=Math.min((W-120)*.45,H*.36)*(size/18);
   const R18=Math.min((W-120)*.45,H*.36);x.save();x.setLineDash([6,7]);x.strokeStyle='rgba(200,50,28,.55)';x.lineWidth=2;x.beginPath();x.ellipse(cx,base+34,R18,R18*.2,0,0,7);x.stroke();x.restore();
-  x.fillStyle='rgba(200,50,28,.8)';x.font='bold 11px Rubik,sans-serif';x.textAlign='left';x.fillText('18" goal',cx+R18*.72,base+34+R18*.2+14);
+  x.fillStyle='rgba(200,50,28,.8)';x.font='bold 11px Rubik,sans-serif';x.textAlign='left';x.fillText('18" goal',Math.min(cx+R18*.78,W-150),Math.min(H-8,base+34+R18*.2+14));
   x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(cx,base+40,R*(1-air*.4),10,0,0,7);x.fill();
   // flour cloud while it flies
   if(air>0&&Math.random()<.5)PARTS.push({x:cx+(Math.random()-.5)*R*1.4,y:y+(Math.random()-.5)*20,vx:(Math.random()-.5)*30,vy:20+Math.random()*30,life:.8,max:.8,c:'rgba(255,255,255,.7)',r:1.5+Math.random()*2,g:20});
