@@ -55,9 +55,9 @@ function draw(){const {x,W,H}=G,cx=W/2,cy=H/2+8,R=Math.min(W,H)*.42,P=CFG.prizes
   x.save();x.translate(cx,cy-R-24);x.rotate(-flap);x.fillStyle='#ffc23a';x.strokeStyle='#1e1612';x.lineWidth=2;x.beginPath();x.moveTo(-16,0);x.lineTo(16,0);x.lineTo(0,36);x.closePath();x.fill();x.stroke();x.restore()}
 function tick(){const P=CFG.prizes,seg=Math.PI*2/P.length,pa=(((-rot)%(Math.PI*2))+Math.PI*2)%(Math.PI*2);return Math.floor(pa/seg)}
 let lastI=-1,free=0,freeRaf=0;
-function freeSpin(){spinning=true;let last=performance.now();const st=last,r0=rot;(function f(now){if(!spinning||free===2)return;const dt=(now-last)/1000;last=now;const el=(now-st)/1000;if(el<.45){rot=r0-Math.sin(el/.45*Math.PI/2)*.42}else rot+=dt*Math.min(22,6+(el-.35)*40);lit=Math.floor(now/90);const ci=tick();if(ci!==lastI){lastI=ci;flap=.38;beep(900,.02,'square',.025)}draw();freeRaf=requestAnimationFrame(f)})(last)}
+function freeSpin(){spinning=true;let last=performance.now();const st=last,r0=rot;(function f(now){if(!spinning||free===2)return;const dt=(now-last)/1000;last=now;const el=(now-st)/1000;if(el<.45){rot=r0-Math.sin(el/.45*Math.PI/2)*.42}else rot+=dt*Math.min(22,6+(el-.35)*40);lit=Math.floor(now/90);const ci=tick();if(ci!==lastI){lastI=ci;flap=.38;playHit('wheel',.1,()=>beep(900,.02,'square',.025),vary())}draw();freeRaf=requestAnimationFrame(f)})(last)}
 function landOn(idx,done){free=2;cancelAnimationFrame(freeRaf);const P=CFG.prizes,seg=Math.PI*2/P.length,T=Math.PI*2,target=-(idx*seg+seg*(.12+Math.random()*.76)),from=rot,turns=6+Math.floor(Math.random()*4),end=from+(((target-from)%T)+T)%T+T*turns,dur=(RM?4800:6400)+Math.random()*1800,t0=performance.now();
-  (function f(now){const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,5);rot=from+(end-from)*e;lit=Math.floor(now/(t<.7?60:140));const ci=tick();if(ci!==lastI){lastI=ci;flap=.45;beep(t>.8?760:900,.02,'square',t>.8?.04:.025)}draw();
+  (function f(now){const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,5);rot=from+(end-from)*e;lit=Math.floor(now/(t<.7?60:140));const ci=tick();if(ci!==lastI){lastI=ci;flap=.45;playHit('wheel',t>.8?.18:.1,()=>beep(t>.8?760:900,.02,'square',t>.8?.04:.025),vary())}draw();
     if(t<1)return requestAnimationFrame(f);spinning=false;free=0;draw();done()})(t0)}
 function stopFree(){free=2;cancelAnimationFrame(freeRaf);spinning=false;free=0;draw()}
 function showWin(res){$('out').innerHTML=rewardCardHTML(res);$('intro').hidden=true}
@@ -66,7 +66,7 @@ async function go(email,btn,msg){if(spinning)return;msg.textContent='';btn.disab
   if(!res.ok&&res.already){const w=lastWin();landOn(Math.floor(Math.random()*CFG.prizes.length),()=>{btn.disabled=false;if(w)showWin(w);rewardGate($('gate'),{cta:'Spin again for fun',onGo:go});const m=$('gate').querySelector('.revmsg');if(m)m.textContent='Just for fun. Your prize for today is already locked in. Next real spin in '+untilMidnightCT()+'.'});return}
   if(!res.ok){stopFree();btn.disabled=false;if(res.already)rewardGate($('gate'),{cta:'Spin the wheel',onGo:go}),msg=$('gate').querySelector('.revmsg');msg.textContent=res.error||'Something went wrong.';if(res.already){const w=lastWin();if(w)showWin(w);msg.textContent='You already spun today. Next spin in '+untilMidnightCT()+'.'}return}
   const idx=Math.max(0,CFG.prizes.findIndex(p=>p.key===res.prize.key));
-  landOn(idx,()=>{saveWin(res);showWin(res);btn.disabled=false;mountLadder($('ladder'),CFG,res.points,r=>{showWin(r);celebrate()});rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});jingle();celebrate()})}
+  landOn(idx,()=>{saveWin(res);showWin(res);btn.disabled=false;mountLadder($('ladder'),CFG,res.points,r=>{showWin(r);celebrate()});rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});celebrate()})}
 rewardsConfig().then(cfg=>{CFG=cfg;draw();$('rules').innerHTML=rulesHTML(cfg);loadLadder($('ladder'),cfg,r=>{showWin(r);celebrate()})});
 rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});
 {const w=lastWin();if(w)showWin(w)}

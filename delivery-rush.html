@@ -769,7 +769,7 @@ function tone(t,fr,type,v,dur,dest,slide){const o=ac.createOscillator();o.type=t
 const mid=n=>440*Math.pow(2,(n-69)/12);
 const MEL=[64,-1,67,-1,69,67,64,-1,62,-1,64,67,-1,69,71,-1];
 // stations with files play finished songs from music/; the rest are played live by the game
-const STN=[{n:'SLICE FM 102.5',files:['dash','rush','stack','peel']},{n:'NIGHT SHIFT 96.3',files:['dash-night','router','eighteen']},{n:'BAY JAZZ 90.7',files:['st-andrews-bossa','cellar-lounge']},{n:'8-BIT BAY 102.9',bpm:152,prog:[40,43,45,38,40,43,45,47],st:0},{n:'BAYOU BEATS 94.1',bpm:108,prog:[45,45,48,50,45,45,52,50],st:1},{n:'CRUST PUNK 88.8',bpm:178,prog:[40,40,38,43,40,40,45,43],st:2}];
+const STN=[{n:'SLICE FM 102.5',files:['dash-quest','rush-dungeon','stack-tower','peel-temple','dash','rush','stack','peel']},{n:'NIGHT SHIFT 96.3',files:['router-realm','eighteen-duel','dash-night','router','eighteen']},{n:'BAY JAZZ 90.7',files:['st-andrews-bossa','cellar-lounge']},{n:'8-BIT BAY 102.9',bpm:152,prog:[40,43,45,38,40,43,45,47],st:0},{n:'BAYOU BEATS 94.1',bpm:108,prog:[45,45,48,50,45,45,52,50],st:1},{n:'CRUST PUNK 88.8',bpm:178,prog:[40,40,38,43,40,40,45,43],st:2}];
 let radio=store.get('sh-radio2',0)%STN.length,songEl=null,songG=null,songAt={},songS=-1;
 function song(){if(!ac)return;const S=STN[radio],want=!!S.files&&(state==='play'||state==='title'||state==='count')&&!document.hidden;
  if(!songEl&&want){songEl=new Audio();songEl.preload='auto';songG=ac.createGain();songG.gain.value=.0001;ac.createMediaElementSource(songEl).connect(songG);songG.connect(master);songEl.onended=()=>{songAt[radio]=((songAt[radio]||0)+1)%STN[radio].files.length;songS=-1;song();};songEl.onerror=()=>{songEl.bad=1;};}

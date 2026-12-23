@@ -22,6 +22,7 @@ Free pizza games from Slice House in Panama City, Florida. No ads, no catch.
 | `vendor/` | three.js r128 (MIT), used by Delivery Rush |
 | `sw.js` | Offline cache. **Bump `VERSION` on every deploy.** |
 | `manifest.webmanifest`, `icons/` | Add to Home Screen app |
+| `sfx/` | Short recorded sounds (made in Suno). `HITS` in `common.js` lists which page loads which; `playHit(name, level, fallback)` plays one |
 | `music/` | Background songs (96 kbps MP3, about -16 LUFS, made in Suno). The `TRACKS` list in `common.js` sets which songs each game and the lobby rotate through, newest first. `cellar-lounge` and `st-andrews-bossa` are original pieces rendered in code for the jazz station in Delivery Rush |
 | `widget.html` | Home-page leaderboard widget for slice.house (every game's champion, live score ticker) |
 | `CNAME` | Custom domain `arcade.slice.house` |

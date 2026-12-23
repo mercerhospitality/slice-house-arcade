@@ -136,6 +136,19 @@ function celebrate(){if(RM)return;const cv=document.createElement('canvas');cv.s
 try{muted=localStorage.getItem('shArcade.mute')==='1'}catch(e){}
 addEventListener('DOMContentLoaded',()=>{const top=document.querySelector('.top');if(!top)return;const b=document.createElement('button');b.className='snd';const set=()=>{b.textContent=muted?'Sound off':'Sound on';b.setAttribute('aria-pressed',String(!muted))};set();
   b.onclick=()=>{muted=!muted;try{localStorage.setItem('shArcade.mute',muted?'1':'0')}catch(e){}set();if(!muted)beep(660,.06,'triangle')};top.appendChild(b)});
+/* ---- Recorded one-shots in sfx/ (made in Suno). playHit(name, level, fallback) plays the clip, or the synth tone if it is not loaded yet.
+   Each page loads only the clips it uses; they follow the Sound on/off button. ---- */
+const HITS={rush:['ovendoor','sizzle','bell','clank'],prep:['knife','splat','squish'],dash:['crash','doorbell','screech','horn','coin'],toss:['whoosh','slap','tear'],peel:['scrape','flare'],catch:['plop','coin','bell'],
+  stack:['clank','boxclose','crash'],memory:['flip','match'],spin:['wheel','prize'],scratch:['foil','prize'],tycoon:['cash','shopbell','crowd'],season:['cash','shopbell','crowd'],eighteen:['bell'],router:['cash']};
+const HIT_RAW={},HIT_BUF={},HIT_AT={};let hitPage=(location.pathname.split('/').pop()||'').replace('.html','');
+if(HITS[hitPage])addEventListener('load',()=>[...HITS[hitPage],'tap','highscore','gameover'].forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{HIT_RAW[n]=b;if(AC)hitDecode()}).catch(()=>{})));
+function hitDecode(){for(const n in HIT_RAW){const b=HIT_RAW[n];delete HIT_RAW[n];try{AC.decodeAudioData(b,d=>{HIT_BUF[n]=d},()=>{})}catch(e){}}}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(muted||!HITS[hitPage])return;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();hitDecode()}catch(e){}},{passive:true,capture:true}));
+function playHit(n,vol,fb,rate){if(muted)return false;const d=HIT_BUF[n];if(!d||!AC){if(fb)fb();return false}
+  const t=AC.currentTime;if(t-(HIT_AT[n]||-1)<.045)return true;HIT_AT[n]=t;
+  try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=d;s.playbackRate.value=rate||1;g.gain.value=vol||.3;s.connect(g);g.connect(AC.destination);s.start()}catch(e){}return true}
+const vary=()=>.94+Math.random()*.12;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.snd'))playHit('tap',.14)});
 /* a short rising jingle */
 function jingle(){[523,659,784,988].forEach((f,i)=>setTimeout(()=>beep(f,.22,'sine',.05),i*85))}
 function bump(el){if(!el)return;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
@@ -283,7 +296,7 @@ function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
     catch(err){if(!(err.status>=400&&err.status<500)){queueScore(game,score,name);try{localStorage.setItem('shArcade.name',name)}catch(e4){}msg.textContent='The leaderboard did not answer, so your score is saved on this device and will post on its own next time you open a game.'}else{msg.textContent='The leaderboard turned that down ('+err.message+'). Tap Post my score to try again.'}btn.disabled=false}};
   {const rn=lbEl.querySelector('[data-rn]');if(rn)rn.onclick=()=>{f.n.value=randomName();f.querySelector('.revmsg').textContent=''}}
   lbEl.classList.add('on');load();const inp=lbEl.querySelector('input');if(inp)setTimeout(()=>inp.focus(),60)}
-{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off&&pageFile()!=='board.html')setTimeout(()=>openBoard(k,v),1300);return r}}
+{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(v<=prev&&/^(rush|prep|dash|toss|peel|catch|stack)$/.test(k))setTimeout(()=>playHit('gameover',.24),250);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off&&pageFile()!=='board.html')setTimeout(()=>openBoard(k,v),1300);return r}}
 const RM_LB={off:false};
 /* Arcade-wide leaderboard on the menu page */
 async function arcadeBoard(el,weekly){el.innerHTML='<p class="help">Loading champions…</p>';
@@ -532,7 +545,7 @@ const cache={};let lastCue=0;
 function cue(){}
 window.shCue=cue;
 let celebratedAt=0;
-const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();duckTil=celebratedAt+1600;[392,494,587,740,988].forEach((f,i)=>setTimeout(()=>beep(f,.5,'sine',.045),i*110));return _celebrate.apply(this,arguments)};
+const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();duckTil=celebratedAt+1600;const five=()=>[392,494,587,740,988].forEach((f,i)=>setTimeout(()=>beep(f,.5,'sine',.045),i*110));PRIZE?playHit('prize',.3,five):playHit('highscore',.28,five);return _celebrate.apply(this,arguments)};
 /* Music on/off button next to Sound */
 addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar)return;
   const b=document.createElement('button');b.className='snd shmus';const set=()=>{b.textContent=innerWidth<600?(musicOn?'♪ On':'♪ Off'):(musicOn?'♪ Music on':'♪ Music off');b.title=musicOn?'Music on':'Music off';b.setAttribute('aria-pressed',String(musicOn))};set();

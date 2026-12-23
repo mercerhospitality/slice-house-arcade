@@ -3324,7 +3324,7 @@ const Audio2 = (() => {
   A.tap = () => { init(); if (!ac) return null; const d = ac.createMediaStreamDestination(); master.connect(d); return d.stream; }; // the trailer tool records the game's own sound
   A.silence = () => { if (!ready) return; const t = ac.currentTime; for (const g of [engGain, skidGain, rollGain, ambGain, crowdGain]) g.gain.setTargetAtTime(0, t, 0.05); };
   // songs: finished tracks in music/, one list for the menus and one for the road
-  const SONGS = { menu: ['router', 'dough', 'memory'], race: ['dash', 'dash-night', 'stack', 'rush', 'eighteen'] };
+  const SONGS = { menu: ['router-realm', 'dough-legends', 'memory-mushrooms', 'router', 'dough', 'memory'], race: ['dash-quest', 'stack-tower', 'rush-dungeon', 'eighteen-duel', 'dash', 'dash-night', 'stack', 'rush', 'eighteen'] };
   const songAt = {}; let songEl = null, songList = '', songMode = 'menu', songLevel = 0.5;
   A.music = (on, mode) => {
     musWanted = on; if (mode) songMode = mode;

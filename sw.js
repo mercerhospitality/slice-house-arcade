@@ -1,5 +1,5 @@
 /* Offline cache for the Slice House Arcade. Bump VERSION on every deploy so phones pick up the new games. */
-const VERSION = 'sha-2026-12-23-5';
+const VERSION = 'sha-2026-12-23-6';
 const CORE = ['./', 'common.css', 'common.js', 'logo.png', 'logo-red.png', 'manifest.webmanifest',
   'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/apple-touch-icon.png?v=2', 'icons/favicon-64.png?v=2',
   'board.html', 'build.html', 'catch.html', 'dash.html', 'dough.html', 'eighteen.html', 'ferment.html', 'index.html', 'memory.html', 'peel.html', 'prep.html', 'router.html', 'rush.html', 'scratch.html', 'season.html', 'spin.html', 'stack.html', 'sudoku.html', 'toss.html', 'trivia.html', 'tycoon.html', 'wordle.html',
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Music streams straight from the network (range requests don't cache well).
-  if (/\/(music|sfx)\//.test(url.pathname)) return;
+  if (/\/music\//.test(url.pathname)) return;
   // Scores, rewards and Wix calls always go to the network.
   if (url.origin !== location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
   // Pages: network first so updates show right away, cache when offline.

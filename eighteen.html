@@ -97,7 +97,7 @@ function tryDrop(e,force){if(!running||me.out)return;if(!sel){warn('Pick a toppi
   bars(me,$('tk'));paintBins();if(isDone(me))serve(me,now)}
 function warn(t){const w=$('warn');if(w){w.textContent=t;$('tk').classList.add('bad');clearTimeout(warn.t);warn.t=setTimeout(()=>{w.textContent='';$('tk').classList.remove('bad')},900)}}
 function serve(p,now){p.out=.0001;const secs=(now-p.t0)/1000;if(p===me){const spd=Math.max(0,Math.round((14-secs)*12)),clean=p.wrongDrops===0?40:0,pts=100+spd+clean+(p.order.length-1)*30;score+=pts;
-    const [cx,cy]=L.c[0];floatText(cx,cy-L.R[0]*.3,'+'+pts+(clean?' clean':''),'#ffc23a',30);jingle();burst(cx,cy,['#ffc23a','#fff','#c8321c'],22,260);vib(30)}
+    const [cx,cy]=L.c[0];floatText(cx,cy-L.R[0]*.3,'+'+pts+(clean?' clean':''),'#ffc23a',30);playHit('bell',.2,jingle);burst(cx,cy,['#ffc23a','#fff','#c8321c'],22,260);vib(30)}
   else if(Math.random()<.35){taunt=['Next!','Easy money','Keep up','Another one out','Combo? No problem'][(Math.random()*5)|0];tauntT=1500}}
 function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 c.addEventListener('pointerdown',e=>{down=true;try{c.setPointerCapture(e.pointerId)}catch(_){}tryDrop(e,true)});

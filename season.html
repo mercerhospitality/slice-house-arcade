@@ -236,7 +236,7 @@ $('planB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(a==='borrow'){S.loan+=5000;S.cash+=5000}else if(a==='repay'){S.loan-=5000;S.cash-=5000}else if(a==='repayall'){S.cash-=S.loan;S.loan=0}else return;
   beep(700,.05,'triangle');renderPlan();hud()});
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPlan()}});
-$('run').onclick=()=>{runWeek();jingle()};
+$('run').onclick=()=>{runWeek();playHit('shopbell',.2,jingle);setTimeout(()=>playHit('crowd',.09),500)};
 $('skip').onclick=()=>{if(phase==='play')finishWeek()};$('fast').onclick=()=>{if(play){play.fast=!play.fast;$('fast').textContent=play.fast?'Normal speed':'Speed up'}};
 $('next').onclick=()=>nextWeek();
 function renderRep(){const r=R,w=S.hist;const mx=Math.max(1,...w.map(h=>Math.abs(h.profit)));
@@ -248,7 +248,7 @@ function renderRep(){const r=R,w=S.hist;const mx=Math.max(1,...w.map(h=>Math.abs
   <div><table><tr><td>Customers served</td><td>${Math.round(r.served).toLocaleString()}</td></tr><tr><td>Walked out: line too long</td><td>${Math.round(r.lostCrew)}</td></tr><tr><td>Walked out: ovens maxed</td><td>${Math.round(r.lostOven)}</td></tr><tr><td>Walked out: sold out</td><td>${Math.round(r.lostSupply)}</td></tr><tr><td>Slices sold</td><td>${Math.round(r.sold).toLocaleString()}</td></tr><tr><td>Pies tossed</td><td>${Math.round(r.waste)}</td></tr>
   <tr><td>Quality / service / value</td><td>${r.q.toFixed(1)} / ${r.service.toFixed(1)} / ${r.value.toFixed(1)}</td></tr><tr><td>Rating</td><td><span class="stars">${stars(S.rep)}</span> ${r.old.toFixed(2)} → ${S.rep.toFixed(2)}</td></tr></table></div></div>
   <h3 style="margin:16px 0 0;font-size:18px">Profit by week</h3><div class="chart">${w.map(h=>`<i class="${h.profit<0?'n':''}" style="height:${Math.max(2,Math.abs(h.profit)/mx*100)}%" title="Week ${h.w}: ${money(h.profit)}"></i>`).join('')}</div>`;
-  if(r.profit>0)jingle()}
+  if(r.profit>0)playHit('cash',.3,jingle)}
 function statsHTML(){const s=S.st,h=S.hist,best=h.reduce((a,b)=>!a||b.profit>a.profit?b:a,null),worst=h.reduce((a,b)=>!a||b.profit<a.profit?b:a,null);
   const rows=[['Shop',`${esc(S.name)}, ${esc(LOC[S.loc].n)}`],['Setup',`${S.ovens} × ${esc(OVEN[S.oven].n)}, ${esc(DOUGH[S.dough].n)}, ${esc(CHEESE[S.cheese].n)}, ${esc(SODA[S.soda].n)}`],['Weeks played',h.length],['Total sales',money(s.rev)],['Total profit',money(s.profit)],['Customers served',Math.round(s.cust).toLocaleString()],['Customers lost',Math.round(s.lost).toLocaleString()],['Slices sold',Math.round(s.slices).toLocaleString()],['Pies prepped',Math.round(s.pies).toLocaleString()],['Pies tossed',`${Math.round(s.waste).toLocaleString()} (${(s.waste/Math.max(1,s.pies)*100).toFixed(1)}%)`],['Food cost',`${(s.food/Math.max(1,s.rev)*100).toFixed(1)}% of sales`],['Labor cost',`${(s.labor/Math.max(1,s.rev)*100).toFixed(1)}% of sales`],['Average ticket',m2(s.rev/Math.max(1,s.cust))],['Peak rating',s.peak.toFixed(2)],['Critic score',s.critic?s.critic.toFixed(1)+' stars':'No visit yet'],['Best week',best?`Week ${best.w}, ${money(best.profit)}`:'-'],['Worst week',worst?`Week ${worst.w}, ${money(worst.profit)}`:'-'],['Profitable weeks',`${h.filter(x=>x.profit>0).length} of ${h.length}`]];
   return`<table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`}

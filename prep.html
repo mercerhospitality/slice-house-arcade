@@ -105,13 +105,13 @@ function hud(){$('score').textContent=score;$('lives').textContent='♥'.repeat(
 function segHit(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(a.x+dx*t-p.x,a.y+dy*t-p.y)<p.r*1.05}
 let swipeCut=0;const hitThisSwipe=new Set();
 function cut(a,b){for(const p of [...items]){if(!segHit(p,a,b)||hitThisSwipe.has(p))continue;hitThisSwipe.add(p);
-  if(p.hp>1&&!p.bad){p.hp--;p.vy=Math.min(p.vy,-G.H*.35);burst(p.x,p.y,['#ffe07a','#f6c64a'],10,160);fx.push({x:p.x,y:p.y-p.r,s:'One more',c:'#fff',t:700});beep(300,.05,'square');continue}
+  if(p.hp>1&&!p.bad){p.hp--;p.vy=Math.min(p.vy,-G.H*.35);burst(p.x,p.y,['#ffe07a','#f6c64a'],10,160);fx.push({x:p.x,y:p.y-p.r,s:'One more',c:'#fff',t:700});playHit('knife',.24,()=>beep(300,.05,'square'),1.1);continue}
   items.splice(items.indexOf(p),1);const ang=Math.atan2(b.y-a.y,b.x-a.x);
   [-1,1].forEach(s=>halves.push({k:p.k,bad:p.bad,seed:p.seed,r:p.r,side:s,x:p.x,y:p.y,a:ang,vx:p.vx*.4+s*Math.cos(ang+Math.PI/2)*130,vy:Math.min(p.vy*.3,0)+s*Math.sin(ang+Math.PI/2)*130-60,va:s*.25}));
-  if(p.bad){lives--;shake(14);burst(p.x,p.y,['#8fb070','#d9e8c8','#4a3a20'],26,240);fx.push({x:p.x,y:p.y,s:'Moldy! Toss it',c:'#9fd07a',t:900});beep(110,.3,'sawtooth');vib(80)}
+  if(p.bad){lives--;shake(14);burst(p.x,p.y,['#8fb070','#d9e8c8','#4a3a20'],26,240);fx.push({x:p.x,y:p.y,s:'Moldy! Toss it',c:'#9fd07a',t:900});playHit('squish',.34,()=>beep(110,.3,'sawtooth'));vib(80)}
   else{swipeCut++;const pts=VEG[p.k].pts*(p.gold?5:1)*swipeCut;score+=pts;for(let i=0;i<5;i++)bits.push({k:p.k,s:p.r*.22,x:p.x,y:p.y,vx:(Math.random()-.5)*260,vy:-Math.random()*220,a:Math.random()*6,va:(Math.random()-.5)*1.2,life:1.2});
     burst(p.x,p.y,p.gold?['#ffe27a','#fff']:['rgba(255,255,255,.8)'],p.gold?26:8,200);if(p.gold){shake(5);jingle()}
-    fx.push({x:p.x,y:p.y,s:p.gold?'Farm fresh +'+pts:swipeCut>1?'x'+swipeCut+' +'+pts:'+'+pts,c:p.gold?'#ffe27a':'#ffc23a',t:800});beep(520+swipeCut*110,.06,'triangle');bestCombo=Math.max(bestCombo,swipeCut);
+    fx.push({x:p.x,y:p.y,s:p.gold?'Farm fresh +'+pts:swipeCut>1?'x'+swipeCut+' +'+pts:'+'+pts,c:p.gold?'#ffe27a':'#ffc23a',t:800});playHit('knife',.26,()=>beep(520+swipeCut*110,.06,'triangle'),.95+Math.min(swipeCut,6)*.05);if(p.k==='tomato')playHit('splat',.24,null,vary());if(swipeCut>1)beep(520+swipeCut*110,.06,'triangle',.03);bestCombo=Math.max(bestCombo,swipeCut);
     const q=prep.find(q=>q.k===p.k&&q.have<q.need);if(q){q.have++;if(prep.every(q=>q.have>=q.need)){lists++;const bonus=150*lists;score+=bonus;listFlash=1.2;fx.push({x:G.W/2,y:G.H*.4,s:'Prep list done! +'+bonus,c:'#7fd07a',t:1500,big:1});celebrateSmall();setTimeout(()=>{if(running)newList()},900)}}}
   hud();if(lives<=0)end()}}
 function celebrateSmall(){jingle();burst(G.W/2,G.H*.4,['#7fd07a','#ffe27a','#fff','#c8321c'],40,320)}

@@ -110,7 +110,7 @@ function arrive(d){
   const t=tgt(d);if(t===L.shop&&d.node===L.shop){d.st='home';d.next=-1;d.stops=[];beep(520,.06,'triangle',.03);return}
   const p=path(d.node,t);if(!p||p.length<2){d.wait=1;d.next=-1;return}d.wait=0;d.next=p[1];const e=edgeOf(d.node,d.next);d.dur=Math.max(.5,cost(e));d.t=0}
 function deliver(o){o.st='done';o.at=clock;o.late=clock>o.promise;const P0=P(o.node);tot.del++;
-  if(!o.late){tot.on++;tips+=o.tip;tot.tips+=o.tip;const pts=Math.round((50+Math.min(40,(o.promise-clock)*2))*(1+.25*(night-1)));score+=pts;floatText(P0.x,P0.y-18,'+$'+o.tip,'#ffd23a',20);burst(P0.x,P0.y,['#ffd23a','#fff','#3fbf5a'],12,160);beep(988,.07,'triangle',.05)}
+  if(!o.late){tot.on++;tips+=o.tip;tot.tips+=o.tip;const pts=Math.round((50+Math.min(40,(o.promise-clock)*2))*(1+.25*(night-1)));score+=pts;floatText(P0.x,P0.y-18,'+$'+o.tip,'#ffd23a',20);burst(P0.x,P0.y,['#ffd23a','#fff','#3fbf5a'],12,160);playHit('cash',.16,()=>beep(988,.07,'triangle',.05))}
   else{score+=Math.round(10*(1+.25*(night-1)));floatText(P0.x,P0.y-18,'Late','#ff5a3c',20);beep(170,.15,'sawtooth',.04)}hud()}
 function send(){if(!build.length)return;const d=drivers.find(d=>d.st==='home');if(!d){note('Every driver is out. Watch for the next one back.');return}
   build.forEach(id=>{const o=orders.find(q=>q.id===id);o.st='out';o.drv=d.i});d.stops=build.slice();build=[];d.st='out';if(coach){coach=false;$('send').classList.remove('coachp');say('Nice. Keep building routes until 9 PM.','#7fd07a')}d.node=L.shop;arrive(d);

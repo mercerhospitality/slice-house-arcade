@@ -163,7 +163,7 @@ function pickBase(k){if(!running)return;if(cur&&(cur.tops.length||cur.base===k))
 function toggle(k){if(!running)return;if(!cur){pop('Grab a base first','#ffc23a');return}const i=cur.tops.indexOf(k);i<0?cur.tops.push(k):cur.tops.splice(i,1);beep(i<0?520:260,.05);
   if(i<0){const b=L().board;burst(b.x,b.y-10,RN(k).c,10,120)}syncBtns()}
 function fire(){if(!running)return;if(!cur){pop('Grab a base first','#ffc23a');return}const i=ovens[0]?ovens[1]?-1:1:0;if(i<0){pop('Ovens are full','#ffc23a');beep(160,.1);return}
-  ovens[i]={...cur,tops:[...cur.tops].sort(),t:0};cur=null;beep(220,.12,'sawtooth',.04);syncBtns()}
+  ovens[i]={...cur,tops:[...cur.tops].sort(),t:0};cur=null;playHit('ovendoor',.3,()=>beep(220,.12,'sawtooth',.04));setTimeout(()=>playHit('sizzle',.1),180);syncBtns()}
 function pull(i){if(!running)return;const s=ovens[i];if(!s)return;if(s.t<BAKE_OK){pop('Still raw','#ffc23a');beep(200,.08);return}
   ovens[i]=null;if(s.t>BAKE_ASH){pop('Burnt. Tossed it','#ff8a7a');combo=0;beep(120,.3,'sawtooth');hud();syncBtns();return}
   const perfect=s.t<=BAKE_BURN;const key=s.tops.join(),match=custs.filter(c2=>c2.state==='wait'&&c2.base===s.base&&c2.tops.join()===key).sort((a,b)=>a.left/a.dur-b.left/b.dur)[0];
@@ -174,8 +174,8 @@ function serveTo(c2,s,perfect){const f=c2.left/c2.dur,mult=1+Math.min(combo,10)*
   score+=pts+tip;combo++;served++;c2.state='out';c2.happy=1;c2.mood=1;const lay=L();
   burst(c2.x,lay.custY,['#ffc23a','#c8321c','#3f8a3a','#fff'],c2.vip?40:22,240);floatText(c2.x,lay.custY-40,(c2.vip?'VIP +':'+')+pts+(tip?' · tip $'+(tip/10).toFixed(2):''),c2.vip?'#e0a91f':'#3f8a3a',22);
   if(!perfect)floatText(c2.x,lay.custY-12,'a little dark','#ff8a7a',16);if(combo>0&&combo%5===0){floatText(G.W/2,G.H*.45,combo+' in a row','#c8321c',28);jingle()}
-  pop(perfect?'Perfect':'Served',perfect?'#9ff0b6':'#fff');bump($('score'));beep(660,.08);setTimeout(()=>beep(990,.1),70);hud();syncBtns();live()}
-function trash(){if(!running||!cur)return;cur=null;beep(180,.08);syncBtns()}
+  pop(perfect?'Perfect':'Served',perfect?'#9ff0b6':'#fff');bump($('score'));playHit('bell',.2,()=>{beep(660,.08);setTimeout(()=>beep(990,.1),70)},perfect?1.06:1);hud();syncBtns();live()}
+function trash(){if(!running||!cur)return;cur=null;playHit('clank',.12,()=>beep(180,.08));syncBtns()}
 function hud(){const lv=level();if(lv>lastLvl&&running){lastLvl=lv;pop('Level '+lv,'#ffc23a');jingle()}$('lvl').textContent=lv;$('score').textContent=score;$('combo').textContent='x'+(1+Math.min(combo,10)*.1).toFixed(1);$('strikes').textContent='●'.repeat(strikes)+'○'.repeat(Math.max(0,3-strikes));$('served').textContent=served}
 /* ---------- loop ---------- */
 function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;spawnT-=dt;

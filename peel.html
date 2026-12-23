@@ -31,10 +31,10 @@ function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);x.save();applyShake(x,dt|
 function hud(left){$('score').textContent=score;$('time').textContent=Math.ceil(left);$('burnt').textContent='●'.repeat(burnt)+'○'.repeat(3-burnt);$('perf').textContent=perf}
 function pull(i){if(!running||!slots[i])return;const b=slots[i].b,p=cells()[i];let pts,s,col;
   if(b<.6){pts=10;s='Raw';col='#ffc23a';combo=0}else if(b<.85){pts=40;s='Doughy';col='#ffc23a';combo=0}else if(b<=1.05){combo++;pts=100*Math.min(combo,5);s=combo>1?'Perfect x'+Math.min(combo,5):'Perfect';col='#46c24a';perf++;burst(p.cx,p.cy,['#ffc23a','#fff','#46c24a'],22,220)}else{pts=30;s='Dark';col='#ff8a5c';combo=0}
-  score+=pts;bump($('score'));fx.push({x:p.cx,y:p.cy,s:s+' +'+pts,c:col,t:700});slots[i]=null;beep(b>=.85&&b<=1.05?880:420,.08,'triangle')}
+  score+=pts;bump($('score'));fx.push({x:p.cx,y:p.cy,s:s+' +'+pts,c:col,t:700});slots[i]=null;playHit('scrape',.2,null,1.15);beep(b>=.85&&b<=1.05?880:420,.08,'triangle')}
 function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;const left=60-(now-t0)/1000;
   spawn-=dt;if(spawn<=0){const e=slots.map((s,i)=>s?-1:i).filter(i=>i>=0);if(e.length){const i=e[(Math.random()*e.length)|0];slots[i]={b:0,r:.12+Math.random()*.1+(60-left)/600,t:TKEYS[(Math.random()*6)|0]}}spawn=1.6-Math.min(.9,(60-left)/70)+Math.random()}
-  flareIn-=dt;if(flareIn<=0&&flare<=0){flare=5;flareIn=14+Math.random()*8;beep(200,.4,'sawtooth');shake(6)}flare-=dt;
+  flareIn-=dt;if(flareIn<=0&&flare<=0){flare=5;flareIn=14+Math.random()*8;playHit('flare',.3,()=>beep(200,.4,'sawtooth'));shake(6)}flare-=dt;
   slots.forEach((s,i)=>{if(!s)return;s.b+=s.r*dt*(flare>0?1.6:1);if(s.b>1.35){burnt++;combo=0;shake(10);const p=cells()[i];fx.push({x:p.cx,y:p.cy,s:'Burnt',c:'#c8321c',t:700});burst(p.cx,p.cy,['#1e1612','#444','#777'],20,160);slots[i]=null;beep(110,.35,'sawtooth')}});
   fx.forEach(f=>f.t-=dt*1000);fx=fx.filter(f=>f.t>0);hud(Math.max(0,left));draw(dt);
   if(burnt>=3||left<=0)return end();requestAnimationFrame(loop)}

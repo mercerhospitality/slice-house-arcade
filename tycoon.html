@@ -252,7 +252,7 @@ $('tabBody').addEventListener('click',e=>{const t=e.target.closest('button');if(
   else if(t.id==='clean'){S.cash-=60;S.clean=100;toast('Spotless')}
   else if(t.id==='borrow'){S.loan+=1000;S.cash+=1000;S.borrowedEver=true}else if(t.id==='repay'){S.loan-=1000;S.cash-=1000;if(S.loan<=0&&S.borrowedEver)unlock('debt')}else if(t.id==='repayAll'){S.cash-=S.loan;S.loan=0;if(S.borrowedEver)unlock('debt')}
   beep(700,.05,'triangle');renderPlan();hud()});
-$('open').onclick=()=>{openDay();jingle()};
+$('open').onclick=()=>{openDay();playHit('shopbell',.2,jingle);setTimeout(()=>playHit('crowd',.09),500)};
 function renderLive(){if(!D)return;const dn=doughN();
   $('liveT').innerHTML=[['Today’s sales',money(Object.values(D.rev).reduce((a,b)=>a+b,0))],['Served',D.served],['Walkouts',Object.values(D.lost).reduce((a,b)=>a+b,0)],['In line',`${D.q.length} of ${lineCap()}`],['Base slices left',D.stock],['Dough left',dn],['Ovens',D.ov.map(o=>o.on?'baking':'idle').join(', ')]].map(([a,b])=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`).join('');
   $('aSample').disabled=D.samples>D.t||dn<1||D.t>=640;$('aHelp').disabled=D.temp||D.t>=600;$('aBake').disabled=D.bakeAhead>=3}
@@ -274,7 +274,7 @@ function renderReport(){const r=R,lostR=D.lost,mx=Math.max(1,...Object.values(lo
   <div class="pr"><label for="prep">Dough balls to make tonight</label><b id="prv">${sug}</b><input type="range" id="prep" min="0" max="${room}" step="1" value="${sug}"></div>
   <div class="row" style="margin-top:12px"><button class="gb grn big" id="nextDay">${S.day>=30?'Close out day 30':'Lock up and start tomorrow'}</button></div></div></div>`;
   $('prep').oninput=e=>$('prv').textContent=e.target.value;$('nextDay').onclick=()=>{nextMorning(+$('prep').value);beep(600,.06,'triangle')};
-  hud();if(r.profit>0)jingle()}
+  hud();if(r.profit>0)playHit('cash',.3,jingle)}
 function renderFinal(){const f=F,h=S.hist,best=h.reduce((a,b)=>b.profit>a.profit?b:a,h[0]||{profit:0,day:0}),tot=h.reduce((a,b)=>a+b.served,0);
   $('finB').innerHTML=`<div class="big3"><div class="tile"><span>Net worth</span><b>${money(f.nw)}</b></div><div class="tile"><span>Rank</span><b>${f.rank}</b></div><div class="tile"><span>Final rating</span><b class="stars">${S.rep.toFixed(1)} ★</b></div></div>
   <p>${f.broke?'The money ran out and the bank would not lend any more. Every pizza legend has a closed shop somewhere in their past.':`You ran Slice House for ${h.length} days, served ${tot.toLocaleString()} customers, and your best day was day ${best.day} with ${money(best.profit)} profit.`} ${f.nw>f.prev&&!f.broke?'That is a new best run.':'Best run so far: '+money(f.b)+'.'}</p>
