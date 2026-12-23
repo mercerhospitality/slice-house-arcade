@@ -26,13 +26,24 @@ let rd=0,score=0,h=24,seed=1,locked=false;
 function draw(){drawDough(G.x,G.W,G.H,h,seed)}
 function drawDough(x,W,H,h,seed){x.clearRect(0,0,W,H);const R=rng(seed),cx=W/2,w=Math.min(W*.8,560);
   const peak=Math.min(1,h/44),over=Math.max(0,(h-50)/22),tall=(.35+.45*peak-.35*over)*H*.7,base=H*.86;
-  x.fillStyle='#b98a55';x.fillRect(cx-w/2-20,base,w+40,10);
+  /* prep station: subway tile wall, butcher-block counter, cutting board with a dusting of flour */
+  x.fillStyle='#efe6d6';x.fillRect(0,0,W,H);const tw=Math.max(18,W/12),th=tw/2;x.fillStyle='rgba(150,130,105,.22)';
+  for(let r=0,yy=0;yy<base-6;yy+=th,r++){x.fillRect(0,yy,W,1);for(let xx=(r%2)*tw/2;xx<W;xx+=tw)x.fillRect(xx,yy,1,th)}
+  x.fillStyle='rgba(255,255,255,.35)';for(let r=0,yy=2;yy<base-6;yy+=th,r++)for(let xx=(r%2)*tw/2+2;xx<W;xx+=tw)x.fillRect(xx,yy,tw*.4,1);
+  const ctop=base+4;x.fillStyle='#c79a63';x.fillRect(0,ctop,W,H-ctop);x.fillStyle='rgba(110,70,35,.25)';for(let xx=0;xx<W;xx+=Math.max(14,W/18))x.fillRect(xx,ctop,2,H-ctop);
+  x.fillStyle='rgba(80,50,25,.35)';x.fillRect(0,ctop,W,2);
+  x.fillStyle='#a8743f';x.fillRect(cx-w/2-20,base+6,w+40,6);x.fillStyle='#d9ae74';x.fillRect(cx-w/2-20,base,w+40,7);
+  x.fillStyle='rgba(120,80,40,.25)';for(let i=0;i<5;i++)x.fillRect(cx-w/2-14+i*(w+28)/5,base+2,(w+28)/7,1);
+  x.fillStyle='rgba(70,45,20,.22)';x.beginPath();x.ellipse(cx,base+1,w*.52,6,0,0,7);x.fill();
   x.save();x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.closePath();
   const g=x.createLinearGradient(0,base-tall,0,base);g.addColorStop(0,`hsl(38,${45+h/3}%,${86-h/9}%)`);g.addColorStop(1,`hsl(36,${40+h/3}%,${80-h/10}%)`);x.fillStyle=g;x.fill();x.clip();
   const n=Math.round(30+peak*90-over*40),sz=1.5+peak*6+over*10;
   for(let i=0;i<n;i++){const px=cx-w/2+R()*w,py=base-R()*tall*.95,r=Math.max(1,sz*(.3+R()*1.1)*(1+(R()<over*.4?3:0)));
     x.fillStyle=`rgba(120,80,40,${.18+R()*.2})`;x.beginPath();x.ellipse(px,py,r*(1+over*.6),r*(.75+peak*.35-over*.3),R()*.4-.2,0,7);x.fill()}
-  x.restore();x.strokeStyle='rgba(120,80,40,.35)';x.lineWidth=2;x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.stroke()}
+  /* flour dust on the top skin (its own random, so the bubbles stay the clue) */
+  const F=rng(seed+9);x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<26;i++){const a=F(),fx=cx-w/2*.8+a*w*.8,fy=base-tall*.78*(1-Math.pow(2*a-1,2))-F()*10;x.fillRect(fx,fy,1.5+F()*1.5,1.5)}
+  x.restore();x.strokeStyle='rgba(150,105,55,.6)';x.lineWidth=4;x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.stroke();
+  x.strokeStyle='rgba(120,80,40,.35)';x.lineWidth=2;x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.stroke()}
 function round(){h=4+((Math.random()*35)|0)*2;seed=(Math.random()*1e6)|0;locked=false;$('res').hidden=true;$('lock').disabled=false;$('rd').textContent=(rd+1)+' of 5';draw()}
 $('g').oninput=()=>$('gv').textContent=$('g').value+' hours';
 $('lock').onclick=()=>{if(locked)return;locked=true;$('lock').disabled=true;const g=+$('g').value,d=Math.abs(g-h),pts=Math.max(0,100-d*4);score+=pts;$('score').textContent=score;
