@@ -530,14 +530,24 @@ function appSheet(){let d=document.getElementById('shApp');if(d)d.remove();d=doc
 function getApp(){if(inFrame){logVisitNow();window.open(APP_URL+(pageFile()==='index.html'?'':pageFile())+'?install=1','_blank','noopener');return}appSheet()}
 window.shGetApp=getApp;
 addEventListener('appinstalled',()=>{const d=document.getElementById('shApp');if(d)d.remove();tip('<b>Done.</b> Look for the slice icon on your home screen.')});
-addEventListener('DOMContentLoaded',()=>{
-  const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar||standalone)return;const sm=innerWidth<600,hero=bar.classList.contains('hero');
-  const a=document.createElement('button');a.className=hero?'btn shapp':'snd shapp';a.type='button';a.textContent=hero?'📲 Get the app':(sm?'📲 App':'📲 Get the app');a.title='Put the arcade on your home screen';a.onclick=e=>{e.stopPropagation();getApp()};
-  if(hero){a.style.cssText='margin-top:12px;background:#fff8ec;color:#cf3a1c;border-color:#fff8ec;font-weight:700';const col=bar.querySelector(':scope>div:not(.rays):not(.dots)');(col||bar).appendChild(a)}
-  if(!iOS&&!android){const b=document.createElement('button');b.className='snd shfs';b.textContent=sm?'⛶':'⛶ Full screen';b.title=inFrame?'Open in its own tab':'Full screen';
-    b.onclick=async()=>{if(inFrame){logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener');return}try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){tip('Full screen isn\'t available in this browser.')}};
-    if(hero)b.style.cssText='position:absolute;top:12px;right:12px;z-index:5';bar.appendChild(b)}
-  if(!hero&&!sm){const fs=bar.querySelector('.shfs');fs?bar.insertBefore(a,fs):bar.appendChild(a)}
+/* ---- One nav bar for the whole arcade: Games | Controller | Get the App (+ full screen on computers) ----
+   It sits in the page flow under the game header (above the hero on the home page), so it never covers anything. */
+function shNav(){let n=document.querySelector('.shnav');if(n)return n;if(pageFile()==='widget.html')return null;
+  const top=document.querySelector('.top'),hero=document.querySelector('.hero');if(!top&&!hero)return null;const pg=pageFile();
+  n=document.createElement('nav');n.className='shnav';n.setAttribute('aria-label','Arcade');
+  const item=(tag,txt,short,href,cur)=>{const e=document.createElement(tag);if(href)e.href=href;else e.type='button';e.innerHTML='<span aria-hidden="true">'+txt[0]+'</span><b>'+txt[1]+'</b>'+(short?'<i>'+short+'</i>':'');if(cur)e.setAttribute('aria-current','page');n.appendChild(e);return e};
+  item('a',['🍕','Games'],0,'index.html',pg==='index.html');
+  if('getGamepads' in navigator)item('a',['🎮','Controller'],0,'controller.html',pg==='controller.html');
+  if(!standalone){const a=item('button',['📲','Get the App'],'App');a.classList.add('shapp-nav');a.title='Put the arcade on your home screen';a.onclick=e=>{e.stopPropagation();getApp()}}
+  const tools=document.createElement('span');tools.className='shnav-tools';n.appendChild(tools);
+  if(!iOS&&!android){const b=document.createElement('button');b.type='button';b.className='shfs';b.innerHTML='<span aria-hidden="true">⛶</span><b>'+(inFrame?'Open full size':'Full screen')+'</b>';b.title=inFrame?'Open in its own tab':'Full screen';
+    b.onclick=async()=>{if(inFrame){logVisitNow();window.open(location.href.split('#')[0],'_blank','noopener');return}try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){tip('Full screen isn\'t available in this browser.')}};tools.appendChild(b)}
+  (top||hero).before(n);document.documentElement.classList.add('shhasnav');return n}
+window.shNav=shNav;
+addEventListener('DOMContentLoaded',()=>{shNav();
+  const hero=document.querySelector('.hero');
+  if(hero&&!standalone&&pageFile()!=='widget.html'){const a=document.createElement('button');a.className='btn shapp';a.type='button';a.textContent='📲 Get the app';a.title='Put the arcade on your home screen';a.onclick=e=>{e.stopPropagation();getApp()};
+    a.style.cssText='margin-top:12px;background:#fff8ec;color:#cf3a1c;border-color:#fff8ec;font-weight:700';const col=hero.querySelector(':scope>div:not(.rays):not(.dots)');(col||hero).appendChild(a)}
   if(/[?&]install=1/.test(location.search)){setTimeout(appSheet,installEvt?0:900);history.replaceState(null,'',location.pathname)}
   /* gentle nudge on phones, once every two weeks, after a game or two */
   else if((iOS||android)&&!inFrame){let n=0,last=0;try{n=+localStorage.getItem('shArcade.pages')||0;last=+localStorage.getItem('shArcade.appNudge')||0;localStorage.setItem('shArcade.pages',n+1)}catch(e){}
@@ -599,8 +609,7 @@ const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();duckTil=
 addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar)return;
   const b=document.createElement('button');b.className='snd shmus';const set=()=>{b.textContent=innerWidth<600?(musicOn?'♪ On':'♪ Off'):(musicOn?'♪ Music on':'♪ Music off');b.title=musicOn?'Music on':'Music off';b.setAttribute('aria-pressed',String(musicOn))};set();
   b.onclick=e=>{e.stopPropagation();musicOn=!musicOn;try{localStorage.setItem('shArcade.music',musicOn?'1':'0')}catch(err){}set();musicOn?startMusic():stopMusic()};
-  if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:'+(bar.querySelector('.shfs')?(innerWidth<600?64:150):12)+'px;z-index:5'}
-  const fs=bar.querySelector('.shfs');fs&&!bar.classList.contains('hero')?bar.insertBefore(b,fs):bar.appendChild(b)});
+  const nav=bar.classList.contains('hero')&&window.shNav&&window.shNav();if(nav){b.className='shmus';nav.querySelector('.shnav-tools').prepend(b)}else bar.appendChild(b)});
 
 })();
 
@@ -680,11 +689,7 @@ window.PAD_PROFILE=window.PAD_PROFILE||({
   toss:{name:'Dough Toss',keys:{a:' '},help:{a:'Toss',rt:'Tap at cursor'}}
 }[(location.pathname.split('/').pop()||'index.html').replace('.html','')]||{});
 (function(){const s=document.createElement('script');s.src='gamepad.js?v=4';s.defer=true;document.head.appendChild(s)})();
-addEventListener('DOMContentLoaded',()=>{if(!('getGamepads' in navigator))return;const hero=document.querySelector('.hero');
-  if(hero){const app=hero.querySelector('.shapp'),l=document.createElement('a');l.href='controller.html';l.className='btn';l.textContent='🎮 Play with a controller';l.style.cssText='margin:12px 0 0 8px;background:transparent;color:#fff8ec;border-color:#fff8ec;font-weight:700;text-decoration:none;display:inline-flex;align-items:center';if(app)app.after(l);return}
-  const bar=document.querySelector('.top');if(!bar||innerWidth<600)return;
-  const b=document.createElement('button');b.className='snd shpad';b.type='button';b.textContent='🎮';b.title='Controller setup';b.setAttribute('aria-label','Controller setup');
-  b.onclick=e=>{e.stopPropagation();window.Pad?Pad.openSetup():location.href='controller.html'};bar.appendChild(b)});
+/* controller setup lives in the nav bar (shNav) */
 
 /* ---- Phone play mode: while a round runs, slim the header and bring the game into view ---- */
 addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');if(!ov)return;const root=document.documentElement;
