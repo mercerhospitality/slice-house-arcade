@@ -1,10 +1,10 @@
 /* Offline cache for the Slice House Arcade. Bump VERSION on every deploy so phones pick up the new games. */
-const VERSION = 'sha-2026-12-23-sudoku2';
+const VERSION = 'sha-2026-12-23-fresh1';
 const CORE = ['./', 'common.css', 'common.js', 'gamepad.js?v=4', 'controller.html', 'logo.png', 'logo-red.png', 'manifest.webmanifest',
   'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/apple-touch-icon.png?v=2', 'icons/favicon-64.png?v=2',
   'build.html', 'catch.html', 'dash.html', 'dough.html', 'eighteen.html', 'ferment.html', 'index.html', 'memory.html', 'peel.html', 'prep.html', 'router.html', 'rush.html', 'scratch.html', 'season.html', 'spin.html', 'stack.html', 'sudoku.html', 'toss.html', 'trivia.html', 'tycoon.html', 'wordle.html'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
@@ -18,10 +18,13 @@ self.addEventListener('fetch', e => {
   if (/\/music\//.test(url.pathname)) return;
   // Scores, rewards and Wix calls always go to the network.
   if (url.origin !== location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
-  // Pages: network first so updates show right away, cache when offline.
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); return r; })
-      .catch(() => caches.match(req).then(r => r || caches.match('index.html'))));
+  // Pages and code (.html, .js, .css): newest first, always checked with the server, so a new page never runs old code.
+  // The saved copy is used when offline, or when the network takes over 4 seconds.
+  if (req.mode === 'navigate' || (url.origin === location.origin && /(\/|\.html|\.js|\.css)$/.test(url.pathname))) {
+    const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(VERSION).then(x => x.put(req, c))); } return r; });
+    const saved = () => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match(req, { ignoreSearch: true }).then(q => q || caches.match('index.html')) : undefined));
+    const slow = new Promise(ok => setTimeout(ok, 4000)).then(saved).then(r => r || net);
+    e.respondWith(Promise.race([net, slow]).catch(() => saved().then(r => r || Response.error())));
     return;
   }
   // Everything else: cache first, refresh in the background.
