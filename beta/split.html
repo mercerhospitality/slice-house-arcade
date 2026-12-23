@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Split Ticket</title>
+<meta name="claude:search" content="A daily pizza logic puzzle. Six friends are splitting one 18-inch pie and each has a rule about where the toppings go. Place six toppings on six slices so every note is happy. Also known as a deduction or seating-style logic puzzle.">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css?v=39bfbd8e">
+<style>.board{display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:#5d2417 linear-gradient(#742c1b,#3b170e)}
+#rule{flex:none;margin:0 auto;width:100%;max-width:620px;background:#ffc23a;color:#2b1206;border-radius:9px;padding:5px 12px;font-weight:600;font-size:15px;line-height:1.25;text-align:center}
+#cl{flex:none;list-style:none;margin:0 auto;padding:0;width:100%;max-width:620px;display:grid;gap:4px;align-content:start;grid-auto-rows:max-content}
+#cl li{background:#fffaf0;color:#24140d;border-radius:8px;padding:4px 10px 4px 34px;font-size:15px;line-height:1.25;min-height:30px;display:flex;align-items:center;position:relative}
+#cl li::before{content:'';position:absolute;left:9px;width:14px;height:14px;border-radius:50%;border:2px solid #b99c78}
+#cl li.ok{background:#dff0cf}#cl li.ok::before{content:'✓';border:0;color:#256b1c;font:700 17px/14px Rubik}#cl li.no{background:#ffd9cc}#cl li.no::before{content:'✕';border:0;color:#b3270f;font:700 16px/14px Rubik}
+#pw{position:relative;flex:1 1 0;min-height:150px}
+#rk{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:620px;margin:0 auto}
+#rk button{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:12px;height:66px;text-align:center;font:600 13px/1.05 Rubik;color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;overflow:hidden}
+#rk button.on{border-color:var(--cheese);background:#5a3a2a}#rk button.used{opacity:.42}#rk canvas{position:static;width:36px;height:36px;pointer-events:none}#rk button:focus-visible,.sl:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+#bs{flex:none;display:flex;gap:6px;justify-content:center;width:100%;max-width:620px;margin:0 auto}#bs[hidden]{display:none}#bs .btn{flex:1;min-height:44px;padding:4px 8px;font-size:14px}
+.sl{all:unset;position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;cursor:pointer;touch-action:none}
+.board:not(.w){display:grid;grid-template:auto minmax(0,max-content) repeat(3,minmax(48px,1fr)) auto/66px minmax(0,1fr) 66px;gap:5px 6px}.board:not(.w)>#rule,.board:not(.w)>#cl,.board:not(.w)>#bs{grid-column:1/4}.board:not(.w)>#rule{grid-row:1}.board:not(.w)>#cl{grid-row:2;min-height:0;overflow-y:auto;touch-action:pan-y}.board:not(.w)>#pw{grid-row:3/6;grid-column:2;min-height:0}.board:not(.w)>#bs{grid-row:6}.board:not(.w)>#rk{display:contents}.board:not(.w)>#rk button{align-self:center;width:100%;height:min(66px,100%);font-size:12.5px;grid-column:1}.board:not(.w)>#rk button:nth-child(n+4){grid-column:3}#rk button:nth-child(3n+1){grid-row:3}#rk button:nth-child(3n+2){grid-row:4}#rk button:nth-child(3n){grid-row:5}.board.w #rk button{grid-row:auto}
+#rk .m{border-bottom-color:#e2553a}#rk .v{border-bottom-color:#6fb552}#rk .c{border-bottom-color:#ffc23a}#rk button{border-bottom-width:4px}
+@media(max-height:620px){.board:not(.w) #rk canvas{width:26px;height:26px}.board:not(.w)>#rk button{font-size:12px;line-height:1}}
+.board.w #rk button{font-size:12px}@media(max-width:480px){#cl b{display:none}#cl li{font-size:14.5px;min-height:27px;padding:3px 8px 3px 30px}.board{padding:6px 8px}}
+.board.w{display:grid;grid-template:auto auto auto auto 1fr/minmax(0,1.15fr) minmax(300px,1fr);column-gap:16px;padding:12px 16px}.board.w #pw{grid-row:1/6;grid-column:1}.board.w>:not(#pw):not(.overlay){grid-column:2}
+@media(min-width:700px) and (min-height:700px){#rule,#cl li{font-size:18px}#cl li{min-height:42px}.board:not(.w){grid-template-columns:116px minmax(0,1fr) 116px}.board:not(.w)>#rk button,#rk button{height:104px;font-size:15px}#rk canvas{width:52px;height:52px}}
+.overlay{z-index:6}#dl{display:grid;gap:8px}#dl .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:56px}#dl i{display:block;font-style:normal;font-weight:400;font-size:14px;color:var(--mut)}#dl em{font-style:normal;color:var(--cheese);white-space:nowrap}</style></head><body>
+<header class="top"><a href="../beta.html">‹ Games</a><h1>Split Ticket</h1></header>
+<div class="hud"><div class="stat"><span>Ticket</span><b id="pz">Lunch</b></div><div class="stat"><span>Time</span><b id="tm">0:00</b></div><div class="stat"><span>Burns</span><b id="bn">○○○</b></div><div class="stat"><span>Streak</span><b id="sk">0</b></div></div>
+<div class="board"><canvas id="c" aria-label="Split Ticket game"></canvas><div id="rule"></div><ul id="cl" aria-label="Notes from the table"></ul><div id="pw"></div><div id="bs" hidden><button class="btn">Red sauce</button><button class="btn">Oil and garlic</button></div><div id="rk" aria-label="Toppings"></div>
+<div class="overlay" id="ov"><div><h2 id="ovT">Split Ticket</h2><p id="ovP">Six friends, one 18-inch pie, and everybody has a rule. Work out which topping goes on which slice, then bake it.</p><div id="ovX"></div><button class="btn pri" id="go">Start</button></div></div></div>
+<div class="foot"><button class="btn" id="ht">Hint</button><button class="btn" id="clr">Clear</button><button class="btn pri" id="sub" style="font-size:17px;min-height:48px;padding:6px 12px">Bake it</button></div>
+<script src="kit.js?v=0e7ea05a"></script>
+<script>
+{
+const T={pep:['pepperoni','m'],saus:['sausage','m'],ham:['ham','m'],bacon:['bacon','m'],chik:['chicken','m'],pepr:['green pepper','v'],yonion:['yellow onion','v'],olive:['olive','v'],mush:['mushroom','v'],jal:['jalapeño','v'],tom:['tomato','v'],pine:['pineapple','v'],ched:['cheddar','c'],mozz:['fresh mozz','c']};
+const WHO=['Gus','Dot','Marlow','Bea','Otis','Fern','Rocco','Junie','Hank','Priya','Lou','Tilly'],nm=k=>T[k][0],cap=s=>s[0].toUpperCase()+s.slice(1);
+const gap=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,6-d)};
+/* every way to put six toppings on six slices, as position-of-topping lists, and every 3 and 3 sauce split */
+const PM=[];(function go(a){if(a.length===6){PM.push(a);return}for(let i=0;i<6;i++)if(!a.includes(i))go([...a,i])})([]);
+const SP=[];for(let m=0;m<64;m++){let n=0;for(let i=0;i<6;i++)n+=m>>i&1;if(n===3)SP.push(m)}
+/* house rule: changes each day. It takes [position of each topping, kinds, sauce mask] */
+const kindsAt=(p,K)=>{const o=[];p.forEach((s,i)=>o[s]=K[i]);return o};
+const RULES=[
+['No two meats touch',(p,K)=>{const o=kindsAt(p,K);return o.every((k,i)=>k!=='m'||o[(i+1)%6]!=='m')}],
+['All the meats sit side by side',(p,K)=>{const o=kindsAt(p,K);let e=0;o.forEach((k,i)=>{if((k==='m')!==(o[(i+1)%6]==='m'))e++});return e===2}],
+['Every meat has a veggie straight across',(p,K)=>{const o=kindsAt(p,K);return o.every((k,i)=>k!=='m'||o[(i+3)%6]==='v')}],
+['The cheese sits between two veggies',(p,K)=>{const o=kindsAt(p,K),i=o.indexOf('c');return o[(i+1)%6]==='v'&&o[(i+5)%6]==='v'}],
+['The cheese sits between two meats',(p,K)=>{const o=kindsAt(p,K),i=o.indexOf('c');return o[(i+1)%6]==='m'&&o[(i+5)%6]==='m'}],
+['Slices 1 and 4 are both veggies',(p,K)=>{const o=kindsAt(p,K);return o[0]==='v'&&o[3]==='v'}],
+['Only one pair of veggies touch',(p,K)=>{const o=kindsAt(p,K);let n=0;o.forEach((k,i)=>{if(k==='v'&&o[(i+1)%6]==='v')n++});return n===1}]];
+const LV=[{n:'Lunch',d:'Notes tick themselves off as you go',base:0,live:1},{n:'Dinner',d:'Three slices red sauce, three oil and garlic',base:1,live:1},{n:'Rush',d:'Both sauces, and no ticks until you bake',base:1,live:0}];
+function clues(ks,K,p,m,R,base){const C=[],add=(w,t,f,on)=>C.push({w,t,f,on}),B=i=>m>>i&1;
+  for(let i=0;i<6;i++){const a=cap(nm(ks[i]));for(let j=0;j<6;j++){if(i===j)continue;const b=nm(ks[j]),g=gap(p[i],p[j]);
+      if(i<j){if(g===1)add(3,`${a} is right next to the ${b}`,q=>gap(q[i],q[j])===1,[i,j]);else add(g===2?1.2:.6,`${a} is not touching the ${b}`,q=>gap(q[i],q[j])!==1,[i,j]);if(g===3)add(3,`${a} is across from the ${b}`,q=>gap(q[i],q[j])===3,[i,j]);if(g===2)add(2,`Exactly one slice sits between the ${nm(ks[i])} and the ${b}`,q=>gap(q[i],q[j])===2,[i,j])}
+      if((p[j]-p[i]+6)%6===1)add(1.6,`Going clockwise, ${b} comes right after the ${nm(ks[i])}`,q=>(q[j]-q[i]+6)%6===1,[i,j]);
+      for(let k=j+1;k<6;k++)if(k!==i&&gap(p[i],p[j])===1&&gap(p[i],p[k])===1)add(1.4,`${a} sits between the ${b} and the ${nm(ks[k])}`,q=>gap(q[i],q[j])===1&&gap(q[i],q[k])===1,[i,j,k])}
+    const s=p[i]+1;add(.55,`${a} goes on slice ${s}`,q=>q[i]===s-1,[i]);const o=1+Math.floor(R()*6);if(o!==s&&gap(o-1,s-1)!==3){const lo=Math.min(o,s),hi=Math.max(o,s);add(1.5,`${a} is on slice ${lo} or slice ${hi}`,q=>q[i]===o-1||q[i]===s-1,[i])}add(1.1,`${a} is on an ${s%2?'odd':'even'} numbered slice`,q=>q[i]%2===(s-1)%2,[i]);
+    if(base){add(1.6,`${a} is on ${B(p[i])?'oil and garlic':'red sauce'}`,(q,n)=>(n>>q[i]&1)===B(p[i]),[i,'s'+i]);for(let j=i+1;j<6;j++)add(1.5,`${a} and ${nm(ks[j])} are on ${B(p[i])===B(p[j])?'the same sauce':'different sauces'}`,(q,n)=>((n>>q[i]&1)===(n>>q[j]&1))===(B(p[i])===B(p[j])),[i,j,'s'+i,'s'+j])}}
+  if(base){const alt=[0,1,2,3,4,5].every(i=>B(i)!==B((i+1)%6));let e=0;for(let i=0;i<6;i++)e+=B(i)!==B((i+1)%6);if(alt)add(4,'The sauces take turns all the way around',(q,n)=>[0,1,2,3,4,5].every(i=>(n>>i&1)!==(n>>(i+1)%6&1)),['all']);if(e===2)add(4,'All the red sauce slices are side by side',(q,n)=>{let k=0;for(let i=0;i<6;i++)k+=(n>>i&1)!==(n>>(i+1)%6&1);return k===2},['all']);
+    for(let i=0;i<6;i++){const j=(i+1+Math.floor(R()*4))%6;if(j>i)add(1,`Slices ${i+1} and ${j+1} have ${B(i)===B(j)?'the same sauce':'different sauces'}`,(q,n)=>((n>>i&1)===(n>>j&1))===(B(i)===B(j)),['b'+i,'b'+j])}}
+  return C}
+/* build one puzzle from a seed: choose toppings, a true answer, then notes until only that answer is left, then drop any note that is not needed */
+function make(seed,lv,ri){for(let t=0;t<14;t++){const R=rng(seed*131+lv*17+t*7919+1),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},of=c=>mix(Object.keys(T).filter(k=>T[k][1]===c)),L=LV[lv],nmt=ri===6||ri===5?2:ri===2||ri===0?(R()<.5?2:3):2+Math.floor(R()*2);
+    const ks=mix([...of('m').slice(0,nmt),...of('v').slice(0,5-nmt),of('c')[0]]),K=ks.map(k=>T[k][1]),rule=RULES[ri],ps=PM.filter(q=>rule[1](q,K));if(!ps.length)continue;const p=ps[Math.floor(R()*ps.length)],m=L.base?SP[Math.floor(R()*SP.length)]:0,all=[];for(const q of ps)for(const n of L.base?SP:[0])all.push([q,n]);
+    let left=all,pick=[];const pool=clues(ks,K,p,m,R,L.base);const max=L.base?7:6;while(left.length>1&&pick.length<max){let bst=null,bs=-1;for(const c of mix(pool).slice(0,26)){if(pick.includes(c))continue;let n=0;for(const[q,z]of left)n+=c.f(q,z)?1:0;if(n===left.length)continue;/* the strongest note is dull, so favour variety over speed */const same=pick.filter(o=>o.t.slice(-14,-6)===c.t.slice(-14,-6)).length,s=c.w*Math.min(3,left.length/n)*(.6+R()*.8)/(1+same);if(s>bs){bs=s;bst=c}}if(!bst)break;pick.push(bst);left=left.filter(([q,z])=>bst.f(q,z))}
+    if(left.length!==1)continue;for(let i=pick.length;i--;){const o=pick.filter((_,j)=>j!==i);if(all.filter(([q,z])=>o.every(c=>c.f(q,z))).length===1)pick=o}
+    if(pick.length<(L.base?4:3)||pick.filter(c=>/goes on slice/.test(c.t)).length>1)continue;const who=mix([...WHO]);return{ks,K,p,m,rule,ri,C:pick.map((c,i)=>({...c,who:who[i]})),base:L.base,lv,seed}}return null}
+const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const c=$('c');$('pw').appendChild(c);let G=fit(c),Z=null,at=[],sauce=[],sel=-1,brush=-1,burns=0,hints=0,t0=0,el=0,mode='daily',over=true,bake=0,lift=0,bad=null,S=keep('split')||{done:{},streak:0,last:0};
+/* at[slice] = topping index or -1 ; sauce[slice] = 0 red, 1 oil and garlic */
+const posOf=()=>{const q=Array(6).fill(-1);at.forEach((k,s)=>{if(k>=0)q[k]=s});return q},mask=()=>sauce.reduce((a,b,i)=>a|(b===1?1<<i:0),0);
+function state(cl){const q=posOf(),need=cl.on;if(need.some(n=>typeof n==='number'?q[n]<0:n==='all'?sauce.includes(-1):n[0]==='b'?sauce[+n.slice(1)]<0:q[+n.slice(1)]<0||sauce[q[+n.slice(1)]]<0))return'';return cl.f(q,mask())?'ok':'no'}
+const seg=()=>{const w=c.clientWidth,h=c.clientHeight,r=Math.min(w/2-14,h/2-14);return{cx:w/2,cy:h/2,r}},ang=i=>-Math.PI/2+(i+.5)*Math.PI/3;
+function lay(){const live=LV[Z.lv].live||bad;$('rule').textContent='House rule: '+Z.rule[0];const full=at.every(k=>k>=0),rk=full&&live?(Z.rule[1](posOf(),Z.K)?1:0):-1;$('rule').style.background=rk===0?'#ffb199':rk===1?'#bfe0a0':'';$('cl').innerHTML=Z.C.map(k=>`<li class="${live?state(k):''}"><span><b>${k.who}:</b> ${k.t}.</span></li>`).join('');
+  [...$('rk').children].forEach((b,i)=>{const u=at.indexOf(i);b.className=T[Z.ks[i]][1]+' '+(i===sel?'on ':'')+(u>=0?'used':'');b.setAttribute('aria-label',cap(nm(Z.ks[i]))+(u>=0?', on slice '+(u+1):', not placed'));b.setAttribute('aria-pressed',i===sel)});
+  document.querySelectorAll('.sl').forEach((b,i)=>b.setAttribute('aria-label','Slice '+(i+1)+', '+(at[i]<0?'empty':nm(Z.ks[at[i]]))+(Z.base?', '+(sauce[i]<0?'no sauce yet':sauce[i]?'oil and garlic':'red sauce'):'')));
+  $('bs').querySelectorAll('button').forEach((b,i)=>{const n=sauce.filter(s=>s===i).length;b.classList.toggle('on',brush===i);b.textContent=(i?'Oil and garlic ':'Red sauce ')+n+'/3'});
+  $('sub').disabled=over||!full||(Z.base&&(sauce.includes(-1)||sauce.filter(s=>s).length!==3));$('ht').disabled=over||hints>=2;$('ht').textContent=hints?'Hint ('+(2-hints)+')':'Hint';$('clr').disabled=over;$('bn').textContent='●'.repeat(burns)+'○'.repeat(3-burns);$('sk').textContent=S.streak;place()}
+function place(){const{cx,cy,r}=seg();document.querySelectorAll('.sl').forEach((b,i)=>{b.style.left=cx+Math.cos(ang(i))*r*.62+'px';b.style.top=cy+Math.sin(ang(i))*r*.62+'px'})}
+function begin(md,lv,seed){mode=md;const sd=seed===undefined?(md==='daily'?day:Math.floor(Math.random()*1e6)):seed;Z=null;for(let k=0;!Z;k++)Z=make(sd+k*1009,lv,((md==='daily'?day+lv*2:sd)+(k>3?k:0))%7);$('pz').textContent=md==='daily'?LV[lv].n:'Extra';at=Array(6).fill(-1);sauce=Array(6).fill(Z.base?-1:0);sel=0;brush=-1;burns=hints=bake=lift=0;bad=null;over=false;t0=performance.now();el=0;
+  $('rk').innerHTML=Z.ks.map(k=>`<button><canvas width="104" height="104"></canvas><span>${cap(nm(k))}</span></button>`).join('');[...$('rk').children].forEach((b,i)=>{const x=b.firstChild.getContext('2d');x.scale(2,2);tops(x,Z.ks[i],26,26,i,3)});$('bs').hidden=!Z.base;hide();lay();requestAnimationFrame(()=>{G=fit(c);place()});Music.play('../music/wordle-spellbook.mp3',.28)}
+/* a little heap for the rack */
+function tops(x,k,px,py,s,n){const R=rng(s+4);for(let i=0;i<n;i++)art(x,k,px+(i-1)*11,py+(i%2?-7:6),30,R()*6,i)}
+const cur=()=>over||!Z;
+function tapSlice(s){if(cur())return;bad=null;if(brush>=0){sauce[s]=sauce[s]===brush?-1:brush;sfx('squirt',.3);beep(brush?420:320,.05,'triangle',.04)}else if(sel>=0){const f=at.indexOf(sel),o=at[s];if(f===s){at[s]=-1}else{if(f>=0)at[f]=o;at[s]=sel;/* keep going with the next topping that has no slice */const nx=Z.ks.findIndex((_,i)=>!at.includes(i));sel=o>=0&&f<0?o:nx}beep(300+s*50,.06,'triangle',.05);buzz(6)}else if(at[s]>=0){sel=at[s];at[s]=-1}lay()}
+$('rk').onclick=e=>{const b=e.target.closest('button');if(!b||cur())return;const i=[...$('rk').children].indexOf(b);brush=-1;sel=sel===i?-1:i;beep(260,.04,'triangle',.04);lay()};
+$('bs').onclick=e=>{const b=e.target.closest('button');if(!b||cur())return;const i=[...$('bs').children].indexOf(b);brush=brush===i?-1:i;if(brush<0&&sel<0)sel=Z.ks.findIndex((_,i)=>!at.includes(i));lay()};
+for(let i=0;i<6;i++){const b=document.createElement('button');b.className='sl';b.onclick=()=>tapSlice(i);$('pw').appendChild(b)}
+/* the whole slice is a target, and a topping can also be dragged from one slice to another */
+let dr=null;const sliceAt=e=>{const q=c.getBoundingClientRect(),{cx,cy,r}=seg(),dx=e.clientX-q.left-cx,dy=e.clientY-q.top-cy,d=Math.hypot(dx,dy);return d<r*.12||d>r*1.12?-1:Math.floor(((Math.atan2(dy,dx)+Math.PI/2+6.2832)%6.2832)/(Math.PI/3))%6};
+c.addEventListener('pointerdown',e=>{if(cur())return;const s=sliceAt(e);if(s<0)return;c.setPointerCapture(e.pointerId);dr={s,x:e.offsetX,y:e.offsetY,m:0}});c.addEventListener('pointermove',e=>{if(!dr)return;if(Math.hypot(e.offsetX-dr.x,e.offsetY-dr.y)>14)dr.m=1;dr.cx=e.offsetX;dr.cy=e.offsetY});
+c.addEventListener('pointerup',e=>{if(!dr)return;const d=dr;dr=null;const s=sliceAt(e);if(!d.m||brush>=0||at[d.s]<0)return tapSlice(s<0?d.s:s);if(s>=0&&s!==d.s){[at[s],at[d.s]]=[at[d.s],at[s]];bad=null;beep(420,.06,'triangle',.05)}lay()});c.addEventListener('pointercancel',()=>dr=null);
+addEventListener('keydown',e=>{if(cur()||e.ctrlKey||e.metaKey)return;if(e.key>='1'&&e.key<='6')tapSlice(+e.key-1)});
+$('clr').onclick=()=>{at.fill(-1);sauce.fill(Z.base?-1:0);sel=0;brush=-1;bad=null;lay()};
+$('ht').onclick=()=>{const i=[0,1,2,3,4,5].find(i=>at[Z.p[i]]!==i);if(i===undefined){const s=[0,1,2,3,4,5].find(s=>sauce[s]!==(Z.m>>s&1));if(s===undefined)return;sauce[s]=Z.m>>s&1}else{const s=Z.p[i],f=at.indexOf(i),o=at[s];if(f>=0)at[f]=o;at[s]=i;if(Z.base)sauce[s]=Z.m>>s&1}hints++;sel=Z.ks.findIndex((_,i)=>!at.includes(i));sfx('bell',.4);lay()};
+$('sub').onclick=()=>{if($('sub').disabled)return;const q=posOf(),z=mask(),ok=Z.C.every(k=>k.f(q,z))&&Z.rule[1](q,Z.K);if(ok){over=true;bake=.001;el=(performance.now()-t0)/1000;lay();sfx('whoosh',.4);setTimeout(()=>{jingle();if(!burns&&!hints)celebrate()},1100);setTimeout(()=>done(true),2700)}
+  else{burns++;bad=1;buzz([30,30,30]);beep(130,.3,'sawtooth');lay();if(burns>=3){over=true;lay();el=(performance.now()-t0)/1000;setTimeout(()=>{Z.p.forEach((s,i)=>at[s]=i);for(let s=0;s<6;s++)sauce[s]=Z.m>>s&1;lay()},1400);setTimeout(()=>done(false),4200)}}};
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function done(ok){const st=ok?3-Math.min(2,burns+hints):0;if(mode==='daily'){const k=day+'.'+Z.lv,o=S.done[k];if(o===undefined||st>o)S.done[k]=st;if(ok&&S.last!==day){S.streak=S.last===day-1?S.streak+1:1;S.last=day}for(const d in S.done)if(parseInt(d)<day-7)delete S.done[d];keep('split',S)}$('sk').textContent=S.streak;
+  menu(ok?(st===3?'Everybody is happy':'Pie served'):'The table gave up',ok?`${mmss(el)}, ${burns} burn${burns===1?'':'s'}, ${hints} hint${hints===1?'':'s'}. Everybody ate.`:'That was the right pie, for next time. Try another ticket.',ok?`<div class="big" style="color:var(--cheese)" aria-label="${st} stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>`:'')}
+function menu(t,p,x){over=true;show(t,p,'Extra ticket',(x||'')+`<div id="dl" style="margin-top:10px">${LV.map((l,i)=>{const d=S.done[day+'.'+i];return`<button class="btn" data-l="${i}"><span>Today: ${l.n}<i>${l.d}</i></span><em>${d===undefined?'':d?'★'.repeat(d):'Missed'}</em></button>`}).join('')}</div>`)}
+$('ovX').onclick=e=>{const b=e.target.closest('[data-l]');if(b)begin('daily',+b.dataset.l)};$('go').onclick=()=>begin('extra',Z&&Z.lv||0);
+let last=0,PC={},sig='';
+function pieAt(i,r){const k=at[i]<0?null:Z.ks[at[i]],s=sauce[i],key=[k,s,Math.round(r),i].join();if(!PC[key]){if(Object.keys(PC).length>60)PC={};PC[key]=pie(r,{tops:k?[k]:[],n:k?(k==='olive'||k==='jal'||k==='ham'||k==='pine'?34:26):0,k:r<130?2.5:2,seed:i+3,sauce:s===1?'og':undefined})}return PC[key]}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;const{x}=G,{cx,cy,r}=seg();if(Z&&!over)el=(t-t0)/1000,$('tm').textContent=mmss(el);/* a still pie is not drawn again */const sg=[at,sauce,sel,brush,over,bake,lift,G.W,G.H,x.canvas.width,Z&&Z.seed+'.'+Z.lv,dr&&dr.m?t:0].join();if(sg===sig)return requestAnimationFrame(loop);sig=sg;x.clearRect(0,0,G.W,G.H);if(Z&&r>30){if(bake)bake=Math.min(1,bake+dt*.9);if(bake>=1)lift=Math.min(1,lift+dt*1.6);
+  x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.arc(cx+3,cy+6,r+8,0,7);x.fill();x.fillStyle='#8c969d';x.beginPath();x.arc(cx,cy,r+8,0,7);x.fill();x.fillStyle='#424a50';x.beginPath();x.arc(cx,cy,r+3,0,7);x.fill();
+  for(let i=0;i<6;i++){const a=ang(i),d=lift*(2-lift)*r*.055;x.save();x.translate(Math.cos(a)*d,Math.sin(a)*d);x.save();wedge(x,cx,cy,r,a-Math.PI/6,a+Math.PI/6);x.clip();const none=sauce[i]<0;if(none){x.fillStyle='#ead3a3';x.fillRect(cx-r,cy-r,r*2,r*2);x.strokeStyle='#cfae74';x.lineWidth=r*.1;x.beginPath();x.arc(cx,cy,r*.95,0,7);x.stroke();if(at[i]>=0){const R=rng(i+3);for(let k=0;k<4;k++)art(x,Z.ks[at[i]],cx+Math.cos(a+(k%2?.2:-.2))*r*(.35+.13*k),cy+Math.sin(a+(k%2?.2:-.2))*r*(.35+.13*k),r*.24,R()*6,k)}}else{const cv=pieAt(i,r);x.drawImage(cv,cx-cv._s/2,cy-cv._s/2,cv._s,cv._s)}
+    if(bake>0){x.fillStyle=`rgba(150,60,5,${.2*bake})`;x.fillRect(cx-r,cy-r,r*2,r*2)}if(brush<0&&sel>=0&&!over&&at[i]<0){x.fillStyle=`rgba(255,240,190,.16)`;x.fillRect(cx-r,cy-r,r*2,r*2)}x.restore();
+    // basil goes on after the bake
+    if(lift>0)for(let k=0;k<2;k++)art(x,'basil',cx+Math.cos(a+(k?.22:-.18))*r*(k?.68:.4),cy+Math.sin(a+(k?.22:-.18))*r*(k?.68:.4)-(1-lift)*40,r*.2,i+k*2,k);
+    x.restore()}
+  if(!lift){x.strokeStyle='rgba(60,25,8,.75)';x.lineWidth=3;for(let i=0;i<3;i++){const a=-Math.PI/2+i*Math.PI/3;x.beginPath();x.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.stroke()}}
+  const f=clamp(r*.13,17,28);for(let i=0;i<6;i++){const a=ang(i),X=cx+Math.cos(a)*r*.93,Y=cy+Math.sin(a)*r*.93;x.fillStyle='#24140d';x.beginPath();x.arc(X,Y,f*.72,0,7);x.fill();x.fillStyle='#ffc23a';x.font='bold '+f+'px '+DISP;x.textAlign='center';x.fillText(i+1,X,Y+f*.33)}
+  if(bake>0&&bake<1){x.fillStyle=`rgba(255,120,20,${.35*Math.sin(bake*3.14)})`;x.fillRect(0,0,G.W,G.H)}
+  if(dr&&dr.m&&at[dr.s]>=0&&brush<0)tops(x,Z.ks[at[dr.s]],dr.cx,dr.cy-20,1,3)}requestAnimationFrame(loop)}
+const bd=document.querySelector('.board'),siz=()=>{bd.classList.toggle('w',bd.clientWidth>bd.clientHeight*1.12&&bd.clientWidth>620);G=fit(c);PC={};place()};new ResizeObserver(siz).observe(bd);new ResizeObserver(()=>{G=fit(c);PC={};place()}).observe($('pw'));
+menu('Split Ticket',$('ovP').textContent);requestAnimationFrame(loop);
+window.T={make,PM,SP,LV,begin,Z:()=>Z,st:()=>({at,sauce,burns,over,sel}),solve(){for(let i=0;i<6;i++){at[Z.p[i]]=i}for(let s=0;s<6;s++)sauce[s]=Z.m>>s&1;lay()},wrong(){window.T.solve();[at[0],at[1]]=[at[1],at[0]];lay()},thumb(){begin('daily',0);window.T.solve();at[4]=-1;lay()},
+check(n){const r=[];for(let lv=0;lv<3;lv++){let fr={},fail=0,mx=0,mc=0,sc=0,dup=0;for(let s=0;s<n;s++){const a=performance.now(),z=make(s*7+3,lv,s%7);mx=Math.max(mx,performance.now()-a);if(!z){fail++;fr[s%7]=(fr[s%7]||0)+1;continue}let k=0;for(const q of PM)for(const m of z.base?SP:[0])if(z.rule[1](q,z.K)&&z.C.every(c=>c.f(q,m)))k++;if(k!==1)dup++;mc=Math.max(mc,z.C.length);sc+=z.C.length}r.push({lv,fr,fail,notUnique:dup,avgNotes:+(sc/n).toFixed(1),maxNotes:mc,slowestMs:Math.round(mx)})}return r}};
+}
+</script>
+<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Split Ticket'}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=3a20545d" defer></script></body></html>

@@ -1,15 +1,15 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Cold Proof</title>
 <meta name="claude:search" content="A quick pizza dough planning puzzle on a three day calendar. Schedule trays of dough so each one is ready when the orders arrive, without running out of rack space or wasting any. Also known as a scheduling, inventory or production planning game, with a daily challenge.">
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kit.css?v=892a719e">
+<link rel="stylesheet" href="kit.css?v=39bfbd8e">
 <style>#msg{text-align:center;font-size:15px;min-height:42px;padding:4px 14px 0;max-width:560px;margin:0 auto;width:100%;color:#f0dcc0;display:grid;place-items:center;line-height:1.3;flex:none}.lv{display:grid;gap:8px;margin-bottom:4px}.lv button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%}.lv i{font-style:normal;color:var(--cheese);white-space:nowrap;letter-spacing:2px}.big+p{margin-top:8px}.sum{text-align:left;max-width:300px;margin:12px auto 0;font-size:15px}.sum div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}</style></head><body>
 <header class="top"><a href="../beta.html">‹ Games</a><h1>Cold Proof</h1></header>
 <div class="hud"><div class="stat"><span>Plan</span><b id="lv">1/3</b></div><div class="stat"><span>Clock</span><b id="ck">90</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board"><canvas id="c" aria-label="Cold Proof game"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Cold Proof</h2><p id="ovP">Dough needs 24 hours in the cold before it can serve, and it is past its best after 48. Mix trays on the right shifts so every order gets a pie and nothing goes to waste.</p><div id="ovX"></div><button class="btn pri" id="go"></button></div></div></div>
 <div class="foot"><button class="btn" id="cl" style="flex:.6">Clear</button><button class="btn pri" id="op" style="font-size:17px;min-height:54px">Open the doors</button></div>
-<script src="kit.js?v=b3000b82"></script>
+<script src="kit.js?v=0e7ea05a"></script>
 <script>
 {
 /* nine shifts of eight hours. A tray mixed at shift t is ready from t+3 (24 h) to t+6 (48 h) and occupies one rack slot until it is served or thrown out. */
@@ -32,7 +32,7 @@ function gen(p){const R=rng(p.seed*7919+13);for(let tr=0;tr<200;tr++){sure=[];ma
 const cap=t=>t>N-1-YOUNG?0:t===down?0:pl.P;
 function bestPlan(dem){let best=null;const go=(t,m)=>{if(t===6){if(!fits(m))return;const r=sim(m,dem),v=pts(r);if(!best||v>best.v)best={v,r,m:m.slice()};return}for(let i=0;i<=cap(t);i++){m[t]=i;go(t+1,m)}m[t]=0};go(0,Array(N).fill(0));return best}
 /* ---- layout ---- */
-const geo=()=>{const W=G.W,H=G.H,bw=Math.min(W-12,760),x0=(W-bw)/2,cw=bw/N,hd=38,mh=Math.min(58,H*.13),rowMax=pl?pl.S:8,dem=Math.min(118,H*.26),ry=hd+dem+8,rh=(H-ry-mh-14)/rowMax;return{W,H,bw,x0,cw,hd,dem,ry,rh:Math.min(rh,38),mh,my:ry+Math.min(rh,38)*rowMax+8}};
+const geo=()=>{const W=G.W,H=G.H,bw=Math.min(W-12,H>700?980:760),x0=(W-bw)/2,cw=bw/N,hd=38,mh=Math.min(H>700?84:58,H*.13),rowMax=pl?pl.S:8,dem=Math.min(H>700?190:118,H*.26),ry=hd+dem+8,rh=(H-ry-mh-14)/rowMax;return{W,H,bw,x0,cw,hd,dem,ry,rh:Math.min(rh,H>700?64:38),mh,my:ry+Math.min(rh,H>700?64:38)*rowMax+8}};
 function rows(r){const ends=[],o=[];for(const q of r.T){let i=0;while(ends[i]!==undefined&&ends[i]>=Math.max(0,q.b))i++;ends[i]=q.end;q.row=i;o.push(q)}return o}
 function dough(x,X,Y,s,age,how){const f=clamp(age/OLD,0,1),r=s*(.3+.2*f);x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(X,Y+r*.75,r,r*.3,0,0,7);x.fill();const g=x.createRadialGradient(X-r*.3,Y-r*.4,1,X,Y,r*1.2);g.addColorStop(0,'#fffaf0');g.addColorStop(1,how==='old'?'#a98d62':'#e6cb95');x.fillStyle=g;x.beginPath();x.ellipse(X,Y,r*(1+f*.08),r*(.92),0,0,7);x.fill();if(age>=YOUNG){x.fillStyle='rgba(140,95,45,.4)';for(const[a,b]of[[-.35,.1],[.25,-.2],[.1,.35]]){x.beginPath();x.arc(X+a*r,Y+b*r,r*.11,0,7);x.fill()}}}
 function draw(dt){const{x,W,H}=G;x.clearRect(0,0,W,H);let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#26404a');g.addColorStop(1,'#122028');x.fillStyle=g;x.fillRect(0,0,W,H);if(!pl){partsStep(x,dt);return}

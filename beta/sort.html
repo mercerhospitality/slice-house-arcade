@@ -1,15 +1,15 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Topping Sort</title>
 <meta name="claude:search" content="A relaxing sorting puzzle with pizza pans. Move slices between pans until every pie holds one topping, then it bakes. Hundreds of levels that get harder. Also known as a colour sort or water sort style puzzle.">
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kit.css?v=892a719e">
+<link rel="stylesheet" href="kit.css?v=39bfbd8e">
 <style>.foot .btn{padding:10px 6px}</style></head><body>
 <header class="top"><a href="../beta.html">‹ Games</a><h1>Topping Sort</h1></header>
 <div class="hud"><div class="stat"><span>Level</span><b id="lv">1</b></div><div class="stat"><span>Moves</span><b id="mv">0</b></div><div class="stat"><span>Par</span><b id="par">0</b></div><div class="stat"><span>Stars</span><b id="st">0</b></div></div>
 <div class="board"><canvas id="c" aria-label="Topping Sort game"></canvas>
 <div class="overlay" id="ov"><div><h2 id="ovT">Topping Sort</h2><p id="ovP">Tap a pan to pick up its loose slices, then tap where they go. Slices only land on a matching topping or an empty pan. Fill a pie with one topping and it bakes.</p><div id="ovX"></div><button class="btn pri" id="go">Start sorting</button></div></div></div>
 <div class="foot"><button class="btn" id="undo">Undo</button><button class="btn" id="hn">Hint</button><button class="btn" id="re">Restart</button><button class="btn" id="ex">Extra pan</button></div>
-<script src="kit.js?v=b3000b82"></script>
+<script src="kit.js?v=0e7ea05a"></script>
 <script>
 {
 const c=$('c');let G=fit(c);
@@ -35,7 +35,7 @@ let L=1,P=[],par=0,mv=0,sel=-1,hist=[],fly=[],lift=[],bake=[],last=0,play=false,
 {const s=keep('sort');if(s){L=s.L||1;stars=s.stars||{}}}
 function load(){const m=make(L);P=m.P;par=m.par;mv=0;sel=-1;hist=[];fly=[];extra=1;won=false;hinted=0;tipT=0;lift=P.map(()=>0);bake=P.map(()=>0);ogs=P.map((_,i)=>rng(L*31+i)()<.35);hid=m.hide?P.map(p=>Math.max(0,p.length-1)):null;hud();$('ex').textContent='Extra pan';$('ex').disabled=false}
 function hud(){$('lv').textContent=L;$('mv').textContent=mv;$('par').textContent=par;$('st').textContent=Object.values(stars).reduce((a,b)=>a+b,0);$('undo').disabled=!hist.length||won;}
-function lay(){const n=P.length,{W,H}=G;let b=null;for(let col=2;col<=6;col++){const rows=Math.ceil(n/col),r=Math.min(W/col/2,(H-34)/rows/2)*.9;if(!b||r>b.r)b={col,rows,r}}b.r=Math.min(b.r,115);const cw=Math.min(W/b.col,b.r*2.5),ch=Math.min((H-34)/b.rows,b.r*2.5);
+function lay(){const n=P.length,{W,H}=G;let b=null;for(let col=2;col<=6;col++){const rows=Math.ceil(n/col),r=Math.min(W/col/2,(H-34)/rows/2)*.9;if(!b||r>b.r)b={col,rows,r}}b.r=Math.min(b.r,H>700?185:135);const cw=Math.min(W/b.col,b.r*2.5),ch=Math.min((H-34)/b.rows,b.r*2.5);
   b.at=i=>{const row=(i/b.col)|0,inRow=row===b.rows-1?n-row*b.col:b.col;return[W/2+((i%b.col)-(inRow-1)/2)*cw,17+(H-34)/2+(row-(b.rows-1)/2)*ch]};return b}
 const QC={},A=()=>Math.PI*2/CAP;
 function quarter(r,k,og,bk){const d=Math.min(3,devicePixelRatio||1),key=[Math.round(r),k,og,bk,CAP].join();if(QC[key])return QC[key];const S=r+8,cv=document.createElement('canvas');cv.width=cv.height=S*d;const x=cv.getContext('2d');x.scale(d,d);x.translate(4,4);/* wedge from the right-angle corner at 0,0 */

@@ -167,7 +167,9 @@ function buildArt(){if(BS.ok)return;BS.ok=1;Object.keys(ART).forEach(k=>{BS[k]=[
 /* ---- smooth on any phone: draw at 2x at most, and step the canvas resolution down if frames run long ---- */
 const QUAL={real:window.devicePixelRatio||1,cap:2,min:1};try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(QUAL.real,QUAL.cap)})}catch(e){}
 {const f0=fit,L=new Map();fit=function(c){const g=f0(c);L.set(c,g);return g};
-let last=0,slow=0,n=0;const watch=t=>{const d=t-last;last=t;if(d>0&&d<250&&!document.hidden){n++;if(d>24)slow++;if(n>=90){if(slow>45&&Math.min(QUAL.real,QUAL.cap)>QUAL.min){QUAL.cap=Math.max(QUAL.min,Math.min(QUAL.real,QUAL.cap)-.5);for(const[c,g]of L)if(c.isConnected)Object.assign(g,f0(c))}n=slow=0}}requestAnimationFrame(watch)};requestAnimationFrame(watch)}
+/* big screens start below full sharpness: at most about 3.2 million pixels a frame, which older iPads can fill */
+const room=()=>{QUAL.big=Math.max(1.25,Math.sqrt(3.2e6/(innerWidth*innerHeight||1)));QUAL.cap=Math.min(QUAL.low||2,QUAL.big)};room();addEventListener('resize',room);
+let last=0,slow=0,sum=0,n=0;const watch=t=>{const d=t-last;last=t;if(d>0&&d<400&&!document.hidden){n++;sum+=d;if(d>24)slow++;if(n>=90||n>=30&&sum>n*40){const now=Math.min(QUAL.real,QUAL.cap);if(slow>n/2&&now>QUAL.min){QUAL.cap=QUAL.low=Math.max(QUAL.min,sum>n*55?1:now-.5);for(const[c,g]of L)if(c.isConnected)Object.assign(g,f0(c))}n=slow=sum=0}}requestAnimationFrame(watch)};requestAnimationFrame(watch)}
 
 /* ---------- test kitchen additions ---------- */
 /* Italian sausage: rough browned crumbles with fennel flecks */
@@ -213,8 +215,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());document.addEven
 document.addEventListener('dblclick',e=>e.preventDefault());
 
 /* overlay copy: show(title,text,button,extraHTML) */
-function show(t,p,btn,extra){$('ovT').textContent=t;$('ovP').textContent=p;$('ovX').innerHTML=extra||'';$('go').textContent=btn;$('ov').hidden=false}
-function hide(){$('ov').hidden=true}
+function show(t,p,btn,extra){$('ovT').textContent=t;$('ovP').textContent=p;$('ovX').innerHTML=extra||'';$('go').textContent=btn;$('ov').hidden=false;/* Space or Enter starts the next round, after a beat so a mashed key cannot skip the result */clearTimeout(show.t);show.t=setTimeout(()=>{if(!$('ov').hidden&&$('go').offsetParent)$('go').focus({preventScroll:true})},900)}
+/* keys go to the game the moment it starts, also inside a frame */
+function hide(){$('ov').hidden=true;clearTimeout(show.t);const c=$('c');if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();window.focus();if(c)c.focus({preventScroll:true})}
+{const c=$('c');if(c){c.tabIndex=0;c.style.outline='none'}const h=$('ovT');if(h){const i=new Image();i.src='logo.png';i.alt='Slice House';i.className='lg';h.before(i)}if($('go')&&$('go').offsetParent)$('go').focus({preventScroll:true})}
 /* recorded cues (made in Suno, same files as the live arcade); silent if one is missing */
 const SFXC={};function sfx(n,vol){if(muted)return;try{const p=SFXC[n]=SFXC[n]||[];let a=p.find(q=>q.paused||q.ended);if(!a){if(p.length>3)return;a=new Audio('sfx/'+n+'.mp3');p.push(a)}a.volume=vol||.5;a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 
