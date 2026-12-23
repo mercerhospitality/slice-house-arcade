@@ -53,6 +53,9 @@ function label(i){return`Row ${Math.floor(i/N)+1}, column ${i%N+1}, ${grid[i]==n
 function render(){document.querySelectorAll('.sc').forEach(b=>{const i=+b.dataset.i;paint(b.querySelector('canvas'),grid[i]==null?null:SYM[grid[i]]);b.setAttribute('aria-label',label(i));b.classList.toggle('same',grid[i]===sel&&!done)})}
 function groups(){const G=[];for(let r=0;r<N;r++)G.push([...Array(N)].map((_,c)=>r*N+c));for(let c=0;c<N;c++)G.push([...Array(N)].map((_,r)=>r*N+c));
   for(let br=0;br<N;br+=BR)for(let bc=0;bc<N;bc+=BC){const g=[];for(let a=0;a<BR;a++)for(let b=0;b<BC;b++)g.push((br+a)*N+bc+b);G.push(g)}return G}
+function solveFrom(g0){const g=g0.slice(),G=groups(),of=[...Array(N*N)].map((_,i)=>G.filter(gr=>gr.includes(i)));const ok=(i,v)=>of[i].every(gr=>gr.every(j=>j===i||g[j]!==v));
+  for(let i=0;i<N*N;i++)if(g[i]!=null){const v=g[i];g[i]=null;if(!ok(i,v))return null;g[i]=v}
+  let steps=0;const rec=()=>{if(++steps>200000)return false;const i=g.indexOf(null);if(i<0)return true;for(let v=0;v<N;v++)if(ok(i,v)){g[i]=v;if(rec())return true}g[i]=null;return false};return rec()?g:null}
 function conflicts(){const bad=new Set();groups().forEach(g=>g.forEach(i=>{if(grid[i]!=null&&g.some(j=>j!==i&&grid[j]===grid[i]))bad.add(i)}));return bad}
 function mark(show){const bad=show?conflicts():new Set();document.querySelectorAll('.sc').forEach(b=>b.classList.toggle('bad',bad.has(+b.dataset.i)));return bad}
 function set(i,v){hist.push([i,grid[i]]);grid[i]=v;const b=document.querySelector(`.sc[data-i="${i}"]`);paint(b.querySelector('canvas'),v==null?null:SYM[v]);b.setAttribute('aria-label',label(i));
@@ -66,9 +69,12 @@ $('sg').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b||done
 addEventListener('keydown',e=>{if(e.key>='1'&&e.key<=String(N)){const b=document.querySelector(`#tray [data-s="${+e.key-1}"]`);if(b)b.click()}});
 $('undo').onclick=()=>{if(done||!hist.length)return;const [i,v]=hist.pop();grid[i]=v;render();mark(false)};
 $('hint').onclick=()=>{if(done)return;const wrong=grid.map((v,i)=>!fixed[i]&&v!=null&&v!==sol[Math.floor(i/N)][i%N]?i:-1).filter(i=>i>=0);
-  const empty=grid.map((v,i)=>v==null?i:-1).filter(i=>i>=0),pool=wrong.length?wrong:empty;if(!pool.length)return;const i=pool[(Math.random()*pool.length)|0];
-  hints++;$('hints').textContent=hints;set(i,sol[Math.floor(i/N)][i%N]);fixed[i]=true;const b=document.querySelector(`.sc[data-i="${i}"]`);b.classList.add('fix','hint');setTimeout(()=>b.classList.remove('hint'),1200);
-  $('msg').textContent=wrong.length?'That square had the wrong topping, so here is the right one.':'Here is one to get you going.'};
+  /* A different answer can still be valid. Solve from what the player has; only fix their cells if that is impossible. */
+  const empty=grid.map((v,i)=>v==null?i:-1).filter(i=>i>=0),alt=solveFrom(grid);let pool,val;
+  if(alt){pool=empty;val=i=>alt[i]}else{const bad=[...conflicts()].filter(i=>!fixed[i]);pool=bad.length?bad:wrong;val=i=>sol[Math.floor(i/N)][i%N]}
+  if(!pool.length)return;const i=pool[(Math.random()*pool.length)|0];
+  hints++;$('hints').textContent=hints;set(i,val(i));fixed[i]=true;const b=document.querySelector(`.sc[data-i="${i}"]`);b.classList.add('fix','hint');setTimeout(()=>b.classList.remove('hint'),1200);
+  if(!done)$('msg').textContent=!alt?'That square had the wrong topping, so here is the right one.':'Here is one to get you going.'};
 $('check').onclick=()=>{const n=mark(true).size;$('msg').textContent=n?`${n} squares clash with another in their row, column or box.`:grid.includes(null)?'No clashes so far. Keep going.':'Looks right.'};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [n,k]=b.dataset.m.split(',').map(Number);gen(n,k)});
 $('solved').textContent=getHi('sudoku');addEventListener('resize',()=>{render();document.querySelectorAll('#tray canvas').forEach((cv,i)=>paint(cv,SYM[i]))});gen(4,9);
