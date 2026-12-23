@@ -14,8 +14,10 @@ Free pizza games from Slice House in Panama City, Florida. No ads, no catch.
 | `index.html` | Arcade home page: menu, covers, leaderboard |
 | `<game>.html` | One page per game |
 | `common.js` / `common.css` | Shared drawing, sound, leaderboards, name filter, rewards, install and visit stats |
+| `common.js` daily challenge | One game and target a day (`DAILY` list), streak and badges kept on the device |
 | `common.js` game clock | Shared pause, 3-2-1 countdown and music pacing for timed games (end of the file) |
-| `delivery-rush.html` | Slice House Delivery Rush, the 3D driving game. Stand-alone: does not load `common.js`, scores stay on the device |
+| `delivery-rush.html` | Slice House Delivery Rush, the 3D driving game. Stand-alone: does not load `common.js`, posts scores through `board.html` |
+| `board.html` | Leaderboard window that stand-alone games open in a frame |
 | `850.html` | 850 Delivery Dash, the top-down driving game. Stand-alone too; progress saves on the device |
 | `vendor/` | three.js r128 (MIT), used by Delivery Rush |
 | `sw.js` | Offline cache. **Bump `VERSION` on every deploy.** |
