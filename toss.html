@@ -18,13 +18,15 @@ const $=id=>document.getElementById(id);const c=$('tc');let G=fit(c);
 let streak=0,bestStreak=0;const TRICKS=['Behind the back','Double spin','Overhead flip','Knuckle roll','Shoulder roll','Around the world','The St. Andrews'];
 let size=8,tosses=0,tears=0,pies=0,score=0,m=0,dir=1,air=0,airMax=0,spin=0,running=false,last=0,msg='',msgT=0,tear=0;
 const spd=()=>1.1+pies*.22;
-function zone(v){return v>.92?'red':(v>.79&&v<.85)?'perfect':v>.7?'green':v>.45?'yellow':'low'}
+/* after 20 seconds every new dough ball is a little different: the sweet spot slides down the meter */
+let off=0,played=0;
+function zone(v){return v>.92?'red':(v>.79+off&&v<.85+off)?'perfect':v>.7+off?'green':v>.45+off*.5?'yellow':'low'}
 function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);backdrop(x,W,H,'kitchen');x.save();applyShake(x,dt||0);
   const mx=W-60,mt=40,mh=H-80;
   x.fillStyle='rgba(30,18,10,.55)';x.beginPath();x.roundRect?x.roundRect(mx-8,mt-26,40,mh+40,12):x.rect(mx-8,mt-26,40,mh+40);x.fill();
   x.fillStyle='#fff';x.font='bold 10px Rubik,sans-serif';x.textAlign='center';x.fillText('TOSS',mx+12,mt-10);
   x.save();x.beginPath();x.roundRect?x.roundRect(mx,mt,24,mh,8):x.rect(mx,mt,24,mh);x.clip();
-  [[0,.45,'#8f7b66'],[.45,.7,'#ffc23a'],[.7,.92,'#3f8a3a'],[.92,1,'#c8321c']].forEach(([a,b,col])=>{const g=x.createLinearGradient(mx,0,mx+24,0);g.addColorStop(0,col);g.addColorStop(.5,shadeHex(col,1.18));g.addColorStop(1,col);x.fillStyle=g;x.fillRect(mx,mt+mh*(1-b),24,mh*(b-a))});
+  [[0,.45+off*.5,'#8f7b66'],[.45+off*.5,.7+off,'#ffc23a'],[.7+off,.92,'#3f8a3a'],[.92,1,'#c8321c'],[.79+off,.85+off,'#f4f4f2']].forEach(([a,b,col])=>{const g=x.createLinearGradient(mx,0,mx+24,0);g.addColorStop(0,col);g.addColorStop(.5,shadeHex(col,1.18));g.addColorStop(1,col);x.fillStyle=g;x.fillRect(mx,mt+mh*(1-b),24,mh*(b-a))});
   x.fillStyle='#fff';x.fillRect(mx,mt+mh*(1-.85),24,mh*.05);x.restore();
   const my=mt+mh*(1-m);x.fillStyle='#fff';x.strokeStyle='#1e1612';x.lineWidth=2;x.beginPath();x.moveTo(mx-12,my-8);x.lineTo(mx-2,my);x.lineTo(mx-12,my+8);x.closePath();x.fill();x.stroke();x.beginPath();x.moveTo(mx+36,my-8);x.lineTo(mx+26,my);x.lineTo(mx+36,my+8);x.closePath();x.fill();x.stroke();x.fillStyle='rgba(255,255,255,.9)';x.fillRect(mx,my-1.5,24,3);
   if(streak>1){x.fillStyle='#c8321c';x.font='bold 18px "American Typewriter","Courier Prime",monospace';x.textAlign='left';x.fillText('Streak x'+streak,14,30)}
@@ -57,12 +59,13 @@ function toss(){if(!running||air>0)return;const z=zone(m);tosses++;airMax=m;air=
   hud();if(tears>=3)setTimeout(end,600)}
 let t0=0;
 function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;
-  m+=dir*dt*spd();if(m>1){m=1;dir=-1}if(m<0){m=0;dir=1}
+  played+=dt;m+=dir*dt*spd();if(m>1){m=1;dir=-1}if(m<0){m=0;dir=1}
   if(air>0){t0+=dt;air=Math.max(0,Math.sin(Math.min(Math.PI,t0*3.2))*Math.max(.25,airMax));spin+=dt*14;if(t0*3.2>=Math.PI){air=0;t0=0;playHit('slap',.24,null,vary());
-    if(size>=18){pies++;const pts=Math.round(Math.max(100,700-tosses*60)*(1+Math.min(streak,5)*.2));floatText((G.W-80)/2,G.H*.4,'Full 18 inches','#c8321c',30);burst((G.W-80)/2,G.H*.5,['#ffc23a','#c8321c','#fff'],40,320);bump($('score'));score+=pts;say('Full 18 inches. +'+pts);beep(990,.15);size=8;tosses=0;hud()}}}
+    if(size>=18){pies++;const pts=Math.round(Math.max(100,700-tosses*60)*(1+Math.min(streak,5)*.2));floatText((G.W-80)/2,G.H*.4,'Full 18 inches','#c8321c',30);burst((G.W-80)/2,G.H*.5,['#ffc23a','#c8321c','#fff'],40,320);bump($('score'));score+=pts;say('Full 18 inches. +'+pts);beep(990,.15);size=8;tosses=0;hud();
+      if(played>20){const o=off;off=-(.05+Math.random()*.17);if(Math.abs(off-o)<.04)off=o>-.12?-.2:-.05;setTimeout(()=>say(off<-.14?'Soft dough ball. Sweet spot is lower':'New dough ball. Sweet spot moved'),900)}}}}
   else spin+=dt*2;
   msgT-=dt*1000;tear-=dt*1000;draw(dt);requestAnimationFrame(loop)}
-function start(){size=8;tosses=tears=pies=score=streak=bestStreak=0;PARTS.length=0;FLOATS.length=0;m=0;air=0;t0=0;running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
+function start(){off=0;played=0;size=8;tosses=tears=pies=score=streak=bestStreak=0;PARTS.length=0;FLOATS.length=0;m=0;air=0;t0=0;running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){if(!running)return;running=false;const prev=getHi('toss'),b=setHi('toss',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Apron off';$('ovP').textContent=`You stretched ${pies} full pies for ${score} points with a best streak of ${bestStreak}. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Toss again';$('ov').hidden=false;$('go').focus()}
 $('go').onclick=start;c.addEventListener('pointerdown',toss);
 addEventListener('keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();toss()}});
