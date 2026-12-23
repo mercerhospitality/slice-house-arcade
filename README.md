@@ -23,7 +23,7 @@ Free pizza games from Slice House in Panama City, Florida. No ads, no catch.
 | `common.js` sign-ups | Slice Rewards emails save to the private `ArcadeSignups` list in Wix |
 | `music/` | Background songs (96 kbps MP3, about -16 LUFS, made in Suno). The `TRACKS` list in `common.js` sets which songs each game and the lobby rotate through, newest first. |
 | `widget.html` | Home-page leaderboard widget for slice.house (every game's champion, live score ticker) |
-| `beta.html`, `beta/` | New beta games page and the pizza games still in testing. Don't edit games in `beta/`: run `python3 tools/import-beta.py <test-kitchen folder> <850 games folder>`. The 850 cards turn into links on their own once that site is up |
+| `beta.html`, `beta/` | New beta games page and the pizza games still in testing. Don't edit games in `beta/`: run `python3 tools/import-beta.py <test-kitchen folder> <850 games folder> <driving games folder>`. The 850 cards turn into links on their own once that site is up |
 | `CNAME` | Custom domain `arcade.slice.house` |
 
 Slice House Delivery Rush and 850 Delivery Dash are off the site while they get more work. Everything for them is on the `driving-games` branch.

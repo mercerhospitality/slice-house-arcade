@@ -1,0 +1,175 @@
+/* Shared kit for the Slice House driving games: input, sound, loop, adaptive detail, low-poly builder.
+   Plain script, needs three.min.js first. Everything hangs off window.K. */
+(function(){
+const K=window.K={};
+const $=K.$=s=>document.querySelector(s);
+const clamp=K.clamp=(v,a,b)=>v<a?a:v>b?b:v;
+K.lerp=(a,b,t)=>a+(b-a)*t;
+K.wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+K.rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+K.store={get(k,d){try{const v=localStorage.getItem('shDrive.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('shDrive.'+k,JSON.stringify(v))}catch(e){}}};
+K.calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const opt=K.opt=Object.assign({music:true,sound:true,swap:false,autogas:false,shake:true,tilt:false},K.store.get('opt',{}));opt.tilt=false;
+K.saveOpt=()=>{K.store.set('opt',opt);document.body.dataset.swap=opt.swap?1:0;K.volume()};
+
+/* ================= INPUT =================
+   One set of numbers whatever the player holds: steer -1..1, gas 0..1, brake 0..1, act (drift / drop). */
+const I=K.input={steer:0,gas:0,brake:0,act:false,hit:false,raw:0};
+const keys=new Set(),T={steer:0,gas:0,brake:0,act:false};
+let mode=matchMedia('(pointer:coarse)').matches?'touch':'keys';
+K.mode=()=>mode;
+function setMode(m){if(m===mode)return;mode=m;document.body.dataset.mode=m;K.onmode&&K.onmode(m)}
+const NAME={arrowleft:'L',a:'L',arrowright:'R',d:'R',arrowup:'G',w:'G',arrowdown:'B',s:'B',' ':'A',shift:'A',rt:'G',lt:'B'};let stdPad=false; // triggers come in as keys only from pads the browser can't read in analog
+K.playing=()=>false; // the game replaces this
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();setMode(e.isTrusted?'keys':'pad');
+  if(!K.playing())return;
+  if(stdPad&&(k==='rt'||k==='lt'))return;if(NAME[k]){e.preventDefault();if(NAME[k]==='A'&&!e.repeat&&!keys.has(k))I.hit=true;keys.add(k)}
+  else if(!e.repeat&&K.onkey)K.onkey(k,e)});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const has=n=>{for(const k of keys)if(NAME[k]===n)return true;return false};
+K.release=()=>{keys.clear();T.steer=T.gas=T.brake=0;T.act=false;ptr.clear();I.steer=I.gas=I.brake=I.raw=0;I.act=I.hit=false;paintCtl()};
+const ptr=new Map(); // pointerId -> {zone}
+let S,P,PB={};
+function buildControls(labels){const c=document.createElement('div');c.id='ctl';
+  c.innerHTML='<div id="steer" aria-label="Steer left or right"><b><svg viewBox="0 0 20 20"><path d="M15 1v18L2 10z"/></svg></b><b><svg viewBox="0 0 20 20"><path d="M5 1v18l13-9z"/></svg></b><i></i></div><div id="ped"><button class="d" tabindex="-1">'+labels.act+'</button><button class="b" tabindex="-1">'+labels.brake+'</button><button class="g" tabindex="-1">'+labels.gas+'</button></div>';
+  $('#app').appendChild(c);S=$('#steer');P=$('#ped');PB={gas:P.querySelector('.g'),brake:P.querySelector('.b'),act:P.querySelector('.d')};
+  const down=(el,zone)=>el.addEventListener('pointerdown',e=>{e.preventDefault();ptr.set(e.pointerId,{zone,x:e.clientX,y:e.clientY});try{el.setPointerCapture(e.pointerId)}catch(_){}setMode('touch');read()});
+  down(S,'s');down(P,'p');
+  for(const el of[S,P]){el.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;read()}});
+    for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,e=>{if(ptr.delete(e.pointerId))read()})}}
+/* The steering pad is analog: how far the thumb is from the middle. The pedals follow the thumb, so it can slide from gas to brake. */
+function read(){let st=0,g=0,b=0,a=false;
+  for(const p of ptr.values()){if(p.zone==='s'){const r=S.getBoundingClientRect(),d=(p.x-r.left-r.width/2)/(r.width*.36);st=Math.abs(d)<.12?0:clamp(d,-1,1)}
+    else{let best=null,bd=1e9;for(const k in PB){const r=PB[k].getBoundingClientRect();if(!r.width)continue;const d=Math.hypot(p.x-r.left-r.width/2,p.y-r.top-r.height/2)-r.width/2;if(d<bd){bd=d;best=k}}
+      if(bd<46){if(best==='gas')g=1;if(best==='brake')b=1;if(best==='act')a=true}}}
+  if(a&&!T.act&&K.playing())I.hit=true;T.steer=st;T.gas=g;T.brake=b;T.act=a;paintCtl()}
+function paintCtl(){if(!S)return;const s=S.children;s[0].classList.toggle('on',T.steer<0);s[1].classList.toggle('on',T.steer>0);s[2].style.transform='translateX('+T.steer*60+'px)';for(const k in PB)PB[k].classList.toggle('on',!!T[k])}
+K.controls=buildControls;K.pedals=m=>{P.className=m==='act'?'solo':m==='drive'?'noact':''};
+/* signs are painted on canvases, so wait for the lettering (a few seconds at most) */
+K.boot=fn=>{const w=ms=>new Promise(r=>setTimeout(r,ms));Promise.race([Promise.all(['20px Bowlby','700 20px "Courier Prime"','20px Marker'].map(f=>document.fonts.load(f))),w(3500)]).catch(()=>{}).then(fn)};K.showControls=v=>$('#ctl').classList.toggle('on',v);K.label=(k,t)=>{if(PB[k]&&PB[k].textContent!==t)PB[k].textContent=t};
+/* direct read of the stick and triggers so a controller steers in analog (buttons come through gamepad.js as keys, so remapping still works) */
+function pad(){let o=null;stdPad=false;try{for(const g of navigator.getGamepads?navigator.getGamepads():[]){if(!g||g.mapping!=='standard')continue;stdPad=true;const x=g.axes[0]||0,dz=.16,v=Math.abs(x)<dz?0:Math.sign(x)*(Math.abs(x)-dz)/(1-dz);const val=i=>{const b=g.buttons[i];return b?b.value:0};
+    if(v||val(6)>.06||val(7)>.06)setMode('pad');o={s:Math.sign(v)*Math.pow(Math.abs(v),1.35),rt:val(7),lt:val(6)};if(v)break}}catch(e){}return o}
+/* optional tilt: off by default, level is wherever the player holds it when it is switched on */
+let tiltV=0,tiltZero=null,tiltSeen=false;
+const angOf=e=>{const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;return a===90?e.beta:a===-90||a===270?-e.beta:a===180?-e.gamma:e.gamma};
+function onTilt(e){if(e.gamma==null)return;tiltSeen=true;const v=angOf(e);if(tiltZero==null)tiltZero=v;const d=v-tiltZero;tiltV=Math.abs(d)<2.5?0:clamp((d-Math.sign(d)*2.5)/22,-1,1)}
+K.tilt=async on=>{if(!on){removeEventListener('deviceorientation',onTilt);opt.tilt=false;tiltV=0;return true}
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch(e){return false}
+  tiltSeen=false;tiltZero=null;addEventListener('deviceorientation',onTilt);await new Promise(r=>setTimeout(r,600));if(!tiltSeen){removeEventListener('deviceorientation',onTilt);return false}opt.tilt=true;return true};
+K.recenter=()=>{tiltZero=null};
+let ramp=0;
+K.readInput=dt=>{const g=pad(),k=(has('R')?1:0)-(has('L')?1:0);
+  // keys and D-pad ease in so a tap is a nudge and a hold is full lock
+  if(k)ramp=clamp(ramp+k*dt*(ramp*k<0?14:5.5),-1,1);else ramp=Math.abs(ramp)<dt*9?0:ramp-Math.sign(ramp)*dt*9;
+  let s=T.steer||(g&&g.s)||0;if(!s)s=ramp;if(!s&&opt.tilt)s=tiltV;I.steer=clamp(s,-1,1);
+  I.gas=Math.max(T.gas,has('G')?1:0,g?g.rt:0);I.brake=Math.max(T.brake,has('B')?1:0,g?g.lt:0);
+  I.act=T.act||has('A');if(opt.autogas&&!I.brake)I.gas=1;return I};
+/* never keep a pedal down after a call, app switch or turn of the device */
+for(const t of['blur','pagehide','orientationchange'])addEventListener(t,()=>K.release());
+document.addEventListener('visibilitychange',()=>{K.release();if(document.hidden)K.onhide&&K.onhide();K.volume()});
+addEventListener('blur',()=>K.onhide&&K.onhide());
+for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(!e.target.closest||!e.target.closest('.overlay,button,a'))e.cancelable&&e.preventDefault()},{passive:false});
+for(const t of['gesturestart','gesturechange','dblclick','contextmenu','selectstart','dragstart'])document.addEventListener(t,e=>e.preventDefault());
+const PR={touch:{gas:'GAS',brake:'BRAKE',steer:'the arrows'},keys:{gas:'<kbd>↑</kbd>',brake:'<kbd>↓</kbd>',steer:'<kbd>←</kbd> <kbd>→</kbd>',act:'<kbd>Space</kbd>',pause:'<kbd>P</kbd>',again:'<kbd>R</kbd>'},pad:{gas:'<kbd>A</kbd> or <kbd>RT</kbd>',brake:'<kbd>B</kbd> or <kbd>LT</kbd>',steer:'the stick or D-pad',act:'<kbd>X</kbd> or <kbd>RB</kbd>',pause:'<kbd>Start</kbd>',again:'<kbd>Y</kbd>'}};
+K.prompt=n=>(PR[mode][n])||(PB[n]?PB[n].textContent:'');
+window.PAD_PROFILE={name:document.title,keys:{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',a:'w',rt:'rt',b:'s',lt:'lt',x:' ',r:' ',l:' ',y:'r',start:'p'},help:{a:'Gas',rt:'Gas (analog)',b:'Brake / reverse',lt:'Brake / reverse',x:'Drift / drop',r:'Drift / drop',l:'Drift / drop',y:'Retry',start:'Pause'}};
+
+/* ================= SOUND ================= */
+let ac=null,master,mus,sfx,el=null,eng=null,skid=null;const buf={};
+K.audio=()=>{if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{ac=new A()}catch(e){return}
+  master=ac.createGain();master.connect(ac.destination);mus=ac.createGain();sfx=ac.createGain();mus.connect(master);sfx.connect(master);K.volume();
+  for(const n of K.sounds||[])fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>buf[n]=b).catch(()=>{});
+  if(K.song){el=new Audio('snd/'+K.song+'.mp3');el.loop=true;try{ac.createMediaElementSource(el).connect(mus)}catch(e){}el.play().catch(()=>{})}
+  // engine: two detuned oscillators through a filter; tyres: looped noise
+  const o1=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o1.type='sawtooth';o2.type='square';f.type='lowpass';g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);g.connect(sfx);o1.start();o2.start();eng={o1,o2,f,g};
+  const nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const n=ac.createBufferSource(),bf=ac.createBiquadFilter(),sg=ac.createGain();n.buffer=nb;n.loop=true;bf.type='bandpass';bf.frequency.value=1500;bf.Q.value=1.4;sg.gain.value=0;n.connect(bf);bf.connect(sg);sg.connect(sfx);n.start();skid={g:sg,f:bf}};
+for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,()=>K.audio(),true);
+K.volume=()=>{if(!ac)return;const off=document.hidden;mus.gain.value=opt.music&&!off?.34:0;sfx.gain.value=opt.sound&&!off?1:0;if(el){if(off||!opt.music)el.pause();else el.play().catch(()=>{})}};
+K.duck=v=>{if(ac&&opt.music)mus.gain.setTargetAtTime(v?.14:.34,ac.currentTime,.15)};
+K.play=(n,v=.6,rate=1)=>{if(!ac||!buf[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(sfx);s.start()};
+K.tone=(f,d=.12,type='triangle',v=.16,when=0,to)=>{if(!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(sfx);o.start(t);o.stop(t+d+.02)};
+K.engine=(rpm,load,vol)=>{if(!eng||ac.state!=='running')return;const t=ac.currentTime;eng.o1.frequency.setTargetAtTime(38+rpm*92,t,.04);eng.o2.frequency.setTargetAtTime(19.3+rpm*46,t,.04);eng.f.frequency.setTargetAtTime(240+rpm*700+load*620,t,.06);eng.g.gain.setTargetAtTime(vol*(.045+load*.04),t,.06)};
+K.skid=v=>{if(skid&&ac.state==='running'){skid.g.gain.setTargetAtTime(v*.13,ac.currentTime,.04);skid.f.frequency.setTargetAtTime(1100+v*700,ac.currentTime,.05)}};
+K.buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}try{for(const g of navigator.getGamepads())g&&g.vibrationActuator&&mode==='pad'&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms*3,strongMagnitude:Math.min(1,ms/60),weakMagnitude:.4})}catch(e){}};
+
+/* ================= VIEW + LOOP + ADAPTIVE DETAIL ================= */
+K.view=()=>{const cv=$('#gl');let r;try{r=new THREE.WebGLRenderer({canvas:cv,antialias:(window.devicePixelRatio||1)<2,powerPreference:'high-performance'})}catch(e){return null}
+  r.outputColorSpace=THREE.SRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;K.r=r;
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();K.onhide&&K.onhide()});return r};
+const PRS=[2,1.6,1.25,1,.75];
+K.q={level:0,low:false};let qi=0,qLock=false,ema=16,slow=0,fast=0;
+K.fit=()=>{const a=$('#app'),w=a.clientWidth,h=a.clientHeight;if(!w||!h)return;K.W=w;K.H=h;const tab=Math.min(w,h)>=600;document.body.dataset.tab=tab?1:0;
+  // tablets get bigger controls, set further in and up where the hands hold the device
+  const u=tab?1.32:h<400?.86:w<345?.74:w<440?.86:1;document.documentElement.style.setProperty('--u',u);
+  K.r.setPixelRatio(Math.min(window.devicePixelRatio||1,PRS[qi]));K.r.setSize(w,h,false);K.onfit&&K.onfit(w,h)};
+K.setQ=i=>{qi=clamp(i,0,PRS.length-1);K.q.level=qi;K.q.low=qi>=3;K.fit();K.onq&&K.onq(qi)};
+let lagRun=0,lagMs=0;function adapt(ms){
+  // One long gap is a tab switch; three in a row is a struggling device.
+  if(ms>200){if(++lagRun<3)return;ms=200}else lagRun=0;ema+=(ms-ema)*.06;if(ema>21)lagMs+=ms;else lagMs=0;
+  if(lagMs>1500&&ms>45&&qi<PRS.length-1){lagMs=slow=0;ema=16;qLock=true;K.setQ(qi+1);return}
+  if(ema>21){fast=0;if(++slow>40&&qi<PRS.length-1){slow=0;ema=16;K.setQ(qi+1);if(K._up)qLock=true}}else{slow=0;if(ema<17.6&&!qLock&&qi>0&&++fast>900){fast=0;K._up=1;K.setQ(qi-1)}}}
+K.STEP=1/120;
+K.run=(step,draw)=>{let last=0,acc=0;
+  K.frame=now=>{let dt=(now-last)/1000;last=now;if(!(dt>0))dt=.016;if(!K.noAdapt)adapt(dt*1000);dt=Math.min(dt,.1);acc+=dt;let n=0;
+    while(acc>=K.STEP&&n++<12){step(K.STEP);acc-=K.STEP}if(n>=12)acc=0;draw(acc/K.STEP,dt)};
+  const loop=t=>{if(!K.stopLoop)K.frame(t);requestAnimationFrame(loop)};
+  new ResizeObserver(()=>K.fit()).observe($('#app'));if(window.visualViewport)visualViewport.addEventListener('resize',()=>K.fit());K.setQ((navigator.hardwareConcurrency||8)<=3?2:(navigator.deviceMemory||8)<=3?2:1);requestAnimationFrame(loop)};
+
+/* ================= LOW-POLY BUILDER: everything static is baked into a few meshes ================= */
+const V=THREE.Vector3,col=new THREE.Color();
+const C=K.C=c=>{if(Array.isArray(c))return c;col.set(c);return[col.r,col.g,col.b]}; // linear
+K.mul=(c,f)=>C(c).map(v=>v*f);
+K.mix=(a,b,t)=>{a=C(a);b=C(b);return a.map((v,i)=>v+(b[i]-v)*t)};
+class Bld{constructor(){this.p=[];this.n=[];this.c=[];this.m=[1,0,0,0];this.st=[];this.y=0} // m: cos sin x z
+  push(x,z,r=0,y=0){this.st.push([this.m,this.y]);const[c,s,X,Z]=this.m,c2=Math.cos(r),s2=Math.sin(r);this.m=[c*c2-s*s2,s*c2+c*s2,X+x*c+z*s,Z-x*s+z*c];this.y+=y;return this}
+  pop(){[this.m,this.y]=this.st.pop();return this}
+  at(x,z){const[c,s,X,Z]=this.m;return[X+x*c+z*s,Z-x*s+z*c]}
+  tri(a,b,d,ca,cb=ca,cd=ca){const w=[a,b,d].map(q=>{const[x,z]=this.at(q[0],q[2]);return[x,q[1]+this.y,z]});const ux=w[1][0]-w[0][0],uy=w[1][1]-w[0][1],uz=w[1][2]-w[0][2],vx=w[2][0]-w[0][0],vy=w[2][1]-w[0][1],vz=w[2][2]-w[0][2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;w.forEach((q,i)=>{this.p.push(...q);this.n.push(nx,ny,nz);this.c.push(...[ca,cb,cd][i])})}
+  quad(a,b,c,d,k,k2=k){this.tri(a,b,c,k,k,k2);this.tri(a,c,d,k,k2,k2)} // a,b = low edge, c,d = high edge
+  /* box standing on y, centred on x,z. top: scale of the top face (taper). ao darkens the foot. */
+  box(x,y,z,w,h,d,c,o={}){c=C(c);const f=o.ao==null?.8:o.ao,lo=c.map(v=>v*f),tx=(o.tx==null?1:o.tx)*w/2,tz=(o.tz==null?1:o.tz)*d/2,sx=o.sx||0,sz=o.sz||0;w/=2;d/=2;
+    const A=[x-w,y,z-d],B=[x+w,y,z-d],E=[x+w,y,z+d],F=[x-w,y,z+d],a=[x-tx+sx,y+h,z-tz+sz],b=[x+tx+sx,y+h,z-tz+sz],e=[x+tx+sx,y+h,z+tz+sz],g=[x-tx+sx,y+h,z+tz+sz];
+    this.quad(F,E,e,g,lo,c);this.quad(E,B,b,e,lo,c);this.quad(B,A,a,b,lo,c);this.quad(A,F,g,a,lo,c);const t=o.top?C(o.top):c;this.quad(g,e,b,a,t);if(o.bot)this.quad(A,B,E,F,lo);return this}
+  gable(x,y,z,w,h,d,c,wall){c=C(c);wall=C(wall||c);w/=2;d/=2;const l=[x-w,y,z+d],r=[x+w,y,z+d],L=[x-w,y,z-d],R=[x+w,y,z-d],p=[x-w,y+h,z],q=[x+w,y+h,z],dk=K.mul(c,.88);this.quad(l,r,q,p,dk,c);this.quad(R,L,p,q,dk,c);this.tri(r,R,q,wall);this.tri(L,l,p,wall);return this}
+  hip(x,y,z,w,h,d,c,k=.35){c=C(c);w/=2;d/=2;const l=[x-w,y,z+d],r=[x+w,y,z+d],L=[x-w,y,z-d],R=[x+w,y,z-d],e=Math.max(0,w-d*(1-k)-.1),p=[x-e,y+h,z],q=[x+e,y+h,z],dk=K.mul(c,.84);this.quad(l,r,q,p,dk,c);this.quad(R,L,p,q,dk,c);this.tri(r,R,q,dk,dk,c);this.tri(L,l,p,dk,dk,c);return this}
+  cyl(x,y,z,r,h,c,o={}){c=C(c);const n=o.n||7,r2=o.r2==null?r:o.r2,lo=K.mul(c,o.ao||.8),sx=o.sx||0,sz=o.sz||0,t=o.top?C(o.top):c;for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,p=(R,q,Y,s)=>[x+Math.cos(q)*R+s*sx,Y,z-Math.sin(q)*R+s*sz];
+      if(r2>0){this.quad(p(r,a,y,0),p(r,b,y,0),p(r2,b,y+h,1),p(r2,a,y+h,1),lo,c);this.tri([x+sx,y+h,z+sz],p(r2,a,y+h,1),p(r2,b,y+h,1),t)}else this.tri(p(r,a,y,0),p(r,b,y,0),[x+sx,y+h,z+sz],lo,lo,c)}return this}
+  /* wheel / log lying along x */
+  log(x,y,z,r,w,c,hub,n=10){c=C(c);for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,p=(X,q,R=r)=>[X,y+Math.sin(q)*R,z+Math.cos(q)*R];this.quad(p(x+w/2,a),p(x+w/2,b),p(x-w/2,b),p(x-w/2,a),c);
+      for(const s of[1,-1]){const X=x+s*w/2,o=[X,y,z],h=C(hub||c);const A=p(X,a),B=p(X,b);s>0?this.tri(o,B,A,h,c,c):this.tri(o,A,B,h,c,c)}}return this}
+  blob(x,y,z,r,c,o={}){c=C(c);const sy=o.sy||1,rows=o.rows||4,n=o.n||7,dk=K.mul(c,.66);const p=(i,j)=>{const v=i/rows*Math.PI,u=(j+(i%2)*.5)/n*6.2832,k=r*(1+(o.j||0)*Math.sin(j%n*5.3+i*3.1+x));return[x+Math.sin(v)*Math.cos(u)*k,y-Math.cos(v)*r*sy,z-Math.sin(v)*Math.sin(u)*k]},s=i=>K.mix(dk,c,Math.min(1,i/rows*1.25));
+    for(let i=0;i<rows;i++)for(let j=0;j<n;j++){const a=p(i,j),b=p(i,j+1),d=p(i+1,j+1),e=p(i+1,j);if(i===0)this.tri(a,d,e,s(0),s(1),s(1));else if(i===rows-1)this.tri(a,b,e,s(i),s(i),s(i+1));else this.quad(a,b,d,e,s(i),s(i+1))}return this}
+  flat(x,z,w,d,y,c,r=0){c=C(c);this.push(x,z,r);w/=2;d/=2;this.quad([-w,y,d],[w,y,d],[w,y,-d],[-w,y,-d],c);return this.pop()}
+  disc(x,z,r,y,c,n=16,r0=0){c=C(c);for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,p=(R,q)=>[x+Math.cos(q)*R,y,z-Math.sin(q)*R];r0?this.quad(p(r,a),p(r,b),p(r0,b),p(r0,a),c):this.tri([x,y,z],p(r,a),p(r,b),c)}return this}
+  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(this.p),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(this.n),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(this.c),3));g.computeBoundingSphere();return g}
+  mesh(o={}){const m=new THREE.Mesh(this.geo(),o.basic?K.basic:K.lam);m.castShadow=o.cast!==false&&!o.basic;m.receiveShadow=!o.basic;if(!o.live){m.matrixAutoUpdate=false}return m}}
+K.Bld=Bld;K.lam=new THREE.MeshLambertMaterial({vertexColors:true,shadowSide:THREE.DoubleSide});K.basic=new THREE.MeshBasicMaterial({vertexColors:true});
+/* one shared picture sheet for every sign, drawn once */
+const AT=1024;K.sheet=document.createElement('canvas');K.sheet.width=K.sheet.height=AT;const X=K.sheet.getContext('2d');let ax=0,ay=0,ah=0;
+K.tex=new THREE.CanvasTexture(K.sheet);K.tex.colorSpace=THREE.SRGBColorSpace;K.tex.anisotropy=4;
+K.signMat=new THREE.MeshLambertMaterial({map:K.tex,alphaTest:.45,emissive:'#ffffff',emissiveMap:K.tex,emissiveIntensity:.28});K.signLit=new THREE.MeshBasicMaterial({map:K.tex,alphaTest:.45});
+K.art=(w,h,fn)=>{if(ax+w>AT){ax=0;ay+=ah+4;ah=0}const r={x:ax,y:ay,w,h};X.save();X.translate(ax,ay);X.beginPath();X.rect(0,0,w,h);X.clip();fn(X,w,h);X.restore();ax+=w+4;ah=Math.max(ah,h);K.tex.needsUpdate=true;return r};
+K.words=(txt,bg,fg,o={})=>K.art(o.w||256,o.h||64,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);if(o.edge){x.strokeStyle=o.edge;x.lineWidth=6;x.strokeRect(3,3,w-6,h-6)}x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';let s=o.size||h*.6;do{x.font=o.font?o.font.replace('$',s):s+'px Bowlby,Impact,sans-serif';s-=2}while(x.measureText(txt).width>w-18&&s>8);x.fillText(txt,w/2,h/2+h*.04)});
+class Signs{constructor(){this.p=[];this.n=[];this.u=[]}
+  /* picture r on a wall: centre x,y,z in builder b's current frame, size w,h, facing angle f (0 = +z); up=true lays it flat */
+  add(b,r,x,y,z,w,h,f=0,up){const u0=r.x/AT,u1=(r.x+r.w)/AT,v1=1-r.y/AT,v0=1-(r.y+r.h)/AT,c=Math.cos(f),s=Math.sin(f);
+    const q=[[-w/2,-h/2,u0,v0],[w/2,-h/2,u1,v0],[w/2,h/2,u1,v1],[-w/2,h/2,u0,v1]].map(([a,e,u,v])=>{const lx=up?x+a*c-e*s*1:x+a*c,lz=up?z-a*s-e*c:z-a*s,ly=up?y:y+e;const[X,Z]=b.at(lx,lz);return[X,ly+b.y,Z,u,v]});
+    const[mc,ms]=b.m,nx=up?0:s,nz=up?0:c,N=[nx*mc+nz*ms,up?1:0,-nx*ms+nz*mc];for(const i of[0,1,2,0,2,3]){this.p.push(q[i][0],q[i][1],q[i][2]);this.n.push(...N);this.u.push(q[i][3],q[i][4])}}
+  mesh(lit){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(this.p),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(this.n),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(this.u),2));const m=new THREE.Mesh(g,lit?K.signLit:K.signMat);m.receiveShadow=!lit;return m}}
+K.Signs=Signs;
+/* particles: one pooled instanced mesh, thinned out when the device struggles */
+K.puffs=(scene,max=140)=>{const b=new Bld();b.blob(0,0,0,.5,'#ffffff',{rows:3,n:5});const g=b.geo();g.deleteAttribute('color');const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({emissive:0x333333}),max);m.frustumCulled=false;m.count=0;m.setColorAt(0,new THREE.Color(1,1,1));scene.add(m);const L=[];const M=new THREE.Matrix4();
+  return{add(x,y,z,o){if(L.length>=(K.q.low?max*.35:max))return;L.push(Object.assign({x,y,z,vx:0,vy:0,vz:0,g:0,t:0,life:.6,s:.5,grow:1,c:new THREE.Color('#ffffff')},o))},
+    burst(x,y,z,cols,n=18,sp=5){for(let i=0;i<(K.q.low?n/2:n);i++){const a=Math.random()*6.28,v=sp*(.4+Math.random());this.add(x,y,z,{vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:3+Math.random()*sp,g:14,life:.8+Math.random()*.5,s:.28+Math.random()*.2,grow:0,c:new THREE.Color(cols[i%cols.length])})}},
+    step(dt){for(let i=L.length;i--;){const p=L[i];p.t+=dt;if(p.t>p.life){L[i]=L[L.length-1];L.pop();continue}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.g&&p.y<.1){p.y=.1;p.vy*=-.35;p.vx*=.7;p.vz*=.7}}
+      m.count=L.length;for(let i=0;i<L.length;i++){const p=L[i],k=p.t/p.life,s=p.s*(1+p.grow*k*1.6)*(k>.6?(1-k)/.4:1);M.makeScale(s,s,s);M.setPosition(p.x,p.y,p.z);m.setMatrixAt(i,M);m.setColorAt(i,p.c)}m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true},clear(){L.length=0;m.count=0}}};
+/* settings rows, used on the pause card */
+K.settings=box=>{const rows=[['music','Music'],['sound','Sound effects'],['autogas','Auto gas'],['swap','Swap sides (steer on the right)'],['shake','Camera shake'],['tilt','Tilt steering']];
+  const draw=msg=>{box.innerHTML=rows.map(([k,n])=>'<button type="button" data-k="'+k+'" aria-pressed="'+!!opt[k]+'"><span>'+n+(k==='tilt'?'<br><small style="font-weight:400">'+(msg||(opt.tilt?'Level is how you held it just now':'Off unless you want it'))+'</small>':'')+'</span><b>'+(opt[k]?'On':'Off')+'</b></button>').join('')+(opt.tilt?'<button type="button" data-k="cal"><span>Set level again</span><b>Set</b></button>':'')};
+  box.className='set';draw();box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;let msg='';if(k==='cal'){K.recenter();msg='Level set'}else if(k==='tilt'){const on=!opt.tilt;if(!await K.tilt(on)&&on)msg='Not available on this device or page'}else{opt[k]=!opt[k];K.saveOpt()}draw(msg);const f=box.querySelector('[data-k='+k+']');f&&f.focus()}};
+document.body.dataset.mode=mode;document.body.dataset.swap=opt.swap?1:0;
+})();

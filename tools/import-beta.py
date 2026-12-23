@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy the pizza test games into beta/ and get them ready for the public beta page.
 
-    python3 tools/import-beta.py <test-kitchen folder> [<850 games folder>]
+    python3 tools/import-beta.py <test-kitchen folder> [<850 games folder>] [<driving games folder>]
 
 Run it again whenever a test game changes, then bump VERSION in sw.js.
 It only writes inside beta/. Songs the arcade already has are played from music/.
@@ -11,6 +11,7 @@ import hashlib, pathlib, re, shutil, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'beta'
 GAMES = ['rail', 'last', 'proof', 'pinball', 'counter', 'bandit', 'twotag', 'patio', 'split', 'drop', 'cut', 'sort', 'beat', 'escape', 'runaway']
+DRIVING = ['pie-or-die', 'no-contact']
 SHARED = ['kit.css', 'kit.js', 'kit3.js', 'gamepad.js', 'charts.js', 'lib/three.min.js', 'logo.png']
 
 def main():
@@ -56,6 +57,20 @@ def main():
         for d in sorted(pathlib.Path(sys.argv[2]).iterdir()):
             if (d / 'cover.jpg').exists():
                 shutil.copyfile(d / 'cover.jpg', OUT / 'covers' / f'850-{d.name}.jpg')
+    if len(sys.argv) > 3:
+        for g in DRIVING:
+            shutil.rmtree(OUT / g, ignore_errors=True)
+            shutil.copytree(pathlib.Path(sys.argv[3]) / g, OUT / g)
+            shutil.move(OUT / g / 'cover.jpg', OUT / 'covers' / f'{g}.jpg')
+            (OUT / g / 'three.min.js').unlink()   # same file as beta/lib/three.min.js
+            page = OUT / g / 'index.html'
+            h = page.read_text().replace('href="../"', 'href="../../beta.html"').replace('"three.min.js"', '"../lib/three.min.js"')
+            def stamp(m):
+                f = OUT / g / m.group(2)
+                return f'{m.group(1)}"{m.group(2)}?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}"'
+            h = re.sub(r'(src=|href=)"([\w./-]+\.(?:js|css))"', stamp, h)
+            h = h.replace('</body>', f'<script src="../beta.js?v={tag["beta.js"]}" defer></script></body>', 1)
+            page.write_text(h)
     print(f'{len(GAMES)} pizza games copied into beta/')
 
 if __name__ == '__main__':

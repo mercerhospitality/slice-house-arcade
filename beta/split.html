@@ -117,4 +117,4 @@ window.T={make,PM,SP,LV,begin,Z:()=>Z,st:()=>({at,sauce,burns,over,sel}),solve()
 check(n){const r=[];for(let lv=0;lv<3;lv++){let fr={},fail=0,mx=0,mc=0,sc=0,dup=0;for(let s=0;s<n;s++){const a=performance.now(),z=make(s*7+3,lv,s%7);mx=Math.max(mx,performance.now()-a);if(!z){fail++;fr[s%7]=(fr[s%7]||0)+1;continue}let k=0;for(const q of PM)for(const m of z.base?SP:[0])if(z.rule[1](q,z.K)&&z.C.every(c=>c.f(q,m)))k++;if(k!==1)dup++;mc=Math.max(mc,z.C.length);sc+=z.C.length}r.push({lv,fr,fail,notUnique:dup,avgNotes:+(sc/n).toFixed(1),maxNotes:mc,slowestMs:Math.round(mx)})}return r}};
 }
 </script>
-<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Split Ticket'}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=3a20545d" defer></script></body></html>
+<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Split Ticket'}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=f5580318" defer></script></body></html>
