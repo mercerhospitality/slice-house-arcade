@@ -25,7 +25,7 @@ const $=id=>document.getElementById(id);
 const c=$('kc');let G=fit(c);
 let held=null,canHold=true,streak=0;
 let tins,cur,nxt,lane=1,p=0,fast=false,score=0,pies=0,strikes=0,running=false,last=0,flash=[0,0,0,0],flashC=['','','',''];
-const level=()=>1+Math.floor(pies/4),dropMs=()=>Math.max(1000,3000-(level()-1)*320);
+let elapsed=0;const level=()=>1+Math.floor(pies/4),dropMs=()=>Math.max(380,2900*Math.pow(.86,level()-1)*Math.pow(.93,elapsed/30000)); /* keeps speeding up past level 8 */
 const name=t=>t==='cheese'?'Cheese':TOPS[t].n;
 function pick(){if(Math.random()<.12)return'cheese';const n=Math.min(6,2+level());return TKEYS[(Math.random()*n)|0]}
 function geo(){const {W,H}=G,lw=W/4,R=Math.min(lw*.42,H*.17);return{lw,R,cy:H-R-28,top:H-R*2-40}}
@@ -46,13 +46,13 @@ function land(){const t=tins[lane];t.push(cur);const ks=new Set(t.filter(k=>k!==
   else if(t.length===6){const lv0=level();streak++;const pts=((ks.size<=1?600:225)+(level()-1)*100)*Math.min(3,streak);score+=pts;pies++;burst(cx,cy,['#ffc23a','#c8321c','#3f8a3a','#fff'],36,300);floatText(cx,cy-R-10,(ks.size<=1?'Perfect pie +':'Half and half +')+pts,'#ffc23a',22);if(streak>1)floatText(G.W/2,G.H*.35,'Streak x'+Math.min(3,streak),'#fff',30);bump($('score'));if(level()>lv0){floatText(G.W/2,G.H*.25,'Level '+level()+', faster','#ffc23a',30);jingle()}tins[lane]=[];flash[lane]=500;flashC[lane]=ks.size<=1?'#ffc23a':'#7fbf6a';playHit('boxclose',.32);beep(660,.1);setTimeout(()=>beep(990,.15),90)}
   else{score+=10;playHit('clank',.13,()=>beep(300,.05),vary())}
   cur=nxt;nxt=pick();p=0;fast=false;hud();if(strikes>=3)end()}
-function loop(now){if(!running)return;const dt=Math.min(50,now-last);last=now;
+function loop(now){if(!running)return;const dt=Math.min(50,now-last);last=now;elapsed+=dt;
   p+=dt/dropMs()*(fast?9:1);for(let i=0;i<4;i++)flash[i]=Math.max(0,flash[i]-dt);
   if(p>=1)land();draw(dt/1000);if(running)requestAnimationFrame(loop)}
 function move(d){if(!running)return;lane=Math.max(0,Math.min(3,lane+d));beep(220,.03);draw()}
 function slam(){if(running)fast=true}
 function hold(){if(!running||!canHold||fast)return;canHold=false;if(held){[held,cur]=[cur,held]}else{held=cur;cur=nxt;nxt=pick()}p=0;beep(520,.05,'triangle');hud()}
-function start(){tins=[[],[],[],[]];score=pies=strikes=0;held=null;canHold=true;streak=0;PARTS.length=0;FLOATS.length=0;lane=1;p=0;fast=false;cur=pick();nxt=pick();running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
+function start(){elapsed=0;tins=[[],[],[],[]];score=pies=strikes=0;held=null;canHold=true;streak=0;PARTS.length=0;FLOATS.length=0;lane=1;p=0;fast=false;cur=pick();nxt=pick();running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){running=false;const prev=getHi('stack'),b=setHi('stack',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;
   $('ovT').textContent='Kitchen closed';$('ovP').textContent=`You finished ${pies} pies for ${score} points. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Play again';$('ov').hidden=false;$('go').focus()}
 $('go').onclick=start;$('lb').onclick=()=>move(-1);$('rb').onclick=()=>move(1);$('db').onclick=slam;$('hb').onclick=hold;
