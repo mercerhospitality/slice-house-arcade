@@ -20,7 +20,7 @@
 <div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Combo</span><b id="combo">x1.0</b></div><div class="stat"><span>Strikes</span><b id="strikes">○○○</b></div><div class="stat"><span>Served</span><b id="served">0</b></div><div class="stat"><span>Level</span><b id="lvl">1</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
 <div class="board">
 <div class="stage"><canvas id="sc" aria-label="The Slice House counter: customers with orders, the base pie rack, the make line and the oven"></canvas><div class="pop" id="pop"></div>
-<div class="overlay" id="ov"><div><h2 id="ovT">Lunch rush</h2><p id="ovP">Customers walk up with their order. Grab a Red Sauce or Oil &amp; Garlic slice from the rack (shredded mozzarella already on), top it on the make line, then fire it in the oven. Pull it when it turns golden, not raw and not burnt, and hand it to whoever ordered it. Fast, perfect slices build your combo and tips. Three walkouts ends the rush.</p><button class="btn pri" id="go">Open the doors</button></div></div>
+<div class="overlay" id="ov"><div><h2 id="ovT">Lunch rush</h2><p id="ovP">Customers walk up with their order. Grab a Red Sauce or Oil &amp; Garlic slice from the rack (shredded mozzarella already on), top it on the make line, then fire it in the oven. Pull it when it turns golden, not raw and not burnt, and hand it to whoever ordered it. Fast, perfect slices build your combo and tips. Three walkouts ends the rush.</p><div class="row" style="justify-content:center"><button class="btn pri" id="go">Open the doors</button><button class="btn" id="weeds" title="Hard mode: you pick who gets each slice">In the Weeds (hard)</button></div><p style="font-size:13px;margin:10px 0 0;opacity:.85">In the Weeds: the line is longer from the start, orders are bigger, and nothing hands itself off. Pull a slice, then tap the customer it belongs to (keys Z C V B N). 1.5x points.</p></div></div>
 </div>
 <div class="ctl">
 <div class="row"><span class="lbl">Base (A S)</span><button class="btn base" data-b="red">Red Sauce</button><button class="btn base" data-b="og">Oil &amp; Garlic</button><button class="btn" id="trash">Trash (X)</button></div>
@@ -42,7 +42,7 @@ const baked=k=>({...BASES[k].o,shred:0,cheese:2});
 const WHO=['Marcus','Jen','Coach Ray','Tasha','Big Mike','Ana','Deshawn','Kelly','Pops','Rosa','Tyler','Bri','Hank','Lupe','Dre','Mo','Gina','Sal'];
 const SKIN=['#f1c9a5','#d9a47c','#b97a52','#8d5a3a','#5e3b26'],SHIRT=['#2f6fb0','#3f7f4f','#e0a91f','#6a2c8f','#f08a24','#2b3036','#c8321c','#e7e2d6'],HAIR=['#1e1612','#4a2c1a','#8a5a2a','#d9b26a','#6b6b6b'];
 const BAKE_OK=2.4,BAKE_BURN=4.6,BAKE_ASH=6.5;
-let custs=[],cur=null,ovens=[null,null],score=0,combo=0,strikes=0,served=0,running=false,last=0,spawnT=0,nid=1,lastLvl=1,hits=[],t=0;
+let custs=[],cur=null,ovens=[null,null],score=0,combo=0,strikes=0,served=0,running=false,last=0,spawnT=0,nid=1,lastLvl=1,hits=[],t=0,weeds=false,held=null;
 $('best').textContent=getHi('rush');
 const RT=[...TKEYS,'cheese'],RN=k=>TOPS[k]||{n:'Extra cheese',c:'#f6cf5a'};
 /* extra cheese: melty mozzarella blobs drawn like any other topping */
@@ -53,13 +53,15 @@ function cheeseSprites(){buildSprites();if(TSPR.cheese)return;TSPR.cheese=[0,1,2
   return c})}
 cheeseSprites();$('tops').innerHTML=RT.map((k,i)=>`<button class="btn" data-t="${k}">${i+1} ${RN(k).n}</button>`).join('');
 const level=()=>1+Math.floor(served/5);
+/* the rush never levels off: every minute the door opens a bit more often and people wait a bit less */
+const gap=()=>weeds?Math.max(1.5,5.6-level()*.3-t*.016):Math.max(1.1,7.2-level()*.35-t*.028),patience=()=>weeds?Math.max(10,28-level()*1.1-t*.035):Math.max(9,30-level()*1.2-t*.06);
 function L(){const {W,H}=G,ph=W<640;
   return ph?{ph,custY:H*.24,counter:H*.4,board:{x:W*.5,y:H*.66,r:Math.min(W*.16,H*.13)},rack:{x:W*.02,y:H*.47,w:W*.22,h:H*.36},oven:{x:W*.76,y:H*.47,w:W*.22,h:H*.36},bins:{x:W*.03,y:H*.86,w:W*.94,h:H*.11},spots:4}
            :{ph,custY:H*.32,counter:H*.5,board:{x:W*.5,y:H*.7,r:Math.min(W*.1,H*.15)},rack:{x:W*.03,y:H*.56,w:W*.17,h:H*.4},oven:{x:W*.78,y:H*.56,w:W*.19,h:H*.4},bins:{x:W*.24,y:H*.88,w:W*.52,h:H*.1},spots:5}}
 /* ---------- customers ---------- */
 function newCust(){const lay=L(),taken=new Set(custs.map(c2=>c2.spot));const free=[...Array(lay.spots).keys()].filter(i=>!taken.has(i));if(!free.length)return;
-  const lv=level(),n=Math.min(3,Math.floor(Math.random()*(1+Math.min(lv,3)))+(lv>4?1:0)),tops=[...RT].sort(()=>Math.random()-.5).slice(0,n).sort();
-  const r=Math.random(),base=r<.5?'og':'red',vip=lv>=2&&Math.random()<.16,dur=Math.max(19,37-lv*1.5)*(vip?.75:1);
+  const lv=level(),n=Math.min(lv>8||weeds?4:3,Math.floor(Math.random()*(1+Math.min(lv,3)))+(lv>4?1:0)+(lv>10&&Math.random()<.4?1:0)),tops=[...RT].sort(()=>Math.random()-.5).slice(0,n).sort();
+  const r=Math.random(),base=r<.5?'og':'red',vip=lv>=2&&Math.random()<.16,dur=patience()*(vip?.75:1);
   const spot=free[(Math.random()*free.length)|0];
   custs.push({id:nid++,spot,base,tops,vip,dur,left:dur,who:WHO[(Math.random()*WHO.length)|0],skin:SKIN[(Math.random()*5)|0],shirt:SHIRT[(Math.random()*8)|0],hair:HAIR[(Math.random()*5)|0],cap:Math.random()<.3,x:-60,state:'in',mood:1,ph:Math.random()*6});
   beep(880,.06,'triangle');live()}
@@ -129,6 +131,7 @@ function bins(x){const {x:bx,y:by,w,h}=L().bins,n=RT.length,bw=w/n;x.fillStyle='
     x.fillStyle='rgba(0,0,0,.55)';rr(x,X+bw/2-9,by+h-14,18,13,4);x.fill();x.fillStyle='#fff';x.font='bold 10px Rubik,sans-serif';x.textAlign='center';x.fillText(i+1,X+bw/2,by+h-4);
     hits.push({x:X,y:by,w:bw,h,a:()=>toggle(k)})})}
 function board(x){const b=L().board;x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(b.x+4,b.y+6,b.r*1.35,b.r*1.05,0,0,7);x.fill();x.fillStyle='#e8c99a';x.beginPath();x.ellipse(b.x,b.y,b.r*1.35,b.r*1.05,0,0,7);x.fill();x.strokeStyle='#b98a52';x.lineWidth=3;x.stroke();
+  if(held){x.save();x.fillStyle='rgba(30,22,18,.85)';const tw=Math.max(150,b.r*2.4);rr(x,b.x-tw/2,b.y-b.r*1.05-34,tw,26,8);x.fill();x.fillStyle=held.t>6?'#ff8a7a':'#ffc23a';x.font=`600 ${Math.max(12,b.r*.15)}px Rubik,sans-serif`;x.textAlign='center';x.fillText('In hand: '+BASES[held.base].n+(held.tops.length?' + '+held.tops.length:''),b.x,b.y-b.r*1.05-16);x.restore()}
   if(cur){drawSlice(x,b.x,b.y+b.r*.9,b.r*1.75,-Math.PI/2-.42,-Math.PI/2+.42,{...BASES[cur.base].o,crust:1,tops:cur.tops.length?autoTops(cur.tops,.84,cur.seed,.5):[],ts:.9})}
   else{x.fillStyle='rgba(60,30,10,.55)';x.font=`600 ${Math.max(12,b.r*.16)}px Rubik,sans-serif`;x.textAlign='center';x.fillText('Grab a base slice',b.x,b.y-4);x.fillText('from the rack',b.x,b.y+b.r*.2)}
   hits.push({x:b.x-b.r*1.35,y:b.y-b.r*1.05,w:b.r*2.7,h:b.r*2.1,a:()=>fire()})}
@@ -164,13 +167,18 @@ function toggle(k){if(!running)return;if(!cur){pop('Grab a base first','#ffc23a'
   if(i<0){const b=L().board;burst(b.x,b.y-10,RN(k).c,10,120)}syncBtns()}
 function fire(){if(!running)return;if(!cur){pop('Grab a base first','#ffc23a');return}const i=ovens[0]?ovens[1]?-1:1:0;if(i<0){pop('Ovens are full','#ffc23a');beep(160,.1);return}
   ovens[i]={...cur,tops:[...cur.tops].sort(),t:0};cur=null;playHit('ovendoor',.3,()=>beep(220,.12,'sawtooth',.04));setTimeout(()=>playHit('sizzle',.1),180);syncBtns()}
-function pull(i){if(!running)return;const s=ovens[i];if(!s)return;if(s.t<BAKE_OK){pop('Still raw','#ffc23a');beep(200,.08);return}
+function pull(i){if(!running)return;const s=ovens[i];if(!s)return;if(weeds&&held){pop('Hands full. Hand off the slice first','#ffc23a');beep(160,.1);return}if(s.t<BAKE_OK){pop('Still raw','#ffc23a');beep(200,.08);return}
   ovens[i]=null;if(s.t>BAKE_ASH){pop('Burnt. Tossed it','#ff8a7a');combo=0;beep(120,.3,'sawtooth');hud();syncBtns();return}
-  const perfect=s.t<=BAKE_BURN;const key=s.tops.join(),match=custs.filter(c2=>c2.state==='wait'&&c2.base===s.base&&c2.tops.join()===key).sort((a,b)=>a.left/a.dur-b.left/b.dur)[0];
+  const perfect=s.t<=BAKE_BURN;
+  if(weeds){held={...s,perfect,t:0};pop('Now tap who ordered it','#fff');beep(740,.06,'triangle');syncBtns();return}
+  const key=s.tops.join(),match=custs.filter(c2=>c2.state==='wait'&&c2.base===s.base&&c2.tops.join()===key).sort((a,b)=>a.left/a.dur-b.left/b.dur)[0];
   if(!match){pop('Nobody ordered that','#ff8a7a');combo=0;score=Math.max(0,score-25);beep(140,.25,'sawtooth');hud();syncBtns();return}
   serveTo(match,s,perfect)}
-function handTo(c2){/* tapping a customer pulls the first ready slice that matches them */if(!running)return;const i=ovens.findIndex(s=>s&&s.t>=BAKE_OK&&s.base===c2.base&&s.tops.join()===c2.tops.join());if(i<0){pop(BASES[c2.base].n+(c2.tops.length?' + '+c2.tops.map(k=>RN(k).n).join(', '):' plain'),'#fff');return}pull(i)}
-function serveTo(c2,s,perfect){const f=c2.left/c2.dur,mult=1+Math.min(combo,10)*.1,pts=Math.round((100+s.tops.length*15+f*100+(perfect?50:0))*mult*(c2.vip?2:1)),tip=perfect&&f>.5?Math.round(10+f*20):0;
+function handTo(c2){/* tapping a customer pulls the first ready slice that matches them */if(!running)return;
+  if(weeds){if(!held){pop(BASES[c2.base].n+(c2.tops.length?' + '+c2.tops.map(k=>RN(k).n).join(', '):' plain'),'#fff');return}
+    if(c2.state!=='wait')return;if(held.base===c2.base&&held.tops.join()===c2.tops.join()){const h=held;held=null;serveTo(c2,h,h.perfect);return}
+    pop('Not their order','#ff8a7a');combo=0;score=Math.max(0,score-25);beep(140,.25,'sawtooth');shake(3);hud();return}const i=ovens.findIndex(s=>s&&s.t>=BAKE_OK&&s.base===c2.base&&s.tops.join()===c2.tops.join());if(i<0){pop(BASES[c2.base].n+(c2.tops.length?' + '+c2.tops.map(k=>RN(k).n).join(', '):' plain'),'#fff');return}pull(i)}
+function serveTo(c2,s,perfect){const f=c2.left/c2.dur,mult=1+Math.min(combo,10)*.1,pts=Math.round((100+s.tops.length*15+f*100+(perfect?50:0))*mult*(c2.vip?2:1)*(weeds?1.5:1)),tip=perfect&&f>.5?Math.round(10+f*20):0;
   score+=pts+tip;combo++;served++;c2.state='out';c2.happy=1;c2.mood=1;const lay=L();
   burst(c2.x,lay.custY,['#ffc23a','#c8321c','#3f8a3a','#fff'],c2.vip?40:22,240);floatText(c2.x,lay.custY-40,(c2.vip?'VIP +':'+')+pts+(tip?' · tip $'+(tip/10).toFixed(2):''),c2.vip?'#e0a91f':'#3f8a3a',22);
   if(!perfect)floatText(c2.x,lay.custY-12,'a little dark','#ff8a7a',16);if(combo>0&&combo%5===0){floatText(G.W/2,G.H*.45,combo+' in a row','#c8321c',28);jingle()}
@@ -179,27 +187,29 @@ function trash(){if(!running||!cur)return;cur=null;playHit('clank',.12,()=>beep(
 function hud(){const lv=level();if(lv>lastLvl&&running){lastLvl=lv;pop('Level '+lv,'#ffc23a');jingle()}$('lvl').textContent=lv;$('score').textContent=score;$('combo').textContent='x'+(1+Math.min(combo,10)*.1).toFixed(1);$('strikes').textContent='●'.repeat(strikes)+'○'.repeat(Math.max(0,3-strikes));$('served').textContent=served}
 /* ---------- loop ---------- */
 function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;spawnT-=dt;
-  if(spawnT<=0){newCust();spawnT=Math.max(3.2,8.4-level()*.5)+Math.random()*1.8}
+  if(spawnT<=0){newCust();spawnT=gap()+Math.random()*1.4}
+  if(held){held.t+=dt;if(held.t>9){pop('That slice went cold. Tossed it','#ff8a7a');held=null;combo=0;hud();syncBtns()}}
   ovens.forEach(s=>{if(s){const was=s.t;s.t+=dt;if(was<BAKE_OK&&s.t>=BAKE_OK){beep(1200,.06,'triangle');syncBtns()}if(was<BAKE_BURN&&s.t>=BAKE_BURN)syncBtns()}});
   const lay=L();for(const c2 of [...custs]){const tx=c2.state==='out'?G.W+80:c2.state==='angry'?-80:spotX(c2.spot);c2.x+=(tx-c2.x)*Math.min(1,dt*(c2.state==='in'?3:4));
     if(c2.state==='in'&&Math.abs(c2.x-tx)<3){c2.state='wait';live()}
     if(c2.state==='wait'){c2.left-=dt;c2.mood=c2.left/c2.dur;if(c2.left<=0){c2.state='angry';strikes++;combo=0;hud();pop(c2.who+' walked out','#ff8a7a');shake(6);beep(110,.35,'sawtooth');live();if(strikes>=3){end();return}}}
     if((c2.state==='out'||c2.state==='angry')&&(c2.x>G.W+60||c2.x<-60))custs.splice(custs.indexOf(c2),1)}
   draw(dt);requestAnimationFrame(loop)}
-function start(){score=combo=strikes=served=0;lastLvl=1;t=0;PARTS.length=0;FLOATS.length=0;custs=[];cur=null;ovens=[null,null];running=true;$('ov').hidden=true;hud();syncBtns();last=performance.now();spawnT=.3;requestAnimationFrame(loop)}
+function start(mode){weeds=mode==='weeds';held=null;score=combo=strikes=served=0;lastLvl=1;t=0;PARTS.length=0;FLOATS.length=0;custs=[];cur=null;ovens=[null,null];running=true;$('ov').hidden=true;hud();syncBtns();last=performance.now();spawnT=.3;requestAnimationFrame(loop)}
 function end(){running=false;const prev=getHi('rush'),b=setHi('rush',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;
-  $('ovT').textContent='Rush is over';$('ovP').textContent=`You served ${served} slices for ${score} points. ${score>=b&&score>0?'That is a new best.':'Best so far is '+b+'.'} The line is already forming for dinner.`;$('go').textContent='Run it back';$('ov').hidden=false;$('go').focus();draw(0)}
+  $('ovT').textContent=weeds?'Out of the weeds':'Rush is over';$('ovP').textContent=`You served ${served} slices for ${score} points. ${score>=b&&score>0?'That is a new best.':'Best so far is '+b+'.'} The line is already forming for dinner.`;$('go').textContent='Run it back';$('ov').hidden=false;$('go').focus();draw(0)}
 document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>pickBase(b.dataset.b));
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toggle(b.dataset.t));
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>pull(+b.dataset.o));
-$('fire').onclick=fire;$('trash').onclick=trash;$('go').onclick=start;
+$('fire').onclick=fire;$('trash').onclick=trash;$('go').onclick=()=>start('normal');$('weeds').onclick=()=>start('weeds');
 c.addEventListener('pointerdown',e=>{const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h){h.a();return}}});
 addEventListener('keydown',e=>{if(!running)return;const k=e.key.toLowerCase();
   if(k==='a')pickBase('red');else if(k==='s')pickBase('og');else if(k>='1'&&k<=String(RT.length))toggle(RT[+k-1]);
-  else if(k===' '||k==='enter'){e.preventDefault();fire()}else if(k==='q')pull(0);else if(k==='e')pull(1);else if(k==='x'||k==='backspace')trash()});
+  else if(k===' '||k==='enter'){e.preventDefault();fire()}else if(k==='q')pull(0);else if(k==='e')pull(1);else if(k==='x'||k==='backspace')trash();
+  else if(weeds&&'zcvbn'.includes(k)&&k){const sp='zcvbn'.indexOf(k),c2=custs.find(q=>q.spot===sp&&q.state==='wait');if(c2)handTo(c2)}});
 function size(){const w=c.clientWidth||c.parentElement.clientWidth;if(!c.dataset.fit)c.style.height=Math.round(w<640?w*1.2:Math.min(560,w*.58))+'px';G=fit(c);BGk='';draw(0)}
 const ro=new ResizeObserver(size);ro.observe(c.parentElement);size();
-window.__rush=()=>({custs,ovens,get cur(){return cur},fire,pull,pickBase,toggle,serveTo});
+window.__rush=()=>({custs,ovens,get cur(){return cur},get held(){return held},get score(){return score},fire,pull,pickBase,toggle,serveTo,handTo});
 }
 
 /* tablet and computer fit (common.js) */
