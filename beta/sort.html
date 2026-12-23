@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Topping Sort</title>
+<meta name="claude:search" content="A relaxing sorting puzzle with pizza pans. Move slices between pans until every pie holds one topping, then it bakes. Hundreds of levels that get harder. Also known as a colour sort or water sort style puzzle.">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css?v=892a719e">
+<style>.foot .btn{padding:10px 6px}</style></head><body>
+<header class="top"><a href="../beta.html">‹ Games</a><h1>Topping Sort</h1></header>
+<div class="hud"><div class="stat"><span>Level</span><b id="lv">1</b></div><div class="stat"><span>Moves</span><b id="mv">0</b></div><div class="stat"><span>Par</span><b id="par">0</b></div><div class="stat"><span>Stars</span><b id="st">0</b></div></div>
+<div class="board"><canvas id="c" aria-label="Topping Sort game"></canvas>
+<div class="overlay" id="ov"><div><h2 id="ovT">Topping Sort</h2><p id="ovP">Tap a pan to pick up its loose slices, then tap where they go. Slices only land on a matching topping or an empty pan. Fill a pie with one topping and it bakes.</p><div id="ovX"></div><button class="btn pri" id="go">Start sorting</button></div></div></div>
+<div class="foot"><button class="btn" id="undo">Undo</button><button class="btn" id="hn">Hint</button><button class="btn" id="re">Restart</button><button class="btn" id="ex">Extra pan</button></div>
+<script src="kit.js?v=b3000b82"></script>
+<script>
+{
+const c=$('c');let G=fit(c);
+let CAP=4;const KS=['pep','olive','pine','jal','mush','tom','basil','bacon','mozz','pepr','ched','chik','ham','saus'];
+/* each pan is a stack: the last slice added is the loose one */
+const topRun=p=>{if(!p.length)return 0;const t=p[p.length-1];let n=0;while(n<p.length&&p[p.length-1-n]===t)n++;return n};
+const done=p=>p.length===CAP&&topRun(p)===CAP;
+const can=(a,b)=>a!==b&&a.length&&!done(a)&&b.length<CAP&&(!b.length||b[b.length-1]===a[a.length-1]);
+function solve(P,limit){const seen=new Set();let nodes=0,bestPath=null;
+  const key=s=>s.map(p=>p.join('')+'|').sort().join('');
+  // depth-first with a good move order; proves the level can be finished and gives a move count for par
+  function go(s,d){if(nodes++>limit)return null;if(s.every(p=>!p.length||done(p)))return d;const k=key(s);if(seen.has(k))return null;seen.add(k);
+    const mv=[];for(let i=0;i<s.length;i++)for(let j=0;j<s.length;j++){const a=s[i],b=s[j];if(!can(a,b))continue;const r=topRun(a);if(!b.length&&r===a.length)continue;const sp=CAP-b.length;mv.push([i,j,(b.length?4:0)+(r===a.length?3:0)+(sp>=r?2:-3)+(b.length+r===CAP&&topRun(b)===b.length&&b.length?5:0)])}
+    mv.sort((p,q)=>q[2]-p[2]);for(const[i,j]of mv){const n=s.map(p=>p.slice()),r=Math.min(topRun(n[i]),CAP-n[j].length);for(let k=0;k<r;k++)n[j].push(n[i].pop());const g=go(n,[...d,[i,j]]);if(g!=null)return g}return null}
+  return go(P.map(p=>p.map(k=>String.fromCharCode(97+KS.indexOf(k)))),[])}
+/* from level 10, every third level is a real six-slice pie, with fewer toppings so it is no harder */
+const six=l=>l>=10&&l%3===1;
+function make(l){CAP=six(l)?6:4;const n0=l<2?2:l<4?3:l<7?4:l<11?5:l<17?6:l<25?7:l<36?8:l<50?9:10,n=six(l)?Math.max(3,Math.min(5,n0-2)):n0,emp=l<2?1:2;
+  for(let t=0;t<60;t++){const R=rng(l*7919+t*104729+17),ks=[...KS].map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]);let s=[];ks.forEach(k=>{for(let i=0;i<CAP;i++)s.push(k)});for(let i=s.length-1;i>0;i--){const j=(R()*(i+1))|0;[s[i],s[j]]=[s[j],s[i]]}
+    const P=[];for(let i=0;i<n;i++)P.push(s.slice(i*CAP,i*CAP+CAP));if(P.some(done))continue;for(let i=0;i<emp;i++)P.push([]);const m=solve(P,6000);if(m!=null&&m.length>1)return{P,par:m.length,hide:l>=12&&l%4===0&&!six(l)}}
+  return{P:[['pep','pep','mush','mush'],['mush','mush','pep','pep'],[],[]],par:3}}
+let L=1,P=[],par=0,mv=0,sel=-1,hist=[],fly=[],lift=[],bake=[],last=0,play=false,extra=1,stars={},hid=null,ogs=[],nope=-1,nopeT=0,won=false,tipT=0,tipTo=-1,hinted=0;
+{const s=keep('sort');if(s){L=s.L||1;stars=s.stars||{}}}
+function load(){const m=make(L);P=m.P;par=m.par;mv=0;sel=-1;hist=[];fly=[];extra=1;won=false;hinted=0;tipT=0;lift=P.map(()=>0);bake=P.map(()=>0);ogs=P.map((_,i)=>rng(L*31+i)()<.35);hid=m.hide?P.map(p=>Math.max(0,p.length-1)):null;hud();$('ex').textContent='Extra pan';$('ex').disabled=false}
+function hud(){$('lv').textContent=L;$('mv').textContent=mv;$('par').textContent=par;$('st').textContent=Object.values(stars).reduce((a,b)=>a+b,0);$('undo').disabled=!hist.length||won;}
+function lay(){const n=P.length,{W,H}=G;let b=null;for(let col=2;col<=6;col++){const rows=Math.ceil(n/col),r=Math.min(W/col/2,(H-34)/rows/2)*.9;if(!b||r>b.r)b={col,rows,r}}b.r=Math.min(b.r,115);const cw=Math.min(W/b.col,b.r*2.5),ch=Math.min((H-34)/b.rows,b.r*2.5);
+  b.at=i=>{const row=(i/b.col)|0,inRow=row===b.rows-1?n-row*b.col:b.col;return[W/2+((i%b.col)-(inRow-1)/2)*cw,17+(H-34)/2+(row-(b.rows-1)/2)*ch]};return b}
+const QC={},A=()=>Math.PI*2/CAP;
+function quarter(r,k,og,bk){const d=Math.min(3,devicePixelRatio||1),key=[Math.round(r),k,og,bk,CAP].join();if(QC[key])return QC[key];const S=r+8,cv=document.createElement('canvas');cv.width=cv.height=S*d;const x=cv.getContext('2d');x.scale(d,d);x.translate(4,4);/* wedge from the right-angle corner at 0,0 */
+  drawSlice(x,0,0,r,0,A(),{sauce:og?'og':'red',cheese:2,crust:1});if(k){x.save();wedge(x,0,0,r*.86,0,A());x.clip();const big=k==='pep'||k==='tom'||k==='mozz';const pts=big?[[.36,.22],[.72,.14],[.68,.47],[.36,.68],[.74,.8]]:[[.33,.2],[.36,.6],[.62,.1],[.66,.36],[.62,.64],[.36,.88],[.8,.22],[.82,.52],[.8,.8],[.64,.9]];const R=rng(k.length*13+k.charCodeAt(1));
+    pts.forEach(([f,g],i)=>{if(CAP===6&&i>(big?3:7))return;const a=g*A();art(x,k,Math.cos(a)*r*f,Math.sin(a)*r*f,r*BSZ[k]*(big?2.05:2.5),R()*6.28,i%BV)});x.restore()}
+  else{x.fillStyle='#3b2a20';wedge(x,0,0,r*.97,0,A());x.fill();x.strokeStyle='#5b4334';x.lineWidth=2;x.stroke()}
+  cv._S=S;return QC[key]=cv}
+function wedgeAt(x,cx,cy,r,slot,k,og,bk,out){const a=-Math.PI/2+slot*A(),m=A()/2;x.save();x.translate(cx,cy);x.rotate(a);if(out)x.translate(Math.cos(m)*out*1.41,Math.sin(m)*out*1.41);const q=quarter(r,k,og,bk);x.drawImage(q,-4,-4,q._S,q._S);if(!k){x.translate(Math.cos(m)*r*.62,Math.sin(m)*r*.62);x.rotate(-a);x.fillStyle='#ffc23a';x.font=`bold ${r*.42}px ${DISP}`;x.textAlign='center';x.fillText('?',0,r*.14)}x.restore()}
+function pan(x,cx,cy,r,hot){x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.arc(cx+3,cy+6,r*1.1,0,7);x.fill();let g=x.createLinearGradient(cx-r,cy-r,cx+r,cy+r);g.addColorStop(0,'#dfe4e8');g.addColorStop(.5,'#8b949b');g.addColorStop(1,'#c5ccd1');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r*1.1,0,7);x.fill();g=x.createRadialGradient(cx-r*.3,cy-r*.3,r*.1,cx,cy,r);g.addColorStop(0,'#6f777e');g.addColorStop(1,'#3a4046');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r*1.02,0,7);x.fill();x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=1;for(let i=1;i<5;i++){x.beginPath();x.arc(cx,cy,r*i/5,0,7);x.stroke()}
+  if(hot){x.strokeStyle='#ffc23a';x.lineWidth=4;x.beginPath();x.arc(cx,cy,r*1.13,0,7);x.stroke()}}
+function draw(dt){const {x,W,H}=G;x.clearRect(0,0,W,H);backdrop(x,W,H,'kitchen');x.fillStyle='rgba(60,28,12,.62)';x.fillRect(0,0,W,H);const B=lay(),r=B.r/1.13;
+  P.forEach((p,i)=>{let[cx,cy]=B.at(i);if(nope===i&&nopeT>0)cx+=Math.sin(nopeT*60)*5;const ok=sel>=0&&sel!==i&&can(P[sel],p);lift[i]+=((sel===i?1:0)-lift[i])*Math.min(1,dt*16);if(done(p)&&!fly.some(f=>f.to===i))bake[i]=Math.min(1,bake[i]+dt*1.6);else if(!done(p))bake[i]=0;
+    pan(x,cx,cy,r,ok);if(tipT>0&&i===tipTo){x.strokeStyle=`rgba(120,230,110,${.6+.4*Math.sin(last/110)})`;x.lineWidth=6;x.beginPath();x.arc(cx,cy,r*1.13,0,7);x.stroke()}const run=topRun(p),inAir=fly.filter(f=>f.to===i).length;
+    p.forEach((k,s)=>{if(s>=p.length-inAir)return;const mine=s>=p.length-run,h=hid&&s<hid[i];wedgeAt(x,cx,cy,r,s,h?null:k,ogs[i],bake[i]>.5,mine&&!done(p)?1.5+lift[i]*r*.13:0)});
+    if(bake[i]>0){const t=bake[i];if(t<1){x.globalAlpha=Math.sin(t*Math.PI)*.75;const g=x.createRadialGradient(cx,cy,r*.1,cx,cy,r*1.4);g.addColorStop(0,'#fff0b0');g.addColorStop(.5,'#ff9a30');g.addColorStop(1,'rgba(255,90,20,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r*1.4,0,7);x.fill();x.globalAlpha=1}
+      if(t>.5){const a=(t-.5)*2;x.globalAlpha=a;const lb=MENU[p[0]][0];x.font='600 '+Math.max(13,r*.2)+'px Rubik,sans-serif';const w=Math.min(r*2.3,x.measureText(lb).width+18);x.fillStyle='#2f6d28';x.beginPath();x.roundRect(cx-w/2,cy+r*.72,w,r*.2+14,20);x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(lb,cx,cy+r*.72+r*.2+4,w-8);x.globalAlpha=1}}});
+  for(let i=fly.length-1;i>=0;i--){const f=fly[i];f.t+=dt*4.6;if(f.t<0)continue;if(f.t>=1){fly.splice(i,1);beep(300+f.slot*70,.05,'triangle',.06);if(!fly.length)landed(f.to);continue}const[ax,ay]=B.at(f.from),[bx,by]=B.at(f.to),e=f.t*f.t*(3-2*f.t),s=1+Math.sin(e*3.14)*.18;x.save();x.translate(lerp(ax,bx,e),lerp(ay,by,e)-Math.sin(e*3.14)*r*.9);x.scale(s,s);let da=(f.slot-f.s0)*A();if(da>Math.PI)da-=Math.PI*2;if(da<-Math.PI)da+=Math.PI*2;x.rotate(da*(e-1));wedgeAt(x,0,0,r,f.slot,f.k,ogs[f.to],0,0);x.restore()}
+  /* hint: numbered tags and an arrow, so it never depends on colour alone */
+  if(tipT>0&&sel>=0&&tipTo>=0){const[ax,ay]=B.at(sel),[bx,by]=B.at(tipTo),d=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/d,uy=(by-ay)/d,x0=ax+ux*r*.55,y0=ay+uy*r*.55,x1=bx-ux*r*.62,y1=by-uy*r*.62,mx=(x0+x1)/2-uy*r*.45,my=(y0+y1)/2+ux*r*.45,go=()=>{x.beginPath();x.moveTo(x0,y0);x.quadraticCurveTo(mx,my,x1,y1);const q=Math.atan2(y1-my,x1-mx),h=r*.26+6;x.moveTo(x1-Math.cos(q-.5)*h,y1-Math.sin(q-.5)*h);x.lineTo(x1,y1);x.lineTo(x1-Math.cos(q+.5)*h,y1-Math.sin(q+.5)*h);x.stroke()};x.lineCap=x.lineJoin='round';x.strokeStyle='#1c110c';x.lineWidth=13;go();x.strokeStyle='#fff';x.lineWidth=6;go();
+    for(const[X,Y,t]of[[ax,ay,'1. Take'],[bx,by,'2. Put here']]){x.font='600 15px Rubik,sans-serif';const w=x.measureText(t).width+20,cx=clamp(X,w/2+4,W-w/2-4),cy=Y+(uy>0.2===(t[0]==='2')?1:-1)*r*.86;x.fillStyle='#1c110c';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.roundRect(cx-w/2,cy-14,w,28,14);x.fill();x.stroke();x.fillStyle='#fff';x.textAlign='center';x.fillText(t,cx,cy+5)}}
+  nopeT-=dt;tipT-=dt;partsStep(x,dt);floatsStep(x,dt)}
+function landed(i){const p=P[i];if(done(p)){const[cx,cy]=lay().at(i);burst(cx,cy,[MENU[p[0]][1],'#ffc23a','#fff'],26,260);[523,659,784].forEach((f,k)=>setTimeout(()=>beep(f,.14,'triangle',.06),k*70));buzz(15)}
+  if(!won&&P.every(q=>!q.length||done(q)))win()}
+function tap(i){if(!play||won)return;if(sel<0){if(fly.some(f=>f.to===i)||!P[i].length||done(P[i])){return}sel=i;beep(420,.05,'triangle',.05);return}
+  if(sel===i){sel=-1;return}const a=P[sel],b=P[i];if(!can(a,b)){if(b.length&&!done(b)){sel=i;beep(420,.05,'triangle',.05)}else{nope=i;nopeT=.3;beep(140,.12);sel=-1}return}
+  hist.push({mv,P:P.map(p=>p.slice()),hid:hid&&hid.slice(),ogs:ogs.slice()});if(!b.length)ogs[i]=ogs[sel];const n=Math.min(topRun(a),CAP-b.length);let vis=n;for(let k=0;k<n;k++){const s0=a.length-1,t=a.pop();b.push(t);fly.push({from:sel,to:i,k:t,s0,slot:b.length-1,t:-k*.22})}
+  if(hid){hid[sel]=Math.min(hid[sel],Math.max(0,a.length-topRun(a)));}
+  mv++;sel=-1;tipT=0;hud();bump($('mv'))}
+c.addEventListener('pointerdown',e=>{const b=c.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top,B=lay();let bi=-1,bd=B.r*1.25;P.forEach((_,i)=>{const[cx,cy]=B.at(i),d=Math.hypot(X-cx,Y-cy);if(d<bd){bd=d;bi=i}});if(bi>=0)tap(bi);else sel=-1});
+$('undo').onclick=()=>{const h=hist.pop();if(h){P=h.P;hid=h.hid;ogs=h.ogs;while(lift.length<P.length){lift.push(0);bake.push(0)}fly=[];sel=-1;tipT=0;mv=h.mv;hud()}};
+/* solves the board from where it stands; a hinted level can earn two stars at most */
+$('hn').onclick=()=>{if(!play||won||fly.length)return;const p=solve(P,20000);if(!p||!p.length){floatText(G.W/2,G.H/2,'Stuck. Undo a few moves','#ff8a5c',22);beep(150,.15);return}hinted=1;sel=p[0][0];tipTo=p[0][1];tipT=4;beep(700,.08,'triangle',.06)};
+$('re').onclick=()=>{if(play)load()};
+$('ex').onclick=()=>{if(!play||!extra||won)return;extra=0;P.push([]);hist=[];lift.push(0);bake.push(0);ogs.push(false);if(hid)hid.push(0);$('ex').disabled=true;$('ex').textContent='Pan used';beep(700,.1);hud()};
+function win(){won=true;const s=!extra?1:mv<=par&&!hinted?3:mv<=Math.ceil(par*1.35)+1?2:1;stars[L]=Math.max(stars[L]||0,s);const l=L;L++;keep('sort',{L,stars});$('undo').disabled=true;setTimeout(()=>{if(s===3)celebrate();else jingle();show(s===3?'Par or better':'All baked',`Level ${l} done in ${mv} moves. Par is ${par}.`,'Level '+L,`<div class="big" style="color:#ffc23a" aria-label="${s} of 3 stars">${'★'.repeat(s)}<span style="opacity:.25">${'★'.repeat(3-s)}</span></div>`)},750)}
+$('go').onclick=()=>{Music.play('../music/memory.mp3');play=true;hide();load()};
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;draw(dt);requestAnimationFrame(loop)}
+load();if(L>1)$('go').textContent='Continue at level '+L;new ResizeObserver(()=>{G=fit(c)}).observe(c);requestAnimationFrame(loop);
+targets(()=>{const B=lay();return P.map((p,i)=>{const[x,y]=B.at(i);return[x-B.r,y-B.r,B.r*2,B.r*2,'Pan '+(i+1)]})});
+window.T={six,chk(a,b){const o=[];for(let l=a;l<=b;l++){const t=performance.now(),m=make(l);o.push([l,m.P.length,m.par,Math.round(performance.now()-t)])}return o},lv(l){L=l;load()},P:()=>P,tap};
+}
+</script>
+<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Topping Sort'}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=3a20545d" defer></script></body></html>

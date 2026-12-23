@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New beta games - Slice House Arcade</title>
+<meta name="claude:search" content="A page of new arcade games still being tested. Pick a card to play, then send feedback. Pizza games like pinball, tower defense and a rhythm game, plus Gulf Coast beach games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#cf3a1c"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2"><link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=2">
+<style>
+.bw{max-width:1120px;margin:0 auto;padding:18px max(16px,3vw) 40px}.bw>p{max-width:60ch;font-size:17px;margin:0 0 8px}
+.bw h2{font-size:clamp(24px,4vw,30px);margin:28px 0 4px}.bw h2+p{color:var(--mut);margin:0 0 14px;font-size:16px}
+.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.bc{display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none}
+.bc[href]:hover,.bc[href]:focus-visible{border-color:var(--red);outline:none}.bc[href]:focus-visible{outline:3px solid var(--cheese)}
+.bc img{display:block;width:100%;height:auto;aspect-ratio:16/11;object-fit:cover}.bc span{display:block;padding:12px 16px 16px}
+.bc b{display:block;font:700 21px/1.15 "American Typewriter","Courier Prime",ui-monospace,monospace}.bc i{font-style:normal;color:var(--mut);display:block;margin-top:4px}
+.bc em{display:inline-block;font:600 13px Rubik,sans-serif;margin-top:8px;border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.bc.soon img{filter:grayscale(.7);opacity:.6}
+.next{margin:0;padding:0;list-style:none;display:grid;gap:10px}.next li{border:2px dashed var(--line);border-radius:14px;padding:12px 16px}.next b{font:700 19px/1.2 "American Typewriter","Courier Prime",ui-monospace,monospace}
+@media(max-width:560px){.bc{flex-direction:row}.bc img{width:40%;flex:none;aspect-ratio:1/1}.bc span{align-self:center}}
+.sharebox{display:none}
+</style></head><body>
+<header class="top"><a href="index.html">&lsaquo; Arcade</a><h1>New beta games</h1></header>
+<main class="bw">
+<p>These games are still being built. Some are nearly done and some are rough, so expect bugs. Play whatever looks good. When a game ends, tap Send feedback and tell us what to fix.</p>
+<h2>Pizza games</h2><p>Scores stay on your device for now.</p>
+<div class="bg">
+<a class="bc" href="beta/proof.html"><img src="beta/covers/proof.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Cold Proof</b><i>Plan three days of dough and survive the weekend rush.</i></span></a>
+<a class="bc" href="beta/pinball.html"><img src="beta/covers/pinball.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Pizza Pinball</b><i>Knock down toppings, shoot the oven, start multiball.</i></span></a>
+<a class="bc" href="beta/counter.html"><img src="beta/covers/counter.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Counter Shift</b><i>A week of odd regulars, and one is a secret critic.</i></span></a>
+<a class="bc" href="beta/bandit.html"><img src="beta/covers/bandit.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Crust Bandit</b><i>Raccoon heist. Stand still and you are a pizza box.</i></span></a>
+<a class="bc" href="beta/twotag.html"><img src="beta/covers/twotag.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Two-Oven Tag</b><i>Two cooks, one phone, one lit oven. Or go solo.</i></span></a>
+<a class="bc" href="beta/patio.html"><img src="beta/covers/patio.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Patio Defense</b><i>Build topping towers and save the pie from the ants.</i></span></a>
+<a class="bc" href="beta/four.html"><img src="beta/covers/four.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Four of a Pie</b><i>Daily word puzzle. Find four groups of four.</i></span></a>
+<a class="bc" href="beta/drop.html"><img src="beta/covers/drop.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Topping Drop</b><i>Merge toppings, fill orders, build the 18-inch pie.</i></span></a>
+<a class="bc" href="beta/cut.html"><img src="beta/covers/cut.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Fair Cut</b><i>Swipe to cut even slices, and the odd double.</i></span></a>
+<a class="bc" href="beta/sort.html"><img src="beta/covers/sort.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Topping Sort</b><i>Sort slices until each pie bakes.</i></span></a>
+<a class="bc" href="beta/beat.html"><img src="beta/covers/beat.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Toss to the Beat</b><i>Toss dough in time to the music.</i></span></a>
+<a class="bc" href="beta/escape.html"><img src="beta/covers/escape.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Oven Escape</b><i>Sprint for basil through a new building every visit.</i></span></a>
+<a class="bc" href="beta/runaway.html"><img src="beta/covers/runaway.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Runaway Pie</b><i>Roll downhill, grow, and grab the giant pepper.</i></span></a>
+</div>
+<h2>Panama City and St. Andrews games</h2><p id="s850">From the 850 Arcade, our other site. It isn&rsquo;t open yet, so these are a peek for now.</p>
+<div class="bg" id="g850">
+<a class="bc soon" data-850="delivery-dash"><img src="beta/covers/850-delivery-dash.jpg" alt="" loading="lazy" width="640" height="440"><span><b>850 Delivery Dash</b><i>Grab the order on the highway, hit the dirt and get it there hot.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="delivery-rush"><img src="beta/covers/850-delivery-rush.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Slice House Delivery Rush</b><i>3D pie-hauling across Panama City. Drift, jump the bridges and smash for tips.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="kayak"><img src="beta/covers/850-kayak.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Bay Paddle</b><i>Paddle a kayak from the marina to Shell Island and dodge the boat traffic.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="kick"><img src="beta/covers/850-kick.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Pub Kick</b><i>Swipe to bend free kicks past the wall and a very determined pelican.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="latte"><img src="beta/covers/850-latte.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Latte Art</b><i>Pour the foam, pull it through, and match what the customer ordered.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="scoops"><img src="beta/covers/850-scoops.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Scoop Tower</b><i>Catch falling scoops, balance the wobble and watch out for gulls.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="salty-st-andrews"><img src="beta/covers/850-salty-st-andrews.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Salty St. Andrews</b><i>Run a knife-happy crew of sailors off the docks, back when the port was rough.</i><em>Rowdy</em></span></a>
+<a class="bc soon" data-850="florida-man"><img src="beta/covers/850-florida-man.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Florida Man</b><i>Pick your Florida Man and fight through the tourists to your spot on the sand.</i><em>Rowdy</em></span></a>
+<a class="bc soon" data-850="highway-98"><img src="beta/covers/850-highway-98.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Highway 98</b><i>Honk and weave through Saturday traffic to the last parking spot at the beach.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="fry-thief"><img src="beta/covers/850-fry-thief.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Fry Thief</b><i>You are a seagull. Swoop in, steal lunch, and splat anyone who complains.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="hold-my-cooler"><img src="beta/covers/850-hold-my-cooler.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Hold My Cooler</b><i>Launch a Florida man in a lawn chair and bounce him off everything for distance.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="gator-putt"><img src="beta/covers/850-gator-putt.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Gator Putt</b><i>Nine silly holes of mini golf with hungry gators. One to four players.</i><em>All ages</em></span></a>
+<a class="bc soon" data-850="pier-pressure"><img src="beta/covers/850-pier-pressure.jpg" alt="" loading="lazy" width="640" height="440"><span><b>Pier Pressure</b><i>Drop a line, dodge the fish on the way down, then grab them all on the way up.</i><em>All ages</em></span></a>
+</div>
+<h2>Still in the kitchen</h2><p>Not playable yet.</p>
+<ul class="next"><li><b>Pie or Die</b><br>Drive the delivery car and get the pie there in one piece.</li><li><b>No Contact</b><br>Park the van, follow some very strange delivery notes, and leave quietly.</li></ul>
+</main>
+<script src="common.js"></script>
+<script>
+/* The 850 games live on their own site. Their cards become links as soon as that site is up. */
+{const S='https://mercerhospitality.github.io/850-arcade/',probe=new Image();
+probe.onload=()=>{document.querySelectorAll('[data-850]').forEach(a=>{a.href=S+'games/'+a.dataset['850']+'/';a.target='_blank';a.rel='noopener';a.classList.remove('soon')});
+  document.getElementById('s850').innerHTML='From the <a href="'+S+'" target="_blank" rel="noopener">850 Arcade</a>, our other site. Each one opens in a new tab.'};
+probe.src=S+'games/kayak/cover.jpg'}
+</script></body></html>

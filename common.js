@@ -679,7 +679,7 @@ window.PAD_PROFILE=window.PAD_PROFILE||({
   router:{name:'Rush Hour Router',keys:{x:'Enter',y:'z'},help:{x:'Send driver',y:'Undo last stop',a:'Tap orders and drivers',start:'Pause'}},
   toss:{name:'Dough Toss',keys:{a:' '},help:{a:'Toss',rt:'Tap at cursor'}}
 }[(location.pathname.split('/').pop()||'index.html').replace('.html','')]||{});
-(function(){const s=document.createElement('script');s.src='gamepad.js?v=3';s.defer=true;document.head.appendChild(s)})();
+(function(){const s=document.createElement('script');s.src='gamepad.js?v=4';s.defer=true;document.head.appendChild(s)})();
 addEventListener('DOMContentLoaded',()=>{if(!('getGamepads' in navigator))return;const hero=document.querySelector('.hero');
   if(hero){const app=hero.querySelector('.shapp'),l=document.createElement('a');l.href='controller.html';l.className='btn';l.textContent='🎮 Play with a controller';l.style.cssText='margin:12px 0 0 8px;background:transparent;color:#fff8ec;border-color:#fff8ec;font-weight:700;text-decoration:none;display:inline-flex;align-items:center';if(app)app.after(l);return}
   const bar=document.querySelector('.top');if(!bar||innerWidth<600)return;
