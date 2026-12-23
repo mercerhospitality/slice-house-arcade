@@ -16,16 +16,14 @@ Free pizza games from Slice House in Panama City, Florida. No ads, no catch.
 | `common.js` / `common.css` | Shared drawing, sound, leaderboards, name filter, rewards, install and visit stats |
 | `common.js` daily challenge | One game and target a day (`DAILY` list), streak and badges kept on the device |
 | `common.js` game clock | Shared pause, 3-2-1 countdown and music pacing for timed games (end of the file) |
-| `delivery-rush.html` | Slice House Delivery Rush, the 3D driving game. Stand-alone: does not load `common.js`, posts scores through `board.html` |
-| `board.html` | Leaderboard window that stand-alone games open in a frame |
-| `850.html` | 850 Delivery Dash, the top-down driving game. Stand-alone too; progress saves on the device |
-| `vendor/` | three.js r128 (MIT), used by Delivery Rush |
 | `sw.js` | Offline cache. **Bump `VERSION` on every deploy.** |
 | `manifest.webmanifest`, `icons/` | Add to Home Screen app |
 | `sfx/` | Short recorded sounds (made in Suno). `HITS` in `common.js` lists which page loads which; `playHit(name, level, fallback)` plays one |
-| `music/` | Background songs (96 kbps MP3, about -16 LUFS, made in Suno). The `TRACKS` list in `common.js` sets which songs each game and the lobby rotate through, newest first. `cellar-lounge` and `st-andrews-bossa` are original pieces rendered in code for the jazz station in Delivery Rush |
+| `music/` | Background songs (96 kbps MP3, about -16 LUFS, made in Suno). The `TRACKS` list in `common.js` sets which songs each game and the lobby rotate through, newest first. |
 | `widget.html` | Home-page leaderboard widget for slice.house (every game's champion, live score ticker) |
 | `CNAME` | Custom domain `arcade.slice.house` |
+
+Slice House Delivery Rush and 850 Delivery Dash are off the site while they get more work. Everything for them is on the `driving-games` branch.
 
 ## Updating
 

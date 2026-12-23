@@ -200,9 +200,9 @@ addEventListener('DOMContentLoaded',()=>{const main=document.querySelector('main
     ov.firstElementChild.appendChild(shareRow(msg,shareURL(),true,true))}).observe(ov,{attributes:true,attributeFilter:['hidden']})})});
 
 /* ---- Leaderboards (scores saved to slice.house) ---- */
-const SCORE_CAP={prep:200000,rush:300000,eighteen:60000,dough:3000,stack:500000,dash:500000,toss:100000,peel:100000,catch:50000,memory:20000,trivia:20000,ferment:5000,router:500000,tycoon:5000000,season:50000000,'delivery-rush':20000,'delivery-rush-joyride':1000000};
-const GAME_NAMES={prep:'Prep Ninja',rush:'Slice Rush',eighteen:'The 18-Inch Challenge',dough:'Dough Master',stack:'Slice Stack',dash:'Delivery Dash',toss:'Dough Toss',peel:'Peel Pull',catch:'Topping Catch',memory:'Topping Memory',trivia:'Pizza Trivia',ferment:'Guess the Ferment',router:'Rush Hour Router',tycoon:'Slice House Operator',season:'Slice House Simulator','delivery-rush':'Slice House Delivery Rush','delivery-rush-joyride':'Delivery Rush Joyride'};
-const MONEY_GAMES={tycoon:1,season:1,'delivery-rush':1};
+const SCORE_CAP={prep:200000,rush:300000,eighteen:60000,dough:3000,stack:500000,dash:500000,toss:100000,peel:100000,catch:50000,memory:20000,trivia:20000,ferment:5000,router:500000,tycoon:5000000,season:50000000};
+const GAME_NAMES={prep:'Prep Ninja',rush:'Slice Rush',eighteen:'The 18-Inch Challenge',dough:'Dough Master',stack:'Slice Stack',dash:'Delivery Dash',toss:'Dough Toss',peel:'Peel Pull',catch:'Topping Catch',memory:'Topping Memory',trivia:'Pizza Trivia',ferment:'Guess the Ferment',router:'Rush Hour Router',tycoon:'Slice House Operator',season:'Slice House Simulator'};
+const MONEY_GAMES={tycoon:1,season:1};
 const fmtScore=(g,v)=>(MONEY_GAMES[g]?'$':'')+Math.round(v).toLocaleString();
 const escH=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
 /* Slice House Arcade name check v2: shared by the games, the home widget and the server guard */
@@ -296,7 +296,7 @@ function openBoard(game,score){if(!SCORE_CAP[game])return;const capped=false;
     catch(err){if(!(err.status>=400&&err.status<500)){queueScore(game,score,name);try{localStorage.setItem('shArcade.name',name)}catch(e4){}msg.textContent='The leaderboard did not answer, so your score is saved on this device and will post on its own next time you open a game.'}else{msg.textContent='The leaderboard turned that down ('+err.message+'). Tap Post my score to try again.'}btn.disabled=false}};
   {const rn=lbEl.querySelector('[data-rn]');if(rn)rn.onclick=()=>{f.n.value=randomName();f.querySelector('.revmsg').textContent=''}}
   lbEl.classList.add('on');load();const inp=lbEl.querySelector('input');if(inp)setTimeout(()=>inp.focus(),60)}
-{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(v<=prev&&/^(rush|prep|dash|toss|peel|catch|stack)$/.test(k))setTimeout(()=>playHit('gameover',.24),250);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off&&pageFile()!=='board.html')setTimeout(()=>openBoard(k,v),1300);return r}}
+{const _setHi=setHi;setHi=function(k,v){const prev=getHi(k),r=_setHi(k,v);dailyScore(k,v);if(v<=prev&&/^(rush|prep|dash|toss|peel|catch|stack)$/.test(k))setTimeout(()=>playHit('gameover',.24),250);if(SCORE_CAP[k])logPlay(k,v);if(v>0&&SCORE_CAP[k]&&!RM_LB.off)setTimeout(()=>openBoard(k,v),1300);return r}}
 const RM_LB={off:false};
 /* Arcade-wide leaderboard on the menu page */
 async function arcadeBoard(el,weekly){el.innerHTML='<p class="help">Loading champions…</p>';

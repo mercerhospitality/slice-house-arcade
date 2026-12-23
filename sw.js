@@ -1,9 +1,8 @@
 /* Offline cache for the Slice House Arcade. Bump VERSION on every deploy so phones pick up the new games. */
-const VERSION = 'sha-2026-12-23-6';
+const VERSION = 'sha-2026-12-23-7';
 const CORE = ['./', 'common.css', 'common.js', 'logo.png', 'logo-red.png', 'manifest.webmanifest',
   'icons/icon-192.png?v=2', 'icons/icon-512.png?v=2', 'icons/apple-touch-icon.png?v=2', 'icons/favicon-64.png?v=2',
-  'board.html', 'build.html', 'catch.html', 'dash.html', 'dough.html', 'eighteen.html', 'ferment.html', 'index.html', 'memory.html', 'peel.html', 'prep.html', 'router.html', 'rush.html', 'scratch.html', 'season.html', 'spin.html', 'stack.html', 'sudoku.html', 'toss.html', 'trivia.html', 'tycoon.html', 'wordle.html',
-  '850.html', 'delivery-rush.html', 'vendor/three-r128.min.js', 'vendor/three-r128-post.js'];
+  'build.html', 'catch.html', 'dash.html', 'dough.html', 'eighteen.html', 'ferment.html', 'index.html', 'memory.html', 'peel.html', 'prep.html', 'router.html', 'rush.html', 'scratch.html', 'season.html', 'spin.html', 'stack.html', 'sudoku.html', 'toss.html', 'trivia.html', 'tycoon.html', 'wordle.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
