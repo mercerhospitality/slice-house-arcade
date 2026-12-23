@@ -123,15 +123,15 @@ function loop(now){raf=RAF(loop);const pads=[...(navigator.getGamepads?navigator
       else if(S[k]>.5&&now>rep[k]&&menu){hop(dx,dy);rep[k]=now+170}}});
   // cursor movement: right stick always, left stick when directions aren't sent as keys and not in a menu
   let mx=rx,my=ry;if(!arrowsToKeys&&!menu&&!keys.left&&!keys.up){if(Math.abs(lx)>DZ)mx=lx;if(Math.abs(ly)>DZ)my=ly}
-  if(Math.abs(mx)>DZ||Math.abs(my)>DZ){showCur();const sp=1100*dt,f=v=>Math.abs(v)<=DZ?0:Math.sign(v)*Math.pow((Math.abs(v)-DZ)/(1-DZ),1.6);moveTo(cx+f(mx)*sp,cy+f(my)*sp);if(focusEl&&!downEl)setFocus(null)}
+  if(Math.abs(mx)>DZ||Math.abs(my)>DZ){showCur();const sp=1100*dt,f=v=>Math.abs(v)<=DZ?0:Math.sign(v)*Math.pow((Math.abs(v)-DZ)/(1-DZ),1.6);moveTo(cx+f(mx)*sp,cy+f(my)*sp);if((cy<=4&&my<0)||(cy>=innerHeight-4&&my>0))scrollBy(0,f(my)*sp);if(focusEl&&!downEl)setFocus(null)}
   // buttons
   const clickBtn=(!keys.a||menu)?'a':(!keys.rt?'rt':null);
   ['a','b','x','y','l','r','lt','rt','start','select'].forEach(k=>{
     if(k===clickBtn){if(edge(k)){const hidden=!cur||cur.style.display==='none';if(hidden&&!menu){showCur();return}if(hidden&&menu&&!snapStart())showCur();press()}else if(up(k))release();return}
     if(menu&&k==='b'&&edge(k)){const m=document.getElementById('padModal');if(m&&!listening)closeSetup();else{const x=scope().querySelector('[data-close],.close,button[aria-label*=lose i]');if(x)x.click();else key('keydown','Escape')}return}
-    if(k==='start'&&!keys.start){if(edge(k)){if(menu){if(snapStart()){press();release()}}else{const pz=[...document.querySelectorAll('#pz,#pause,[data-pause],button[aria-label*="ause"]')].find(vis);if(pz)pz.click();else key('keydown','Escape')}}return}
+    if(k==='start'&&(!keys.start||menu)){if(edge(k)){if(menu){if(snapStart()){press();release()}}else{const pz=[...document.querySelectorAll('#pz,#pause,[data-pause],button[aria-label*="ause"]')].find(vis);if(pz)pz.click();else key('keydown','Escape')}}return}
     if(k==='select'&&!keys.select){if(edge(k))document.getElementById('padModal')?closeSetup():openSetup(true);return}
-    const mk=keys[k];if(!mk||menu)return;
+    const mk=keys[k];if(menu&&held[k]){key('keyup',held[k]);held[k]=null}if(!mk||menu)return;
     if(edge(k)){key('keydown',mk);held[k]=mk}else if(up(k)&&held[k]){key('keyup',held[k]);held[k]=null}});
   BTN.forEach(k=>prev[k]=S[k]);
   if(cur&&cur.style.display!=='none'&&!downEl&&now-curShown>6000&&now-lastActive>6000){cur.style.display='none';setFocus(null)}
