@@ -103,6 +103,7 @@ const UPG=[{id:'oven2',n:'Second deck oven',p:1800,d:'Bake two pies at once so t
 const CAMP=[{id:'flyer',n:'Flyers around the block',p:120,days:3,b:.10},{id:'social',n:'Social media push',p:250,days:4,b:.18},{id:'radio',n:'Local radio spot',p:600,days:5,b:.30},{id:'board',n:'Billboard by the highway',p:1500,days:14,b:.15}];
 const WEA=[{id:'sun',n:'Sunny',m:1.05,w:.45},{id:'cloud',n:'Cloudy',m:.95,w:.3},{id:'rain',n:'Rainy',m:.72,w:.18},{id:'storm',n:'Thunderstorms',m:.5,w:.07}];
 const EVENTS={critic:['Food critic in town','Someone from the paper is eating around the bay today. Their review counts six times, so put your best slice forward.'],football:['Friday night football','The game lets out around 9. Dinner is going to get slammed.'],cheese:['Cheese prices spike','Your supplier raised prices overnight. Ingredients cost 35 percent more today.'],comp:['MegaPie opens down the road','A chain is running grand-opening deals. Expect fewer walk-ins for three days.'],inspect:['Health inspector making rounds','A county inspector could stop by today. A clean shop pays off.'],power:['Power crews on the block','Expect a one-hour outage in the middle of the afternoon. The ovens go down with it.'],fest:['Street festival on the block','The neighborhood will be packed all day.'],tour:['Tour bus stopping in St. Andrews','A busload of hungry tourists is coming at lunch.']};
+const SPP=6; // every Slice House pie is cut into six slices
 const ACH=[['first','Doors open','Finish your first day'],['k1','Four-figure day','Make $1,000 profit in one day'],['c150','Packed house','Serve 150 customers in one day'],['zero','Nobody left hungry','Zero walkouts with at least 60 served'],['five','Critic’s darling','Get a 5-star review from the critic'],['r45','Local favorite','Reach a 4.5-star rating'],['all','Fully loaded','Own every upgrade'],['team','Full crew','Have 5 people on staff'],['debt','Debt free','Pay off a loan completely'],['10k','Five figures','Have $10,000 in cash'],['sell','Sold out','Run out of dough on a busy day (oops)'],['48','Patience pays','Serve 100 slices on 48-hour dough in one day']];
 const FIRST=['Marcus','Jen','Ray','Tasha','Mike','Ana','Deshawn','Kelly','Rosa','Tyler','Bri','Hank','Lupe','Dre','Mo','Kat','Leon','Sam','Gina','Cody','Nia','Eli','Paige','Omar','Sky','Tori','Jules','Benny'];
 const SKIN=['#f1c7a5','#e0ac85','#c68a62','#8d5a3b','#5e3a24','#f5d6c0'],SHIRT=['#2f7fb0','#3f8a3a','#e0a91f','#8e44ad','#e67e22','#16a085','#d35400','#34495e','#c0392b','#f06292','#1abc9c','#7f8c8d'],PANTS=['#2c3e50','#34495e','#5d4037','#1f2a44','#7f8c8d','#3b5b8a'],HAIR=['#2b1b10','#4a2c17','#8b5a2b','#d8b26e','#111','#a0522d','#888'];
@@ -132,8 +133,8 @@ function dayMult(){const dow=(S.day-1)%7;let m=[.85,.9,.95,1.05,1.25,1.35,1.1][d
   if(S.up.patio&&(S.wx.id==='sun'||S.wx.id==='cloud'))m*=1.15;if(S.up.neon)m*=1.08;m*=1+S.camps.reduce((a,c)=>a+c.b,0);if(S.comp>0)m*=.8;if(S.spring)m*=1.35;if(S.ev==='fest')m*=1.6;m*=1+socB(S.social||0);
   const pi=Object.keys(REF).reduce((a,k)=>a+S.prices[k]/REF[k],0)/5;m*=Math.pow(1/pi,.9);return m}
 /* ---------- the day ---------- */
-function openDay(){curveNorm();const soc=S.social||0;S.cash-=soc;D={t:0,mult:dayMult(),q:[],cust:[],srv:S.staff.map(s=>({s,busy:0,c:null})),stock:S.display*8,ov:[...Array(ovens())].map(()=>({on:false,t:0})),pies:S.display,served:0,lost:{line:0,wait:0,price:0,sold:0},rev:{slice:0,top:0,pie:0,knots:0,drink:0,deliv:0},n:{slice:0,top:0,pie:0,knots:0,drink:0,deliv:0},rat:[],revs:[],kn:0,drinks:0,samples:-1,temp:false,ageUsed:{1:0,2:0},s48:0,critic:S.ev==='critic'?120+Math.random()*420:-1,power:S.ev==='power'?[210+Math.random()*60]:null,fines:0,log:[],soldOut:false,deliv:0,bakeAhead:0,mkt:soc};
-  D.stock=0;D.pies=0;const pre=Math.min(S.display,doughN());for(let i=0;i<pre;i++){useDough();D.stock+=8;D.pies++}
+function openDay(){curveNorm();const soc=S.social||0;S.cash-=soc;D={t:0,mult:dayMult(),q:[],cust:[],srv:S.staff.map(s=>({s,busy:0,c:null})),stock:S.display*SPP,ov:[...Array(ovens())].map(()=>({on:false,t:0})),pies:S.display,served:0,lost:{line:0,wait:0,price:0,sold:0},rev:{slice:0,top:0,pie:0,knots:0,drink:0,deliv:0},n:{slice:0,top:0,pie:0,knots:0,drink:0,deliv:0},rat:[],revs:[],kn:0,drinks:0,samples:-1,temp:false,ageUsed:{1:0,2:0},s48:0,critic:S.ev==='critic'?120+Math.random()*420:-1,power:S.ev==='power'?[210+Math.random()*60]:null,fines:0,log:[],soldOut:false,deliv:0,bakeAhead:0,mkt:soc};
+  D.stock=0;D.pies=0;const pre=Math.min(S.display,doughN());for(let i=0;i<pre;i++){useDough();D.stock+=SPP;D.pies++}
   if(pre<S.display)note('Not enough dough to fill the base rack this morning.');
   walkers=[];phase='live';speed=1;document.querySelectorAll('#spd .gb').forEach(b=>b.classList.toggle('on',b.dataset.s==='1'));note(`Doors open. ${S.wx.n} ${DOWL[(S.day-1)%7]}.`);show()}
 function useDough(){S.dough.sort((a,b)=>b.age-a.age);const b=S.dough.find(x=>x.n>0);if(!b)return 0;b.n--;S.dough=S.dough.filter(x=>x.n>0);D.ageUsed[b.age]=(D.ageUsed[b.age]||0)+1;return b.age}
@@ -149,7 +150,7 @@ function atDoor(cu){if(D.t>=660){leave(cu,null);return}
   cu.st='q';D.q.push(cu)}
 function leave(cu,why){cu.st='away';D.q=D.q.filter(x=>x!==cu);const r=cu.x<480;cu.path=r?[[262,394],[-40,394]]:[[880,372],[905,394],[LW+40,394]];if(why){D.rat.push({r:1.5,w:.35})}}
 function bubble(cu,k){cu.bub={k,t:2.6}}
-function need(o){return o.slice+o.top+o.pie*8}
+function need(o){return o.slice+o.top+o.pie*SPP}
 function svcTime(o,sk){return(2+(o.slice+o.top)*.55+o.knots*.5+o.pie*2.5+o.drink*.25)/(.65+sk*.15)/(S.up.pos?1.2:1)}
 function rate(cu){let q=3.1+QUAL[S.qual].q;const tot=D.ageUsed[1]+D.ageUsed[2]||1;q+=.4*(D.ageUsed[2]/tot);
   let ref=0,paid=0;for(const k of Object.keys(cu.o)){ref+=REF[k]*cu.o[k];paid+=S.prices[k]*cu.o[k]}q+=clamp((ref/paid-1)*2.5,-1.2,.8);
@@ -166,11 +167,11 @@ function step(dm){D.t+=dm;const h=D.t/60;
   // arrivals
   if(D.t<660){let lam=150*D.mult*curve(h)/CN*(D.samples>D.t?1.35:1)*dm;while(lam>0){if(Math.random()<Math.min(1,lam))spawnCust(false);lam-=1}
     if(D.critic>=0&&D.t>=D.critic){spawnCust(true);D.critic=-1;note('Someone with a notebook just walked in. That is the critic.')}
-    if(S.up.scooter&&Math.random()<.055*D.mult*curve(h)*dm){if(D.stock>=8){D.stock-=8;const r=S.prices.pie+3;S.cash+=r;D.rev.deliv+=r;D.n.deliv++;scoot.out=6;note('Delivery order out the door.')}}}
+    if(S.up.scooter&&Math.random()<.055*D.mult*curve(h)*dm){if(D.stock>=SPP){D.stock-=SPP;const r=S.prices.pie+3;S.cash+=r;D.rev.deliv+=r;D.n.deliv++;scoot.out=6;note('Delivery order out the door.')}}}
   const pw=D.power&&D.t>=D.power[0]&&D.t<D.power[0]+60;if(D.power&&!D.powNote&&pw){D.powNote=1;note('Power is out. The ovens are down.')}
   // ovens
-  const target=(S.display+D.bakeAhead)*8;for(const o of D.ov){if(o.on){o.t-=dm;if(o.t<=0){o.on=false;D.stock+=8;D.pies++}}
-    else if(!pw&&D.t<650&&D.stock+D.ov.filter(x=>x.on).length*8<target){const a=useDough();if(a){D.lastAge=a;o.on=true;o.t=7}}}
+  const target=(S.display+D.bakeAhead)*SPP;for(const o of D.ov){if(o.on){o.t-=dm;if(o.t<=0){o.on=false;D.stock+=SPP;D.pies++}}
+    else if(!pw&&D.t<650&&D.stock+D.ov.filter(x=>x.on).length*SPP<target){const a=useDough();if(a){D.lastAge=a;o.on=true;o.t=7}}}
   // servers
   for(const sv of D.srv){if(sv.c){sv.busy-=dm;if(sv.busy<=0)serveDone(sv)}}
   for(const cu of D.q){if(cu.inSvc)continue;const sv=D.srv.find(s=>!s.c);if(!sv)break;const n=need(cu.o);
@@ -233,8 +234,8 @@ function renderPlan(){$('planT').textContent=`Day ${S.day}, ${DOWL[(S.day-1)%7]}
   else if(tab==='goals'){b.innerHTML=`<p class="help" style="margin-top:0">Finish day 30 with the highest net worth you can: cash, minus loans, plus part of what you put into upgrades.</p><div class="ach">${ACH.map(a=>`<div class="${S.ach[a[0]]?'got':''}"><b>${S.ach[a[0]]?'★ ':''}${a[1]}</b>${a[2]}</div>`).join('')}</div>`}
 }
 function mathBox(){const dm=dayMult(),cust=150*dm,avgS=(S.prices.slice+S.prices.top)/2,tSlice=1.55*avgS+.25*S.prices.knots+.55*S.prices.drink,tPie=S.prices.pie+.4*S.prices.knots+S.prices.drink,ticket=.87*tSlice+.13*tPie;
-  const piesNeed=cust*(.87*1.55+.13*8)/8+cust*.06/3,ing=piesNeed*QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1),wages=S.staff.reduce((a,s)=>a+s.wage,0),fixed=180+40+25*ovens(),soc=S.social||0,int=S.loan*.008;
-  const liab=wages+fixed+ing+soc+int,rev=cust*ticket,pot=doughN()*8*avgS,cap=S.staff.reduce((a,s)=>a+60/((2+1.55*.55+.3)/(.65+s.skill*.15)/(S.up.pos?1.2:1)),0)*11*.55,mx=Math.max(liab,pot,rev,1),be=Math.ceil(liab/avgS);
+  const piesNeed=cust*(.87*1.55+.13*SPP)/SPP+cust*.06/3,ing=piesNeed*QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1),wages=S.staff.reduce((a,s)=>a+s.wage,0),fixed=180+40+25*ovens(),soc=S.social||0,int=S.loan*.008;
+  const liab=wages+fixed+ing+soc+int,rev=cust*ticket,pot=doughN()*SPP*avgS,cap=S.staff.reduce((a,s)=>a+60/((2+1.55*.55+.3)/(.65+s.skill*.15)/(S.up.pos?1.2:1)),0)*11*.55,mx=Math.max(liab,pot,rev,1),be=Math.ceil(liab/avgS);
   return`<div class="sumx"><h4 style="margin:0 0 8px;font:700 18px 'American Typewriter','Courier Prime',monospace">Today’s math</h4>
   <div class="ln"><span>Forecast customers</span><b>${Math.round(cust*.85)} to ${Math.round(cust*1.15)}</b></div><div class="ln"><span>Average ticket</span><b>${m2(ticket)}</b></div><div class="ln"><span>Your crew can serve about</span><b>${Math.round(cap)} people</b></div><div class="ln"><span>Dough on hand</span><b>${doughN()} balls, about ${Math.round(piesNeed)} needed</b></div>
   <div class="mathl">Crew: ${S.staff.map(s=>m2(s.wage/11)+'/hr').join(' + ')} × 11 hrs = ${money(wages)}<br>Rent and utilities: $180 + $${40+25*ovens()} = ${money(fixed)}<br>Ingredients: ~${Math.round(piesNeed)} pies × ${m2(QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1))} = ${money(ing)}${soc?`<br>Social ads today: ${money(soc)}`:''}${int?`<br>Loan interest: ${money(int)}`:''}</div>
@@ -242,7 +243,7 @@ function mathBox(){const dm=dayMult(),cust=150*dm,avgS=(S.prices.slice+S.prices.
   <div class="ln" style="border-top:2px solid var(--line);padding-top:6px;margin-top:4px"><span>Break even at about</span><b>${be} slices</b></div><div class="ln"><span><b>Forecast profit</b></span><b class="${rev-liab<0?'neg':'pos'}">${money(rev-liab)}</b></div>
   ${cap<cust*.9?'<div class="help" style="color:var(--red)">Your crew will not keep up with this crowd. Hire someone or call in help.</div>':''}${piesNeed>doughN()+S.display?'<div class="help" style="color:var(--red)">You might run out of dough today.</div>':''}</div>`}
 function socTxt(){const v=S.social||0,e=$('soce');$('socv').textContent=money(v);if(e)e.textContent=`Charged each morning you open. About +${(socB(v)*100).toFixed(1)} percent customers a day, roughly ${Math.round(150*dayMult()/(1+socB(v))*socB(v))} extra people. Returns shrink as you spend more (max +28 percent).`}
-function feel(){const dm=$('dmath');if(dm){const pc=.9+QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1);dm.textContent=`Each pie: $0.90 dough + ${m2(QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1))} ${QUAL[S.qual].n.toLowerCase()} ingredients = ${m2(pc)}. ${S.display} bases at open = ${S.display*8} slices ready to top, ${m2(pc*S.display)} of food, worth ${money(S.display*8*(S.prices.slice+S.prices.top)/2)} by the slice.`}const mb=$('mbox');if(mb)mb.innerHTML=mathBox();ITEMS.forEach(([k])=>{const r=S.prices[k]/REF[k],e=$('pf_'+k);if(e)e.textContent=r<.85?'A steal, people will love it but you leave money on the table.':r<1.08?'Fair price.':r<1.25?'A bit high, some people will skip it.':'Way too high, expect complaints.'})}
+function feel(){const dm=$('dmath');if(dm){const pc=.9+QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1);dm.textContent=`Each pie: $0.90 dough + ${m2(QUAL[S.qual].cost*(S.ev==='cheese'?1.35:1))} ${QUAL[S.qual].n.toLowerCase()} ingredients = ${m2(pc)}. ${S.display} bases at open = ${S.display*SPP} slices ready to top, ${m2(pc*S.display)} of food, worth ${money(S.display*SPP*(S.prices.slice+S.prices.top)/2)} by the slice.`}const mb=$('mbox');if(mb)mb.innerHTML=mathBox();ITEMS.forEach(([k])=>{const r=S.prices[k]/REF[k],e=$('pf_'+k);if(e)e.textContent=r<.85?'A steal, people will love it but you leave money on the table.':r<1.08?'Fair price.':r<1.25?'A bit high, some people will skip it.':'Way too high, expect complaints.'})}
 $('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;renderPlan();beep(500,.03,'triangle')}});
 $('tabBody').addEventListener('input',e=>{if(e.target.id==='soc'){S.social=+e.target.value;socTxt();return}const k=e.target.dataset.k;if(k){S.prices[k]=+e.target.value;$('pv_'+k).textContent=m2(S.prices[k]);feel()}if(e.target.id==='disp'){S.display=+e.target.value;$('dv').textContent=S.display;feel()}});
 $('tabBody').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
@@ -306,7 +307,7 @@ function person(x,px,py,L,ph,carry,uni,arm){x.save();x.translate(px,py);x.scale(
   else if(L.hs===4){x.fillStyle=L.cap;x.beginPath();x.arc(0,-57,9.8,Math.PI,0);x.fill();x.fillRect(-13,-59,13,3)}else if(L.hs===5){x.fillStyle='#8e1b2c';x.beginPath();x.ellipse(2,-63,12,5,-.2,0,7);x.fill()}
   x.fillStyle='#1b1b1b';x.beginPath();x.arc(-3.2,-55,1.25,0,7);x.arc(3.2,-55,1.25,0,7);x.fill();x.strokeStyle='rgba(80,30,20,.6)';x.lineWidth=1;x.beginPath();x.arc(0,-52,3,.2,Math.PI-.2);x.stroke();
   if(carry==='box'){x.fillStyle='#f4ead6';x.fillRect(-16,-33,32,8);x.strokeStyle='#c8321c';x.lineWidth=1.5;x.strokeRect(-16,-33,32,8)}
-  else if(carry==='slice'){x.save();x.translate(13,-30);drawSlice(x,0,0,12,-Math.PI/2-.4,-Math.PI/2+.4,{sauce:'red',cheese:2,crust:1});x.restore()}
+  else if(carry==='slice'){x.save();x.translate(13,-30);drawSlice(x,0,0,12,-Math.PI/2-Math.PI/6,-Math.PI/2+Math.PI/6,{sauce:'red',cheese:2,crust:1});x.restore()}
   x.restore()}
 function bubbleAt(x,px,py,k){x.save();x.translate(px,py);x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=1;rr(x,-14,-24,28,22,7);x.fill();x.stroke();x.beginPath();x.moveTo(-3,-2);x.lineTo(0,4);x.lineTo(4,-2);x.fill();
   x.lineWidth=2.2;x.lineCap='round';
@@ -366,7 +367,7 @@ function draw(dt){const {x,W}=G,d=devicePixelRatio||1,s=W/LW;x.setTransform(d*s,
   [420,580,760].forEach(lx=>{x.strokeStyle='#222';x.lineWidth=1.5;x.beginPath();x.moveTo(lx,142);x.lineTo(lx,160);x.stroke();g=x.createLinearGradient(lx-14,0,lx+14,0);g.addColorStop(0,'#8f1f10');g.addColorStop(.4,'#ff6a4a');g.addColorStop(1,'#8f1f10');x.fillStyle=g;x.beginPath();x.moveTo(lx-6,160);x.lineTo(lx+6,160);x.lineTo(lx+15,172);x.lineTo(lx-15,172);x.fill();
     const lg=x.createLinearGradient(0,172,0,300);lg.addColorStop(0,'rgba(255,230,160,.28)');lg.addColorStop(1,'rgba(255,230,160,0)');x.fillStyle=lg;x.beginPath();x.moveTo(lx-14,172);x.lineTo(lx+14,172);x.lineTo(lx+60,300);x.lineTo(lx-60,300);x.fill()});
   // base pie rack: par-baked bases waiting to be topped
-  {const rx=514,ry=168,stock=phase==='live'&&D?D.stock:(S?S.display*8:24),n=Math.ceil(stock/8),KIND=[['BASE',{sauce:null,cheese:2}],['RED',{sauce:'red',cheese:0}],['OG',{sauce:'red',cheese:1}]];
+  {const rx=514,ry=168,stock=phase==='live'&&D?D.stock:(S?S.display*SPP:24),n=Math.ceil(stock/SPP),KIND=[['BASE',{sauce:null,cheese:2}],['RED',{sauce:'red',cheese:0}],['OG',{sauce:'red',cheese:1}]];
    x.fillStyle='#22332a';rr(x,rx+6,ry-2,98,14,3);x.fill();x.fillStyle='#fff';x.font='bold 9px "American Typewriter","Courier Prime",monospace';x.textAlign='center';x.fillText('BASE PIES',rx+55,ry+8);
    x.fillStyle='#7d868e';x.fillRect(rx+4,ry+14,4,96);x.fillRect(rx+102,ry+14,4,96);
    for(let k=0;k<5;k++){const sy=ry+30+k*18;x.fillStyle='#b9c1c8';x.fillRect(rx+4,sy,102,3);if(k<n){const [lab,o]=KIND[k%3];x.save();x.translate(rx+55,sy-4);x.scale(1,.26);drawSlice(x,0,0,44,0,Math.PI*2,{...o,crust:1,seed:k});x.restore();x.fillStyle='#fff';x.fillRect(rx+86,sy-9,18,7);x.fillStyle='#8f1f10';x.font='bold 6px Rubik,sans-serif';x.fillText(lab,rx+95,sy-3.5)}}
@@ -395,10 +396,10 @@ function draw(dt){const {x,W}=G,d=devicePixelRatio||1,s=W/LW;x.setTransform(d*s,
   // slices made to order: base slice from the rack, topped on the line, finished in the oven, handed over on a plate
   if(phase==='live'&&D&&S){const xs=[500,575,650,725,800],nOv=ovens(),busyAt={};VS.forEach(v=>v.t+=Math.min(.05,dt||0.016));VS=VS.filter(v=>v.t<3.6);
     VS.forEach(v=>{const i=Math.min(4,v.si),bx=xs[i]+(busyAt[i]=(busyAt[i]||0)+1)*6-6;
-      if(v.t<1.4){const k=v.t/1.4;x.fillStyle='#d8b98a';rr(x,bx-12,292,56,10,3);x.fill();x.save();x.translate(bx+16,302);x.scale(1,.55);drawSlice(x,0,0,28,-Math.PI/2-.42,-Math.PI/2+.42,{sauce:'red',cheese:2,crust:1,seed:v.si,tops:v.tp.length?autoTops(v.tp,.84,7,.39*Math.max(.05,k)):[]});x.restore();
+      if(v.t<1.4){const k=v.t/1.4;x.fillStyle='#d8b98a';rr(x,bx-12,292,56,10,3);x.fill();x.save();x.translate(bx+16,302);x.scale(1,.55);drawSlice(x,0,0,28,-Math.PI/2-Math.PI/6,-Math.PI/2+Math.PI/6,{sauce:'red',cheese:2,crust:1,seed:v.si,tops:v.tp.length?autoTops(v.tp,.84,7,.39*Math.max(.05,k)):[]});x.restore();
         if(v.tp.length&&k<.95&&Math.random()<.5){x.fillStyle=TOPS[v.tp[0]].c;x.fillRect(bx+6+Math.random()*20,276+Math.random()*16,3,3)}}
-      else if(v.t<2.7){const o=Math.min(nOv-1,i%nOv),ox=636+o*118,j=busyAt[i]%2?-16:16;x.save();x.translate(ox+54+j,229);x.scale(1,.35);drawSlice(x,0,0,26,-Math.PI/2-.42,-Math.PI/2+.42,{sauce:'red',cheese:2,crust:1,tops:v.tp.length?autoTops(v.tp,.84,7,.39):[]});x.restore()}
-      else{const k=(v.t-2.7)/.9;x.save();x.globalAlpha=Math.min(1,(1-k)*3);x.fillStyle='#fffaf0';x.beginPath();x.ellipse(bx+12,300-k*10,24,7,0,0,7);x.fill();x.translate(bx+12,302-k*10);x.scale(1,.55);drawSlice(x,0,0,26,-Math.PI/2-.42,-Math.PI/2+.42,{sauce:'red',cheese:2,crust:1,tops:v.tp.length?autoTops(v.tp,.84,7,.39):[]});x.restore()}})}
+      else if(v.t<2.7){const o=Math.min(nOv-1,i%nOv),ox=636+o*118,j=busyAt[i]%2?-16:16;x.save();x.translate(ox+54+j,229);x.scale(1,.35);drawSlice(x,0,0,26,-Math.PI/2-Math.PI/6,-Math.PI/2+Math.PI/6,{sauce:'red',cheese:2,crust:1,tops:v.tp.length?autoTops(v.tp,.84,7,.39):[]});x.restore()}
+      else{const k=(v.t-2.7)/.9;x.save();x.globalAlpha=Math.min(1,(1-k)*3);x.fillStyle='#fffaf0';x.beginPath();x.ellipse(bx+12,300-k*10,24,7,0,0,7);x.fill();x.translate(bx+12,302-k*10);x.scale(1,.55);drawSlice(x,0,0,26,-Math.PI/2-Math.PI/6,-Math.PI/2+Math.PI/6,{sauce:'red',cheese:2,crust:1,tops:v.tp.length?autoTops(v.tp,.84,7,.39):[]});x.restore()}})}
   x.fillStyle='#2b2b2b';rr(x,436,276,26,20,3);x.fill();x.fillStyle=S&&S.up.pos?'#58d0ff':'#7ad07a';x.fillRect(439,279,20,10);
   x.fillStyle='#8a5a2b';rr(x,660,280,40,15,5);x.fill();x.fillStyle='#f0d49a';for(let k=0;k<4;k++){x.beginPath();x.arc(667+k*9,281,5,0,7);x.fill()}
   // open sign
