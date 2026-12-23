@@ -13,7 +13,7 @@
 <script>
 {
 const c=$('c'),lad=$('lad');let G=fit(c);
-const VW=360,VH=486,L=16,RR=344,FL=470,LINE=92,HELD=46;
+const VW=360,VH=424,L=16,RR=344,FL=408,LINE=92,HELD=46;
 const N=['Olive','Jalapeño','Pineapple','Mushroom','Pepperoni','Tomato','Fresh mozz','Dough ball','Garlic','Pep pie','18-inch'];
 const WILD=11,RAD=[15,20,25,31,37,43,50,58,68,80,94,26],PTS=[10,30,60,100,150,210,280,360,450,550,700];
 const COL=['#2a2630','#8fbf5e','#f6cf4a','#efe4d0','#c5301c','#ee4a34','#fbf4e0','#ecd2a0','#e6c26a','#c5301c','#ffc23a'];
@@ -85,7 +85,7 @@ function box(){const d=Math.min(3,devicePixelRatio||1),{s}=geo(),k=s*d;if(boxC&&
   x.fillStyle='rgba(0,0,0,.35)';x.fillRect(6,LINE-14,VW-8,VH);
   let g=x.createLinearGradient(0,LINE,0,FL);g.addColorStop(0,'#a87643');g.addColorStop(1,'#c4935c');x.fillStyle=g;x.fillRect(L-4,LINE-18,RR-L+8,FL-LINE+22);
   x.strokeStyle='rgba(110,70,30,.12)';x.lineWidth=1;for(let y=LINE-14;y<FL;y+=5){x.beginPath();x.moveTo(L,y);x.lineTo(RR,y);x.stroke()}
-  x.fillStyle='rgba(120,60,15,.10)';for(let i=0;i<9;i++){x.beginPath();x.ellipse(rand(40,320),rand(150,450),10+R()*26,8+R()*18,R()*3,0,7);x.fill()}
+  x.fillStyle='rgba(120,60,15,.10)';for(let i=0;i<9;i++){x.beginPath();x.ellipse(rand(40,320),rand(150,390),10+R()*26,8+R()*18,R()*3,0,7);x.fill()}
   x.save();x.globalAlpha=.2;x.fillStyle='#7a2412';x.font='bold 40px '+DISP;x.textAlign='center';x.fillText('Slice House',180,290);x.font='600 15px Rubik,sans-serif';x.fillText('18-inch pies, Panama City',180,316);x.restore();
   g=x.createLinearGradient(L,0,L+26,0);g.addColorStop(0,'rgba(60,30,8,.4)');g.addColorStop(1,'rgba(60,30,8,0)');x.fillStyle=g;x.fillRect(L,LINE-18,26,FL);g=x.createLinearGradient(RR,0,RR-26,0);g.addColorStop(0,'rgba(60,30,8,.4)');g.addColorStop(1,'rgba(60,30,8,0)');x.fillStyle=g;x.fillRect(RR-26,LINE-18,26,FL);
   const wall=(a,b,w,h)=>{x.fillStyle='#f4e8d2';x.fillRect(a,b,w,h);x.strokeStyle='#c9a878';x.lineWidth=1.4;x.beginPath();if(h>w)for(let y=b+4;y<b+h;y+=7){x.moveTo(a+2,y);x.lineTo(a+w-2,y+4)}else for(let y=a+4;y<a+w;y+=7){x.moveTo(y,b+2);x.lineTo(y+4,b+h-2)}x.stroke()};
