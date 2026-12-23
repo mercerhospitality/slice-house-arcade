@@ -21,19 +21,20 @@
 <p class="help">Arrow keys or A and D to switch lanes, P to pause. On a phone, tap the left or right side of the road, or swipe. Cars with a blinking light are about to change lanes.</p>
 </main>
 <script src="common.js"></script>
+<script src="storefronts.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const c=$('rc');let G=fit(c);const LOGO=new Image();LOGO.src='logo-red.png';const LOGOW=new Image();LOGOW.src='logo.png';
 /* ---------- neighborhoods (Panama City area) ---------- */
 const DIST=[
- {n:'St. Andrews',sub:'Marina side',gL:'water',gR:'#e6d6ad',L:['dock','dock','boat'],R:['bungalow','bungalow','palm','palm','shop','lot','bungalow'],mix:{car:.36,cone:.12,hole:.08}},
- {n:'Downtown',sub:'Harrison Ave',gL:'#b5aea2',gR:'#b5aea2',L:['brick','brick','brick','tree','lot'],R:['brick','brick','tree','brick','lot'],mix:{car:.48,cone:.1,hole:.05},park:1},
- {n:'Callaway',sub:'Tyndall Pkwy',gL:'#8faa5b',gR:'#8faa5b',L:['strip','ranch','pine','gas','ranch'],R:['ranch','pine','ranch','strip','pine'],mix:{car:.32,cone:.1,hole:.2}},
- {n:'Lynn Haven',sub:'Oak-lined streets',gL:'#6f9a4e',gR:'#6f9a4e',L:['house','oak','house','church','oak','park'],R:['oak','house','house','oak','house'],mix:{car:.32,cone:.16,hole:.08}}];
+ {n:'St. Andrews',sub:'Marina side',gL:'water',gR:'#e6d6ad',L:['dock','dock','boat'],R:['bungalow','store','palm','bungalow','store','lot','palm','store'],mix:{car:.36,cone:.12,hole:.08}},
+ {n:'Downtown',sub:'Harrison Ave',gL:'#b5aea2',gR:'#b5aea2',L:['brick','store','brick','tree','store','lot'],R:['store','brick','tree','store','brick','lot'],mix:{car:.48,cone:.1,hole:.05},park:1},
+ {n:'Callaway',sub:'Tyndall Pkwy',gL:'#8faa5b',gR:'#8faa5b',L:['strip','ranch','pine','gas','store','ranch'],R:['ranch','store','pine','ranch','strip','store','pine'],mix:{car:.32,cone:.1,hole:.2}},
+ {n:'Lynn Haven',sub:'Oak-lined streets',gL:'#6f9a4e',gR:'#6f9a4e',L:['house','oak','house','church','oak','park'],R:['oak','house','store','oak','house','house'],mix:{car:.32,cone:.16,hole:.08}}];
 const PAL={bungalow:['#f6d3c6','#bfe3e0','#f7e7a8','#d7e8c4','#f3c9de','#ffffff'],house:['#e9e2d0','#cdd9c0','#dcc9a8','#c7d3df','#efe6d6'],ranch:['#e7dcc3','#d9c7a2','#c9d1bf','#e9d2b4'],brick:['#a8553f','#8e4a37','#b9694a','#7a3f30','#c27b5a']};
 const CARC=['#c8321c','#2f6fb0','#e7e2d6','#2b3036','#e0a91f','#3f7f4f','#7b8189','#6a2c8f','#f08a24'];
-let objs,SL,SR,lane,px,tilt,meters,score,dels,hp,inv,running=false,paused=false,last=0,spawnIn=0,scroll=0,banner=0,dIdx=-1,mult,chain,turbo,shield,magnet,pies,lap=0,glows=[],puffT=0,msg='',heat=100,rain=false,slip=0,ST={},missions=[],touchHintT=0;
+let sinceSH=4,objs,SL,SR,lane,px,tilt,meters,score,dels,hp,inv,running=false,paused=false,last=0,spawnIn=0,scroll=0,banner=0,dIdx=-1,mult,chain,turbo,shield,magnet,pies,lap=0,glows=[],puffT=0,msg='',heat=100,rain=false,slip=0,ST={},missions=[],touchHintT=0;
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const MPOOL=[{id:'del5',t:'Deliver 5 pies',goal:5,v:()=>dels},{id:'del10',t:'Deliver 10 pies',goal:10,v:()=>dels},{id:'hot3',t:'Make 3 hot deliveries',goal:3,v:()=>ST.hot},{id:'close4',t:'Pull off 4 close calls',goal:4,v:()=>ST.close},{id:'tops30',t:'Grab 30 toppings',goal:30,v:()=>ST.tops},{id:'clean',t:'Ride 1,200 m without a hit',goal:1200,v:()=>Math.floor(ST.cleanBest)},{id:'smash',t:'Turbo-smash 3 things',goal:3,v:()=>ST.smash},{id:'down2',t:'Deliver 2 pies Downtown',goal:2,v:()=>ST.dd[1]||0},{id:'lynn',t:'Ride all the way to Lynn Haven',goal:1,v:()=>meters>=2100?1:0},{id:'night',t:'Make it to the night shift',goal:1,v:()=>lap>=2?1:0},{id:'box3',t:'Grab 3 pizza boxes',goal:3,v:()=>ST.box}];
 function pickMissions(){const pool=[...MPOOL].sort(()=>Math.random()-.5),out=[];for(const m of pool){if(out.length>=3)break;if(m.id.startsWith('del')&&out.some(o=>o.id.startsWith('del')))continue;out.push({...m,done:false})}return out}
@@ -52,6 +53,8 @@ function makeItem(sideK,y){const d=DIST[Math.max(0,dIdx)],kinds=d[sideK],k=kinds
   if(k==='bungalow'||k==='house'||k==='ranch'){const dep=Math.min(sw-10,60+Math.random()*30),len=k==='ranch'?90+Math.random()*30:60+Math.random()*24,set=6+Math.random()*10;
     it.len=len+26;it.b={x:sideK==='L'?inner-set-dep:inner+set,y:y+13,w:dep,d:len,h:k==='ranch'?16:22+Math.random()*10,c:(P=>P[(Math.random()*P.length)|0])(PAL[k==='house'?'house':k]),roof:k==='bungalow'?['#b9c2c8','#c94a3a','#3f6f8f','#9aa3a8'][(Math.random()*4)|0]:['#5a4a42','#6b5a4a','#4a4f58','#7a3f30'][(Math.random()*4)|0],tin:k==='bungalow',gable:k!=='ranch'};
     it.order=Math.random()<.42}
+  else if(k==='store'&&++sinceSH>=7&&Math.random()<.3){sinceSH=0;it.k='shop';const dep=Math.min(sw-6,80),len=96;it.len=len+20;it.b={x:sideK==='L'?inner-4-dep:inner+4,y:y+10,w:dep,d:len,h:30,c:'#f4ead6',roof:'#c8321c',flat:1,logo:1};it.order=false}
+  else if(k==='store'){const t=Storefronts.pick(),dep=Math.min(sw-6,t.big?84:56+(Math.random()*4|0)*8),len=t.big?120:70+(Math.random()*4|0)*10;it.len=len+18;it.b={x:sideK==='L'?inner-5-dep:inner+5,y:y+9,w:dep,d:len,h:t.big?30:22+Math.random()*12,c:t.c,roof:t.roof,awn:t.awn,store:t,street:sideK==='L'?'R':'L'};it.order=false}
   else if(k==='shop'){const dep=Math.min(sw-6,80),len=96;it.len=len+20;it.b={x:sideK==='L'?inner-4-dep:inner+4,y:y+10,w:dep,d:len,h:30,c:'#f4ead6',roof:'#c8321c',flat:1,logo:1};it.order=false}
   else if(k==='brick'){const dep=Math.min(sw-2,70+Math.random()*40),len=70+Math.random()*50;it.len=len+4;it.b={x:sideK==='L'?inner-dep:inner,y:y+2,w:dep,d:len,h:44+Math.random()*44,c:PAL.brick[(Math.random()*PAL.brick.length)|0],roof:'#6d6a66',flat:1,ac:1+(Math.random()*3|0),awn:['#2f5a3a','#c8321c','#264a78','#e0a91f','#3b3b3b'][(Math.random()*5)|0]};it.order=Math.random()<.35}
   else if(k==='strip'){const dep=Math.min(sw-8,70),len=150;it.len=len+50;it.b={x:sideK==='L'?inner-30-dep:inner+30,y:y+20,w:dep,d:len,h:20,c:'#e2d6bd',roof:'#cfc8bb',flat:1,signs:1};it.lot=1;it.order=Math.random()<.3}
@@ -84,6 +87,7 @@ function building(x,B,night){const cx=B.x+B.w/2,cy=B.y+B.d/2,[ox,oy]=off(cx,cy,B
   // awning along the street side for shops
   if(B.awn){const st=B.x<G.W/2?1:0,ax=st?B.x+B.w:B.x;x.fillStyle=B.awn;x.fillRect(st?ax:ax-8,B.y+6,8,B.d-12);x.fillStyle='rgba(255,255,255,.35)';for(let yy=B.y+8;yy<B.y+B.d-8;yy+=8)x.fillRect(st?ax:ax-8,yy,8,3)}
   // roof
+  if(B.store){x.drawImage(Storefronts.roof(B.store,B.w,B.d,B.street),r[0][0],r[0][1],B.w,B.d);if(night){const st=B.street==='R';glows.push([st?r[1][0]-8:r[0][0]+8,(r[0][1]+r[3][1])/2,26,'rgba(255,220,150,.28)'])}return r}
   quad(x,r[0],r[1],r[2],r[3],B.roof);
   if(B.tin){x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=1;for(let k=1;k<6;k++){const t=k/6;x.beginPath();x.moveTo(r[0][0]+(r[1][0]-r[0][0])*t,r[0][1]);x.lineTo(r[3][0]+(r[2][0]-r[3][0])*t,r[3][1]);x.stroke()}}
   if(B.gable&&!B.tin){x.strokeStyle='rgba(0,0,0,.14)';x.lineWidth=1;for(let yy=r[0][1]+5;yy<r[3][1];yy+=5){x.beginPath();x.moveTo(r[0][0],yy);x.lineTo(r[1][0],yy);x.stroke()}}
@@ -277,7 +281,7 @@ function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);las
   objs=objs.filter(o=>o.y<H+120&&!(o.hit&&o.t!=='car'&&o.t!=='cone'&&o.t!=='hole'));objs=objs.filter(o=>!(o.hit&&turbo>0&&o.t!=='top'));
   score+=Math.floor(v*dt/(H/40)*(turbo>0?2:1));hud();draw(dt);requestAnimationFrame(loop)}
 function move(d){if(!running||paused)return;if(slip>0){beep(180,.03,'square',.02);return}const n=Math.max(0,Math.min(2,lane+d));if(n!==lane){lane=n;beep(260,.02,'triangle',.02)}}
-function setup(){objs=[];SL=[];SR=[];PARTS.length=0;FLOATS.length=0;lane=1;px=laneX(1);tilt=0;scroll=0;SPD=[...Array(14)].map(()=>({x:Math.random(),y:Math.random()*G.H,len:30+Math.random()*50}));
+function setup(){sinceSH=4;objs=[];SL=[];SR=[];PARTS.length=0;FLOATS.length=0;lane=1;px=laneX(1);tilt=0;scroll=0;SPD=[...Array(14)].map(()=>({x:Math.random(),y:Math.random()*G.H,len:30+Math.random()*50}));
   fillSide(SL,'L');fillSide(SR,'R')}
 function start(){dIdx=0;setup();meters=0;score=0;dels=0;hp=3;inv=0;spawnIn=200;mult=1;chain=0;turbo=0;shield=false;magnet=0;lap=0;pies=3;paused=false;banner=2200;msgT=0;heat=100;rain=false;slip=0;touchHintT=4;ST={hot:0,close:0,tops:0,clean:0,cleanBest:0,smash:0,box:0,dd:{},slips:0};missions=pickMissions();say('3 shift missions, bottom left');
   running=true;$('ov').hidden=true;$('pz').hidden=false;hud();last=performance.now();requestAnimationFrame(loop)}
