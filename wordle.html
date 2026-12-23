@@ -35,6 +35,7 @@
 <p class="help" style="text-align:center">A new word every day at midnight. Any five letters count as a guess.</p>
 </main>
 <script src="common.js"></script>
+<script src="words5.js" defer></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -55,7 +56,9 @@ function render(){let h='';for(let i=0;i<6;i++){const g=rows[i]||(i===rows.lengt
   if(done&&!practice){const d=st.dist||[0,0,0,0,0,0],mx=Math.max(1,...d),me=rows[rows.length-1]===ans?rows.length-1:-1;
     $('stats').innerHTML=`<h3>Your guesses</h3>`+d.map((v,i)=>`<div class="dr"><span>${i+1}</span><div class="${i===me?'me':''}" style="width:${8+v/mx*92}%">${v}</div></div>`).join('')+`<p class="help" style="margin:8px 0 0">Played ${st.played||0} · Won ${st.solved||0} · Streak ${st.streak||0}</p>`;$('stats').hidden=false}else $('stats').hidden=true}
 function save(){if(practice)return;try{localStorage.setItem('shArcade.word',JSON.stringify({...st,day,rows,done}))}catch(e){}}
-function key(k){if(done)return;if(k==='Enter'){if(cur.length<5){$('msg').textContent='Five letters, chef.';const r=$('r'+rows.length);if(r&&!RM){r.classList.remove('shk');void r.offsetWidth;r.classList.add('shk')}beep(150,.1,'sawtooth');return}rows.push(cur);cur='';reveal=rows.length-1;setTimeout(()=>reveal=-1,50);const win=rows[rows.length-1]===ans;
+function key(k){if(done)return;if(k==='Enter'){if(cur.length<5){$('msg').textContent='Five letters, chef.';const r=$('r'+rows.length);if(r&&!RM){r.classList.remove('shk');void r.offsetWidth;r.classList.add('shk')}beep(150,.1,'sawtooth');return}
+  if(window.W5&&!W5.has(cur)&&!WORDS.includes(cur)){$('msg').textContent='Not in our word list. Try a real word.';const r=$('r'+rows.length);if(r&&!RM){r.classList.remove('shk');void r.offsetWidth;r.classList.add('shk')}beep(150,.1,'sawtooth');return}
+  rows.push(cur);cur='';reveal=rows.length-1;setTimeout(()=>reveal=-1,50);const win=rows[rows.length-1]===ans;
     if(win||rows.length===6){done=true;if(!practice){st.solved=(st.solved||0)+(win?1:0);st.played=(st.played||0)+1;st.dist=st.dist||[0,0,0,0,0,0];if(win)st.dist[rows.length-1]++;st.streak=win?(st.lastWin===day-1?(st.streak||0)+1:1):0;if(win)st.lastWin=day;$('streak').textContent=st.streak;$('solved').textContent=st.solved}
       $('msg').textContent=win?['First try, are you sure you do not work here?','Hot out of the oven.','Nicely done.','Got it.','Cutting it close.','Phew, just made it.'][rows.length-1]:'The word was '+ans.toUpperCase()+'.';if(win){setTimeout(()=>{jingle();celebrate()},750)}else beep(160,.2,'triangle')}
     else $('msg').textContent='';save()}
