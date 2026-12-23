@@ -186,7 +186,7 @@ function serveTo(c2,s,perfect){const f=c2.left/c2.dur,mult=1+Math.min(combo,10)*
 function trash(){if(!running||!cur)return;cur=null;playHit('clank',.12,()=>beep(180,.08));syncBtns()}
 function hud(){const lv=level();if(lv>lastLvl&&running){lastLvl=lv;pop('Level '+lv,'#ffc23a');jingle()}$('lvl').textContent=lv;$('score').textContent=score;$('combo').textContent='x'+(1+Math.min(combo,10)*.1).toFixed(1);$('strikes').textContent='●'.repeat(strikes)+'○'.repeat(Math.max(0,3-strikes));$('served').textContent=served}
 /* ---------- loop ---------- */
-function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;spawnT-=dt;
+function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t+=dt;spawnT-=dt;
   if(spawnT<=0){newCust();spawnT=gap()+Math.random()*1.4}
   if(held){held.t+=dt;if(held.t>9){pop('That slice went cold. Tossed it','#ff8a7a');held=null;combo=0;hud();syncBtns()}}
   ovens.forEach(s=>{if(s){const was=s.t;s.t+=dt;if(was<BAKE_OK&&s.t>=BAKE_OK){beep(1200,.06,'triangle');syncBtns()}if(was<BAKE_BURN&&s.t>=BAKE_BURN)syncBtns()}});

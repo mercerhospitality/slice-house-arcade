@@ -120,7 +120,7 @@ function pos(e){const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.
 c.addEventListener('pointerdown',e=>{down=true;swipeCut=0;hitThisSwipe.clear();try{c.setPointerCapture(e.pointerId)}catch(_){}trail=[pos(e)]});
 c.addEventListener('pointermove',e=>{if(!down||!running)return;const p=pos(e),q=trail[trail.length-1];trail.push(p);if(trail.length>12)trail.shift();if(q)cut(q,p)});
 const up=()=>{down=false;trail=[];swipeCut=0;hitThisSwipe.clear()};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
-function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;listFlash=Math.max(0,listFlash-dt);const {H}=G,g=H*1.3;
+function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;elapsed+=dt;listFlash=Math.max(0,listFlash-dt);const {H}=G,g=H*1.3;
   spawn-=dt;if(spawn<=0){launch();spawn=Math.max(.75,1.8-elapsed/60)+Math.random()*.6}
   items.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=g*dt;p.a+=p.va*dt;if(Math.abs(p.a)>.12)p.va=-p.va});
   halves.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=g*dt;p.a+=p.va*dt});

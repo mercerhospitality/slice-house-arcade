@@ -247,7 +247,7 @@ function hit(o){if(turbo>0){o.hit=1;ST.smash++;burst(o.x,o.y,['#c8321c','#fff','
   if(inv>0)return;o.hit=1;
   if(shield){shield=false;inv=700;burst(px,G.H*.82,'#4aa8e0',20,220);shake(6);floatText(px,G.H*.82-50,'Shield saved you','#4aa8e0',20);beep(500,.15,'triangle');return}
   hp--;inv=1400;mult=1;chain=0;ST.clean=0;vib([60,40,90]);shake(14);burst(px,G.H*.82,['#c8321c','#1e1612','#f4ead6'],26,280);playHit('crash',.32,()=>beep(120,.35,'sawtooth'));if(pies>0){pies--;say('Dropped a pie')}hud();if(hp<=0)end()}
-function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(paused){draw(0);requestAnimationFrame(loop);return}
+function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(paused){draw(0);requestAnimationFrame(loop);return}
   const {H}=G,v=speed(),py=H*.82,{lw}=road();
   meters+=v*dt/(H/40);scroll+=v*dt;const di=Math.floor(meters/700)%4,nl=Math.floor(meters/2800);if(nl!==lap){lap=nl}if(di!==dIdx){dIdx=di;banner=2200;rain=meters>400&&Math.random()<.35}banner-=dt*1000;inv-=dt*1000;turbo-=dt;magnet-=dt;msgT-=dt*1000;
   const tx=laneX(lane);slip=Math.max(0,slip-dt);heat=Math.max(0,heat-dt*4);ST.clean+=v*dt/(H/40);ST.cleanBest=Math.max(ST.cleanBest,ST.clean);touchHintT-=dt;
@@ -281,11 +281,12 @@ function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);las
       else hit(o);if(hp<=0)return}
     else if(o.t==='car'&&!o.nm&&o.y>py+40&&dx<lw*1.25&&dx>lw*.5&&inv<=0){o.nm=1;ST.close++;const p=25*mult;score+=p;floatText(px,py-40,'Close call +'+p,'#7fd0ff',18);playHit('horn',.13,()=>beep(1200,.04,'square'),vary())}}
   objs=objs.filter(o=>o.y<H+120&&!(o.hit&&o.t!=='car'&&o.t!=='cone'&&o.t!=='hole'));objs=objs.filter(o=>!(o.hit&&turbo>0&&o.t!=='top'));
-  score+=Math.floor(v*dt/(H/40)*(turbo>0?2:1));hud();draw(dt);requestAnimationFrame(loop)}
+  distPts+=v*dt/(H/40)*(turbo>0?2:1);{const w=Math.floor(distPts);distPts-=w;score+=w}if(!passedBest&&bestAtStart>0&&score>bestAtStart){passedBest=true;say('New best! Keep riding');floatText(G.W/2,H*.3,'You passed your best!','#ffc23a',20);jingle()}hud();draw(dt);requestAnimationFrame(loop)}
 function move(d){if(!running||paused)return;if(slip>0){beep(180,.03,'square',.02);return}const n=Math.max(0,Math.min(2,lane+d));if(n!==lane){lane=n;beep(260,.02,'triangle',.02)}}
 function setup(){sinceSH=4;objs=[];SL=[];SR=[];PARTS.length=0;FLOATS.length=0;lane=1;px=laneX(1);tilt=0;scroll=0;SPD=[...Array(14)].map(()=>({x:Math.random(),y:Math.random()*G.H,len:30+Math.random()*50}));
   fillSide(SL,'L');fillSide(SR,'R')}
-function start(){dIdx=0;setup();meters=0;score=0;dels=0;hp=3;inv=0;spawnIn=200;mult=1;chain=0;turbo=0;shield=false;magnet=0;lap=0;pies=3;paused=false;banner=2200;msgT=0;heat=100;rain=false;slip=0;touchHintT=4;ST={hot:0,close:0,tops:0,clean:0,cleanBest:0,smash:0,box:0,dd:{},slips:0};missions=pickMissions();say('3 shift missions, bottom left');
+let bestAtStart=0,passedBest=false,distPts=0;
+function start(){bestAtStart=getHi('dash');passedBest=false;distPts=0;dIdx=0;setup();meters=0;score=0;dels=0;hp=3;inv=0;spawnIn=200;mult=1;chain=0;turbo=0;shield=false;magnet=0;lap=0;pies=3;paused=false;banner=2200;msgT=0;heat=100;rain=false;slip=0;touchHintT=4;ST={hot:0,close:0,tops:0,clean:0,cleanBest:0,smash:0,box:0,dd:{},slips:0};missions=pickMissions();say('3 shift missions, bottom left');
   running=true;$('ov').hidden=true;$('pz').hidden=false;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){if(!running)return;running=false;$('pz').hidden=true;const prev=getHi('dash'),b=setHi('dash',score);$('best').textContent=b;const nb=score>prev&&score>0;
   $('ovT').textContent='Shift over';$('ovP').innerHTML=(nb?'<span class="newbest">New best</span><br>':'')+`You rode ${Math.floor(meters)} meters, made ${dels} deliveries (${ST.hot} hot) and scored ${score}. ${nb?'':'Best so far is '+b+'.'}<span class="mrecap">${missions.map(m=>`<span class="${m.done?'ok':''}">${m.done?'✓':'✗'} ${m.t}</span>`).join('')}</span>${missions.every(m=>m.done)?'<b>All three missions. Employee of the month.</b>':''}`;$('go').textContent='Back on the scooter';$('ov').hidden=false;$('go').focus();if(nb)celebrate()}
@@ -301,7 +302,7 @@ c.addEventListener('pointerup',e=>{if(sx==null)return;if(!swiped)move(e.clientX-
 c.addEventListener('pointercancel',()=>{sx=null});
 $('best').textContent=getHi('dash');
 const ro=new ResizeObserver(()=>{G=fit(c);if(!running){dIdx=0;mult=1;chain=0;turbo=0;magnet=0;shield=false;pies=3;lap=0;setup();draw(0)}});ro.observe(c);
-window.__dash=()=>({setLap:n=>{meters=(meters%2800)+n*2800},setD:n=>{meters=Math.floor(meters/2800)*2800+n*700+5;dIdx=n;setup()},get pies(){return pies},god:()=>{hp=999},rain:()=>{rain=true},st:()=>({ST,heat,slip,missions:missions.map(m=>[m.t,m.done,m.v()])}),kill:()=>{hp=0;end()},get dels(){return dels},run:()=>running});
+window.__dash=()=>({setLap:n=>{meters=(meters%2800)+n*2800},setD:n=>{meters=Math.floor(meters/2800)*2800+n*700+5;dIdx=n;setup()},get pies(){return pies},get passedBest(){return passedBest},god:()=>{hp=999},rain:()=>{rain=true},st:()=>({ST,heat,slip,missions:missions.map(m=>[m.t,m.done,m.v()])}),kill:()=>{hp=0;end()},get dels(){return dels},run:()=>running});
 }
 
 /* tablet and computer fit (common.js) */

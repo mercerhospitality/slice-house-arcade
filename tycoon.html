@@ -447,7 +447,7 @@ function draw(dt){const {x,W}=G,d=Math.min(2,devicePixelRatio||1),s=W/LW;x.setTr
 function moveP(p,dt,sp){if(!p.path||!p.path.length)return true;const [tx,ty]=p.path[0],dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),v=95*sp*dt;if(d<=v){p.x=tx;p.y=ty;p.path.shift();return!p.path.length}p.x+=dx/d*v;p.y+=dy/d*v;p.ph+=dt*10*Math.min(sp,2.5);return false}
 function qpos(i){const ix=452-i*34;return ix>=282?[ix,372]:[236-(i-(Math.floor((452-282)/34)+1))*34,394]}
 let liveT=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   if(phase==='live'&&D){const sim=dt*speed/0.075;let rem=sim;while(rem>0&&phase==='live'){const st=Math.min(.5,rem);step(st);rem-=st}
     const vs=Math.min(speed,4);if(D){D.cust.forEach(cu=>{if(cu.st==='go'){if(moveP(cu,dt,vs))atDoor(cu)}else if(cu.st==='q'){const i=D.q.indexOf(cu),[tx,ty]=qpos(i);cu.path=[[tx,ty]];moveP(cu,dt,vs)}else{if(moveP(cu,dt,vs))cu.gone=1}});
       D.cust=D.cust.filter(cu=>!cu.gone);liveT+=dt;if(liveT>.25&&phase==='live'){liveT=0;renderLive();hud()}}}

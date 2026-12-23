@@ -58,7 +58,7 @@ function toss(){if(!running||air>0)return;const z=zone(m);tosses++;airMax=m;air=
   else{if(z!=='green')streak=0;else{streak++;bestStreak=Math.max(bestStreak,streak)}burst(cx,by,'#fff',8,140);const g={green:2.4,yellow:1.2,low:.4}[z];size=Math.min(18,size+g);say({green:'Beautiful',yellow:'Not bad',low:'Barely left your hands'}[z]);playHit('whoosh',.22,()=>beep(z==='green'?700:440,.08,'triangle'),z==='green'?1:.92)}
   hud();if(tears>=3)setTimeout(end,600)}
 let t0=0;
-function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   played+=dt;m+=dir*dt*spd();if(m>1){m=1;dir=-1}if(m<0){m=0;dir=1}
   if(air>0){t0+=dt;air=Math.max(0,Math.sin(Math.min(Math.PI,t0*3.2))*Math.max(.25,airMax));spin+=dt*14;if(t0*3.2>=Math.PI){air=0;t0=0;playHit('slap',.24,null,vary());
     if(size>=18){pies++;const pts=Math.round(Math.max(100,700-tosses*60)*(1+Math.min(streak,5)*.2));floatText((G.W-80)/2,G.H*.4,'Full 18 inches','#c8321c',30);burst((G.W-80)/2,G.H*.5,['#ffc23a','#c8321c','#fff'],40,320);bump($('score'));score+=pts;say('Full 18 inches. +'+pts);beep(990,.15);size=8;tosses=0;hud();

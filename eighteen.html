@@ -116,7 +116,7 @@ function aiStep(){const p=them;if(p.out)return;const nd=need(p),todo=p.order.fil
   if(!open.length)return;const idx=open[(Math.random()*open.length)|0];
   let u=((idx/N|0)+.5)/N*2-1,v=(idx%N+.5)/N*2-1;const lim=Z-RR*.35,d=Math.hypot(u,v);if(d>lim){u*=lim/d;v*=lim/d}drop(p,u,v,k);
   if(isDone(p))serve(p,performance.now())}
-function loop(now){if(!running)return;const left=TIME-(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);aiT-=now-last;last=now;tauntT-=dt*1000;
+function loop(now){if(!running)return;const left=TIME-(now-t0)/1000,dt=Math.max(0,Math.min(.05,(now-last)/1000));aiT-=now-last;last=now;tauntT-=dt*1000;
   while(aiT<=0){aiStep();aiT+=aiMs*(left<10?.9:1)}
   [me,them].forEach(p=>{if(p.out>0){p.out+=dt;if(p.out>=.45){p.done++;loadOrder(p,now);if(p===me){ticket(me,$('tk'),true);paintBins()}else ticket(them,$('tkr'),false);hud()}}});
   bars(them,$('tkr'));$('time').textContent=Math.max(0,left).toFixed(1);if(left<5&&Math.floor(left*2)!==Math.floor((left+dt)*2))beep(900,.03);draw(dt);hud();

@@ -432,7 +432,7 @@ function ambient(){const L=look(),r=Math.random();if(r<.4){const e=Math.random()
 function showBanner(t1,t2,good){const e=$('banner');e.innerHTML=`<b>${t1}</b><span class="${good?'':'bad'}">${t2}</span>`;e.classList.add('show');clearTimeout(banner);banner=setTimeout(()=>e.classList.remove('show'),2400)}
 function pager(t){$('pager').textContent=t;$('pager').hidden=!t}
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
   if(phase==='play'&&play){const k=play.fast?3:1;play.t+=dt*k;play.acc+=play.daySpr*DW[play.day]*7*dt*k/play.dur;play.lacc+=play.lostSpr*DW[play.day]*7*dt*k/play.dur;
     while(play.acc>=1){play.acc--;spawnCust(false)}while(play.lacc>=1){play.lacc--;spawnCust(true)}
     const share=DW.slice(0,play.day).reduce((a,b2)=>a+b2,0)+DW[play.day]*Math.min(1,play.t/play.dur);play.tally.rev=R.rev*share;play.tally.sold=R.sold*share;

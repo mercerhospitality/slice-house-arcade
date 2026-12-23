@@ -34,7 +34,7 @@ function pull(i){if(!running||!slots[i])return;const b=slots[i].b,p=cells()[i];l
   if(b<.6){pts=10;s='Raw';col='#ffc23a';combo=0}else if(b<.85){pts=40;s='Doughy';col='#ffc23a';combo=0}else if(b<=1.05){combo++;pts=100*Math.min(combo,5);s=combo>1?'Perfect x'+Math.min(combo,5):'Perfect';col='#46c24a';perf++;burst(p.cx,p.cy,['#ffc23a','#fff','#46c24a'],22,220)}else{pts=30;s='Dark';col='#ff8a5c';combo=0}
   if(slots[i].rush>0){const bonus=b>=.85&&b<=1.05?150:50;pts+=bonus;s+=b>=.85&&b<=1.05?', table 4 is thrilled':', table 4 got it';playHit('bell',.15)}
   score+=pts;bump($('score'));fx.push({x:p.cx,y:p.cy,s:s+' +'+pts,c:col,t:700});slots[i]=null;playHit('scrape',.2,null,1.15);beep(b>=.85&&b<=1.05?880:420,.08,'triangle')}
-function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;const left=60-(now-t0)/1000;
+function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const left=60-(now-t0)/1000;
   spawn-=dt;if(spawn<=0){const e=slots.map((s,i)=>s?-1:i).filter(i=>i>=0);if(e.length){const i=e[(Math.random()*e.length)|0];slots[i]={b:0,r:.12+Math.random()*.1+(60-left)/600,t:TKEYS[(Math.random()*6)|0]}}spawn=1.6-Math.min(.9,(60-left)/70)+Math.random()}
   flareIn-=dt;if(flareIn<=0&&flare<=0){flare=5;flareIn=14+Math.random()*8;playHit('flare',.3,()=>beep(200,.4,'sawtooth'));shake(6)}flare-=dt;
   if(60-left>20){rushIn-=dt;if(rushIn<=0){const c2=slots.map((q,i)=>q&&!q.rush&&q.b>.35&&q.b<.8?i:-1).filter(i=>i>=0);if(c2.length){slots[c2[(Math.random()*c2.length)|0]].rush=5;beep(1320,.06,'square');rushIn=6+Math.random()*3}else rushIn=1}}
