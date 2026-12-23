@@ -31,8 +31,17 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 const $=id=>document.getElementById(id);
 const c=$('dc');let G=fit(c);
 let dead=48,forced=false;
-let batch=0,total=0,hours=0,rise=100,str=1,door=false,doorEnd=0,nextEv=0,running=false,last=0,baked=null;
-const temp=()=>+$('temp').value+(door?9:0);
+let batch=0,total=0,hours=0,rise=100,str=1,door=false,doorEnd=0,nextEv=0,nextDrift=0,running=false,last=0,baked=null,evK='door',evAdd=9;
+const temp=()=>+$('temp').value+(door?evAdd:0);
+/* things that happen in a real walk-in; one every 6 to 11 hours, so there is always a call to make */
+const EVS=[
+ {k:'door',t:'Someone propped the walk-in door open. It is warming up fast.',b:'Shut the door',add:9,len:6},
+ {k:'tub',t:'Prep pulled your dough tub out onto the counter to make room.',b:'Put it back',add:14,len:4},
+ {k:'feed',t:'The morning crew fed the starter extra. This batch will move faster now.'},
+ {k:'comp',t:'The compressor kicked on hard and the walk-in dropped 4 degrees.'},
+ {k:'delivery',t:'The produce delivery is coming in and the door keeps opening.',b:'Wave them through fast',add:6,len:7}];
+const setT=v=>{$('temp').value=Math.max(34,Math.min(50,v))};let moodT=0;
+function say(t){$('mood').textContent=t;moodT=hours+5}
 function draw(){
   const {x,W,H}=G;x.clearRect(0,0,W,H);
   if(baked)return drawBake();
@@ -64,23 +73,28 @@ function drawBake(){
   x.font='600 14px Rubik,sans-serif';x.textAlign='center';x.fillStyle=getComputedStyle(document.body).color;x.fillText('Crumb shot, batch '+batch,cx,cy+h*.12+28);
 }
 function hud(){$('dl').textContent=dead+' h';$('bn').textContent=Math.min(batch,3)+'/3';$('hr').textContent=Math.floor(hours)+' h';$('rs').textContent=Math.round(rise)+'%';$('tot').textContent=total;$('tv').textContent=temp()+'°F'+(door?' (door open)':'')}
-function newBatch(){batch++;hours=0;rise=100;str=.82+Math.random()*.36;dead=24+Math.round(Math.random()*12)*2;forced=false;
-  $('mood').textContent=(str>1.08?'The starter is lively today, it will move fast.':str<.92?'The starter is sluggish today, give it some help.':'The starter is behaving normally.')+` Dough has to be pulled by hour ${dead} for dinner service.`;door=false;nextEv=7+Math.random()*10;baked=null;running=true;
+function newBatch(){batch++;hours=0;rise=100;str=.82+Math.random()*.36;dead=24+Math.round(Math.random()*12)*2;forced=false;setT(44+(Math.random()*7|0));nextDrift=3+Math.random()*3;
+  $('mood').textContent=(str>1.08?'The starter is lively today, it will move fast.':str<.92?'The starter is sluggish today, give it some help.':'The starter is behaving normally.')+` The closer left the walk-in at ${$('temp').value}°F. Dough has to be pulled by hour ${dead} for dinner service.`;door=false;nextEv=5+Math.random()*5;baked=null;running=true;
   $('res').hidden=true;$('ev').hidden=true;$('ov').hidden=true;$('pull').disabled=false;last=performance.now();hud();requestAnimationFrame(loop)}
 function loop(now){if(!running)return;const dh=Math.min(.2,(now-last)/750);last=now;hours+=dh;
   rise+=2.8*str*Math.pow(2,(temp()-38)/8)*dh;
-  if(!door&&hours>=nextEv){door=true;doorEnd=hours+6;$('ev').hidden=false;beep(330,.2,'sawtooth');nextEv=hours+10+Math.random()*12}
+  if(hours>=nextDrift){nextDrift=hours+3+Math.random()*3;if(+$('temp').value<50){setT(+$('temp').value+1);say('The kitchen is busy and the walk-in crept up to '+$('temp').value+'°F.');beep(440,.05,'triangle')}}
+  if(!door&&hours>=nextEv){const e=EVS[(Math.random()*EVS.length)|0];nextEv=hours+6+Math.random()*5;beep(330,.2,'sawtooth');
+    if(e.b){door=true;evK=e.k;evAdd=e.add;doorEnd=hours+e.len;$('evT').textContent=e.t;$('evB').textContent=e.b;$('ev').hidden=false}
+    else{if(e.k==='feed')str*=1.18;else setT(+$('temp').value-4);say(e.t)}}
   if(door&&hours>=doorEnd){door=false;$('ev').hidden=true}
   hud();draw();
   if(rise>=265)return finish(true);if(hours>=dead){forced=true;return finish(false)}
   requestAnimationFrame(loop)}
 function finish(collapsed){running=false;door=false;$('ev').hidden=true;$('pull').disabled=true;
-  const flavor=hours<12?hours/12*30:Math.min(100,30+(hours-12)/36*70),rs=collapsed?0:Math.max(0,100-Math.abs(rise-200)*1.5);
-  const sc=collapsed?Math.round(flavor*.25):Math.round(rs*.55+flavor*.45);total+=sc;baked={rise:collapsed?20:rs,flavor,collapsed};
+  /* flavor comes from time: the closer to service you pull, the deeper it tastes. Rise has to be on target too,
+     and the two multiply, so a quick warm rise that lands on 200% still only tastes so-so */
+  const flavor=Math.max(0,Math.min(100,(hours-6)/(dead-6)*100)),rs=collapsed?0:Math.max(0,100-Math.abs(rise-200)*2.2);
+  const sc=collapsed?Math.round(flavor*.1):Math.round(rs*(.2+.8*flavor/100));total+=sc;baked={rise:collapsed?20:rs,flavor,collapsed};
   let msg;
   if(collapsed)msg=`It blew past the collapse line at hour ${Math.floor(hours)} and fell flat. Cooler walk-in next time.`;
   else{const parts=[];parts.push(rs>85?'Rise was right on the money.':rise<200?`Pulled a little early at ${Math.round(rise)}%, so the crumb is tight.`:`A touch over at ${Math.round(rise)}%, a bit slack but it held.`);
-    if(forced)parts.unshift('Dinner service started, so it came out at hour '+dead+'.');parts.push(hours<20?'Short ferment, so it bakes up bland.':hours<40?'Decent ferment, you can taste the tang starting.':'Long cold ferment, deep sourdough flavor and those leopard spots on the crust.');msg=parts.join(' ')}
+    if(forced)parts.unshift('Dinner service started, so it came out at hour '+dead+'.');parts.push(flavor<45?'Short ferment, so it bakes up bland. Keep it colder and let it go longer.':flavor<80?'Decent ferment, you can taste the tang starting.':'Long cold ferment, deep sourdough flavor and those leopard spots on the crust.');msg=parts.join(' ')}
   $('rT').textContent=`Batch ${batch}: ${sc} points`;if(sc>=85)jingle();$('rX').textContent=msg;$('res').hidden=false;
   $('next').textContent=batch>=3?'See final score':'Next batch';hud();draw();beep(sc>70?784:220,.25,'triangle')}
 function over(){const prev=getHi('dough'),b=setHi('dough',total);if(total>prev&&total>0)celebrate();$('best').textContent=b;
