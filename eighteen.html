@@ -70,7 +70,7 @@ function drawPie(p,k,now){const {x}=G;let [cx,cy]=L.c[k];const R=L.R[k];if(p.out
   /* Pie + toppings live on their own canvas; only new toppings get drawn, so a full pie costs one drawImage a frame. */
   const d=Math.min(2,window.devicePixelRatio||1),sz=Math.ceil(R*2+16),C=p.cache||(p.cache={c:document.createElement('canvas'),key:'',n:0});
   if(C.key!==sz+'|'+d||p.tops.length<C.n){C.key=sz+'|'+d;C.c.width=C.c.height=Math.ceil(sz*d);const b=C.c.getContext('2d');b.setTransform(d,0,0,d,sz*d/2,sz*d/2);
-    b.save();b.globalAlpha=.3;b.beginPath();b.arc(4,7,R,0,7);b.fillStyle='#000';b.fill();b.restore();drawSlice(b,0,0,R,0,Math.PI*2,{sauce:'red',cheese:2,cw:CW});C.n=0}
+    b.save();b.globalAlpha=.3;b.beginPath();b.arc(4,7,R,0,7);b.fillStyle='#000';b.fill();b.restore();drawSlice(b,0,0,R,0,Math.PI*2,{sauce:'red',shred:.75,cheese:2,cw:CW});C.n=0}
   if(p.tops.length>C.n){const b=C.c.getContext('2d'),s=R*TR/(INCH/2);b.save();b.beginPath();b.arc(0,0,R*Z*1.03,0,7);b.clip();for(let i=C.n;i<p.tops.length;i++){const q=p.tops[i];drawTop(b,q.t,q.u*R,q.v*R,s,q.a)}b.restore();C.n=p.tops.length}
   x.drawImage(C.c,cx-sz/2,cy-sz/2,sz,sz);
   if(running&&!p.out&&R>60){x.save();x.setLineDash([5,6]);x.lineWidth=1.5;x.strokeStyle='rgba(255,255,255,.5)';x.beginPath();x.arc(cx,cy,R*Z,0,7);x.stroke();x.restore()}

@@ -92,7 +92,7 @@ function drawSliceRaw(x,cx,cy,r,a0,a1,o){
     x.fillStyle='rgba(60,100,30,.6)';for(let i=0;i<span*r*.05;i++){const a=a0+R()*span,d=ir*(.1+R()*.86);x.fillRect(cx+Math.cos(a)*d,cy+Math.sin(a)*d,Math.max(1,r*.007),Math.max(1,r*.007))}}
   const ch=o.cheese==null?2:o.cheese;
   if(o.shred){/* raw shredded mozzarella, batched into two strokes so it stays fast */const n=Math.round(span/2*Math.min(1100,r*9)*o.shred),P=new Path2D();
-    for(let i=0;i<n;i++){const a=a0+R()*span,d=ir*Math.sqrt(.01+R()*.97),px=cx+Math.cos(a)*d,py=cy+Math.sin(a)*d,t=R()*6.28,l=r*(.025+R()*.03),c2=Math.cos(t)*l/2,s2=Math.sin(t)*l/2,b=(R()-.5)*l*.5;P.moveTo(px-c2,py-s2);P.quadraticCurveTo(px-s2*b/l*2+0,py+c2*b/l*2,px+c2,py+s2)}
+    for(let i=0;i<n;i++){const a=a0+R()*span,d=ir*Math.sqrt(.0005+R()*.9795),px=cx+Math.cos(a)*d,py=cy+Math.sin(a)*d,t=R()*6.28,l=r*(.025+R()*.03),c2=Math.cos(t)*l/2,s2=Math.sin(t)*l/2,b=(R()-.5)*l*.5;P.moveTo(px-c2,py-s2);P.quadraticCurveTo(px-s2*b/l*2+0,py+c2*b/l*2,px+c2,py+s2)}
     x.lineCap='round';x.strokeStyle='rgba(150,120,70,.45)';x.lineWidth=Math.max(1.2,r*.016);x.stroke(P);x.strokeStyle='#fbf6e6';x.lineWidth=Math.max(.8,r*.01);x.stroke(P)}
   else if(ch>0){wedge(x,cx,cy,ir*.985,a0,a1);const cg=x.createRadialGradient(cx,cy,0,cx,cy,ir);cg.addColorStop(0,ch===1?'rgba(250,224,150,.85)':'#f8db8a');cg.addColorStop(1,ch===1?'rgba(240,200,110,.85)':'#efc160');x.fillStyle=cg;x.fill();
     if(o.sauce==='red'){x.fillStyle='rgba(194,58,34,.55)';for(let i=0;i<span*r*.05;i++){const a=a0+R()*span,d=ir*(.3+R()*.66);x.beginPath();x.ellipse(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r*.02+R()*r*.03,r*.015+R()*r*.02,R()*3,0,7);x.fill()}}
