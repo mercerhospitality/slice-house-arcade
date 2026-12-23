@@ -58,7 +58,20 @@ function autoTops(kinds,span,seed,dk){const R=rng(seed||11),out=[];dk=dk||1;cons
   kinds.forEach((t,ki)=>{const n=Math.max(2,Math.round((DENS[t]||30)*share*dk*span/(Math.PI*2)));const off=R();
     for(let i=0;i<n;i++){const f=.08+.84*Math.sqrt((i+.5)/n)+(R()-.5)*.08,g=((i*.618034+off+ki*.31)%1)*.9+.05+(R()-.5)*.05;out.push({t,f:Math.min(.92,f),g,z:.85+R()*.3})}});
   return out.sort((a,b)=>(a.t==='pep')-(b.t==='pep'))}
+/* drawSlice is deterministic, so slices drawn the same way frame after frame are painted once into a small
+   canvas and reused. Animated ones (changing size, angle or options) are drawn live as before. */
+const SLC=new Map(),SLH=new Map(),slKey=(k,v)=>Array.isArray(v)&&v._kinds?{_k:v._kinds,_s:v._seed}:v;
 function drawSlice(x,cx,cy,r,a0,a1,o){
+  if(!(r>2)||!x.getTransform||(o&&o.live))return drawSliceRaw(x,cx,cy,r,a0,a1,o);
+  const t=x.getTransform(),sc=Math.max(Math.hypot(t.a,t.b),Math.hypot(t.c,t.d)),px=r*sc;
+  if(px>700||px<6)return drawSliceRaw(x,cx,cy,r,a0,a1,o);
+  const key=r.toFixed(2)+'|'+a0.toFixed(4)+'|'+a1.toFixed(4)+'|'+sc.toFixed(2)+'|'+JSON.stringify(o||0,slKey);let e=SLC.get(key);
+  if(!e){const h=(SLH.get(key)||0)+1;if(SLH.size>3000)SLH.clear();SLH.set(key,h);if(h<3)return drawSliceRaw(x,cx,cy,r,a0,a1,o);
+    const half=r*1.18,c=document.createElement('canvas');c.width=c.height=Math.ceil(half*2*sc);const b=c.getContext('2d');b.setTransform(sc,0,0,sc,half*sc,half*sc);drawSliceRaw(b,0,0,r,a0,a1,o);
+    e={c,half};SLC.set(key,e);if(SLC.size>180)SLC.delete(SLC.keys().next().value)}
+  else{SLC.delete(key);SLC.set(key,e)}
+  x.drawImage(e.c,cx-e.half,cy-e.half,e.half*2,e.half*2)}
+function drawSliceRaw(x,cx,cy,r,a0,a1,o){
   o=o||{};const cw=o.cw||[.08,.13,.2][o.crust==null?1:o.crust],span=a1-a0,R=rng(Math.round((o.seed||0)+r*13+a0*100));
   // crust with char
   wedge(x,cx,cy,r,a0,a1);const gr=x.createRadialGradient(cx,cy,r*(1-cw),cx,cy,r);
@@ -110,7 +123,7 @@ function beep(f,d,type,vol){if(muted)return;try{if(!AC)AC=new (window.AudioConte
   if(!err){const o2=AC.createOscillator(),g2=AC.createGain();o2.type='sine';o2.frequency.value=fr*2.003;g2.gain.setValueAtTime(.0001,t);g2.gain.linearRampToValueAtTime(v*.25,t+.006);g2.gain.exponentialRampToValueAtTime(.0001,t+dur*.6);o2.connect(g2);g2.connect(bus);o2.start(t);o2.stop(t+dur+.03)}}catch(e){}}
 
 /* size a canvas to its box at device pixels; returns 2d context in CSS px */
-function fit(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
+function fit(c){const r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,W:r.width,H:r.height}}
 
 /* ---- Shared juice: particles, screen shake, celebration, sound toggle ---- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,7 +140,7 @@ function floatsStep(x,dt){for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i];
   x.save();x.globalAlpha=Math.min(1,f.t/350);x.font=`bold ${f.size}px "American Typewriter","Courier Prime",ui-monospace,monospace`;x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(30,15,8,.7)';x.strokeText(f.s,f.x,f.y);x.fillStyle=f.c;x.fillText(f.s,f.x,f.y);x.restore()}}
 /* full-screen confetti for big moments */
 function celebrate(){if(RM)return;const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';document.body.appendChild(cv);
-  const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*d;cv.height=H*d;const x=cv.getContext('2d');x.scale(d,d);
+  const d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*d;cv.height=H*d;const x=cv.getContext('2d');x.scale(d,d);
   const cols=['#c8321c','#ffc23a','#3f8a3a','#fff','#f6d27a'],ps=[...Array(140)].map(()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*900,vy:-300-Math.random()*700,r:Math.random()*6,c:cols[(Math.random()*5)|0],w:6+Math.random()*6}));
   const t0=performance.now();let last=t0;(function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;x.clearRect(0,0,W,H);
     ps.forEach(p=>{p.vy+=900*dt;p.vx*=.99;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*10;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore()});
@@ -402,7 +415,7 @@ function rewardGate(el,{cta,onGo}){const saved=rewEmail();if(saved)saveSignup(sa
 
 /* ---------- shared scene backdrops (drawn once per size, then reused) ---------- */
 const BDC={};
-function backdrop(x,W,H,kind){const d=window.devicePixelRatio||1,key=kind+W+'x'+H;let cv=BDC[key];
+function backdrop(x,W,H,kind){const d=Math.min(2,window.devicePixelRatio||1),key=kind+W+'x'+H;let cv=BDC[key];
   if(!cv){cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(W*d));cv.height=Math.max(1,Math.round(H*d));const b=cv.getContext('2d');b.scale(d,d);const R=rng(7);let g;
     if(kind==='brick'||kind==='oven'){
       b.fillStyle=kind==='oven'?'#2a1710':'#4a2418';b.fillRect(0,0,W,H);

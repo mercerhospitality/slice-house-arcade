@@ -68,7 +68,7 @@ function live(){$('live').textContent=custs.filter(c2=>c2.state==='wait').map(c2
 /* ---------- drawing ---------- */
 function rr(x,a,b,w,h,r){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)}
 let BG=null,BGk='';
-function background(){const {W,H}=G,lay=L(),k=W+'x'+H;if(BGk===k&&BG)return BG;BGk=k;BG=document.createElement('canvas');const dpr=window.devicePixelRatio||1;BG.width=Math.round(W*dpr);BG.height=Math.round(H*dpr);const x=BG.getContext('2d');x.scale(dpr,dpr);
+function background(){const {W,H}=G,lay=L(),k=W+'x'+H;if(BGk===k&&BG)return BG;BGk=k;BG=document.createElement('canvas');const dpr=Math.min(2,window.devicePixelRatio||1);BG.width=Math.round(W*dpr);BG.height=Math.round(H*dpr);const x=BG.getContext('2d');x.scale(dpr,dpr);
   // back wall: subway tile
   x.fillStyle='#f3ede2';x.fillRect(0,0,W,lay.counter);x.strokeStyle='rgba(120,100,80,.16)';x.lineWidth=1;
   for(let yy=0,r=0;yy<lay.counter;yy+=14,r++){x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke();for(let xx=(r%2)*14;xx<W;xx+=28){x.beginPath();x.moveTo(xx,yy);x.lineTo(xx,yy+14);x.stroke()}}

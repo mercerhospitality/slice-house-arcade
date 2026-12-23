@@ -39,8 +39,9 @@ $('lock').onclick=()=>{if(locked)return;locked=true;$('lock').disabled=true;cons
   $('rT').textContent=`It was ${h} hours. +${pts}`;$('mg').style.left=(g/72*100)+'%';$('ma').style.left=(h/72*100)+'%';if(pts>=92){burst(G.W/2,G.H*.4,['#ffc23a','#3f8a3a','#fff'],24,240);jingle()}bump($('score'));
   $('rX').textContent=(d<=2?'Spot on. ':d<=8?'Close. ':'Way off, but now you know. ')+(h<16?'Young dough stays dense with pinhead bubbles.':h<36?'It is getting there, bubbles opening up and the ball gaining height.':h<=50?'This is the sweet spot, tall and evenly bubbly.':'Over the hill. It slumps and the holes turn big and ragged.');
   $('res').hidden=false;$('next').textContent=rd>=4?'See final score':'Next dough';beep(pts>70?880:300,.15,'triangle');$('next').focus()};
-$('next').onclick=()=>{if(rd>=4){const prev=getHi('ferment'),b=setHi('ferment',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('rT').textContent=`Final score: ${score} out of 500`;$('rX').textContent=score>=b&&score>0?'New best.':'Best so far is '+b+'.';$('next').textContent='Play again';rd=5;return}
-  if(rd>=5){rd=0;score=0;$('score').textContent=0;round();return}rd++;round()};
+$('next').onclick=()=>{if(rd>=5){rd=0;score=0;$('score').textContent=0;round();return}
+  if(rd>=4){const prev=getHi('ferment'),b=setHi('ferment',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('rT').textContent=`Final score: ${score} out of 500`;$('rX').textContent=score>=b&&score>0?'New best.':'Best so far is '+b+'.';$('next').textContent='Play again';rd=5;return}
+  rd++;round()};
 $('best').textContent=getHi('ferment');let raf=0;function tick(){const {x}=G;if(PARTS.length){draw();partsStep(x,1/60);raf=requestAnimationFrame(tick)}else{draw();raf=0}}
 const _b=burst;burst=function(...a){_b(...a);if(!raf)raf=requestAnimationFrame(tick)};
 document.querySelector('details').addEventListener('toggle',()=>document.querySelectorAll('.refs canvas').forEach((cv,i)=>{const f=fit(cv);drawDough(f.x,f.W,f.H,+cv.dataset.h,i*77+3)}));

@@ -53,7 +53,7 @@ let me,them;
 function mkOrders(){const o=[];for(let i=0;i<60;i++){const r=Math.random(),n=r<.32?1:r<.6?2:r<.82?3:4;o.push(TKEYS.slice().sort(()=>Math.random()-.5).slice(0,n))}return o}
 function mkPie(side){const g=new Uint8Array(N*N);let tot=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u=(i+.5)/N*2-1,v=(j+.5)/N*2-1;if(u*u+v*v<=Z*Z){tot++}else g[i*N+j]=255}
   return{side,g,tot,cnt:{},tops:[],n:0,done:0,order:null,t0:0,out:0,wrong:0,bad:0}}
-function loadOrder(p,now){p.order=orders[p.done%orders.length];p.g.forEach((v,i)=>{if(v!==255)p.g[i]=0});p.cnt={};p.xt={};TKEYS.forEach(k=>{p.cnt[k]=0;p.xt[k]=0});p.tops=[];p.wrongDrops=0;p.t0=now;p.out=0}
+function loadOrder(p,now){p.order=orders[p.done%orders.length];p.g.forEach((v,i)=>{if(v!==255)p.g[i]=0});p.cnt={};p.xt={};TKEYS.forEach(k=>{p.cnt[k]=0;p.xt[k]=0});p.tops=[];if(p.cache)p.cache.key='';p.wrongDrops=0;p.t0=now;p.out=0}
 const need=p=>Math.ceil(p.tot*GOAL/p.order.length);
 /* stacked pieces still count for half, so you don't have to spread every piece perfectly */
 const have=(p,k)=>p.cnt[k]+(p.xt?p.xt[k]||0:0);
@@ -67,9 +67,12 @@ function layout(){const {W,H}=G,narrow=W<600;
   if(narrow){const R=Math.min(W*.44,H*.44);L={narrow,c:[[W*.5,H*.53],[W-R*.32-8,R*.32+8]],R:[R,R*.3]}}
   else{const gap=Math.max(30,W*.06),R=Math.min(H*.43,(W-gap-40)/4);L={narrow,c:[[W/2-gap/2-R,H*.5],[W/2+gap/2+R,H*.5]],R:[R,R]}}}
 function drawPie(p,k,now){const {x}=G;let [cx,cy]=L.c[k];const R=L.R[k];if(p.out>0){const e=p.out/0.45;cx+=(k?1:-1)*e*e*R*3;}
-  x.save();x.globalAlpha=.3;x.beginPath();x.arc(cx+4,cy+7,R,0,7);x.fillStyle='#000';x.fill();x.restore();
-  drawSlice(x,cx,cy,R,0,Math.PI*2,{sauce:'red',cheese:2,cw:CW});
-  const s=R*TR/(INCH/2);x.save();x.beginPath();x.arc(cx,cy,R*Z*1.03,0,7);x.clip();p.tops.forEach(q=>drawTop(x,q.t,cx+q.u*R,cy+q.v*R,s,q.a));x.restore();
+  /* Pie + toppings live on their own canvas; only new toppings get drawn, so a full pie costs one drawImage a frame. */
+  const d=Math.min(2,window.devicePixelRatio||1),sz=Math.ceil(R*2+16),C=p.cache||(p.cache={c:document.createElement('canvas'),key:'',n:0});
+  if(C.key!==sz+'|'+d||p.tops.length<C.n){C.key=sz+'|'+d;C.c.width=C.c.height=Math.ceil(sz*d);const b=C.c.getContext('2d');b.setTransform(d,0,0,d,sz*d/2,sz*d/2);
+    b.save();b.globalAlpha=.3;b.beginPath();b.arc(4,7,R,0,7);b.fillStyle='#000';b.fill();b.restore();drawSlice(b,0,0,R,0,Math.PI*2,{sauce:'red',cheese:2,cw:CW});C.n=0}
+  if(p.tops.length>C.n){const b=C.c.getContext('2d'),s=R*TR/(INCH/2);b.save();b.beginPath();b.arc(0,0,R*Z*1.03,0,7);b.clip();for(let i=C.n;i<p.tops.length;i++){const q=p.tops[i];drawTop(b,q.t,q.u*R,q.v*R,s,q.a)}b.restore();C.n=p.tops.length}
+  x.drawImage(C.c,cx-sz/2,cy-sz/2,sz,sz);
   if(running&&!p.out&&R>60){x.save();x.setLineDash([5,6]);x.lineWidth=1.5;x.strokeStyle='rgba(255,255,255,.5)';x.beginPath();x.arc(cx,cy,R*Z,0,7);x.stroke();x.restore()}
   if(p.out>0){x.fillStyle='#ffc23a';x.font='bold '+(R>60?28:14)+'px "American Typewriter","Courier Prime",monospace';x.textAlign='center';x.fillText('Order up!',cx,cy)}
   if(!L.narrow||k===0){x.fillStyle='#fff';x.font='600 15px Rubik,sans-serif';x.textAlign='center';x.fillText(k?'Their 18-inch':'Your 18-inch',L.c[k][0],L.c[k][1]+R+22)}

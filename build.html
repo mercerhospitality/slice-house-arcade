@@ -29,7 +29,7 @@ input:focus-visible{outline:3px solid var(--cheese)}
 <div class="peel"><canvas id="bc" aria-label="Your slice. Tap to place the selected topping."></canvas><div class="hint" id="hint">Pick a topping, then tap or drag across the slice</div></div>
 <div class="panel">
 <div class="lbl">Crust</div><div class="row" data-g="crust"><button class="btn" data-v="0">Thin</button><button class="btn" data-v="1">Classic sourdough</button><button class="btn" data-v="2">Thick edge</button></div>
-<div class="lbl">Sauce</div><div class="row" data-g="sauce"><button class="btn" data-v="red">Red</button><button class="btn" data-v="white">White</button><button class="btn" data-v="pesto">Pesto</button><button class="btn" data-v="">None</button></div>
+<div class="lbl">Sauce</div><div class="row" data-g="sauce"><button class="btn" data-v="red">Red Sauce</button><button class="btn" data-v="og">Oil &amp; Garlic</button></div>
 <div class="lbl">Shredded mozzarella</div><div class="row" data-g="cheese"><button class="btn" data-v="0">None</button><button class="btn" data-v="1">Light</button><button class="btn" data-v="2">Regular</button><button class="btn" data-v="3">Extra</button></div>
 <div class="lbl">Toppings</div><div class="row" id="tray"></div>
 <div class="row" style="margin-top:10px"><button class="btn" id="sprinkle">Sprinkle a handful</button><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear toppings</button></div>
@@ -189,10 +189,10 @@ $('keep').onclick=()=>{GAL.unshift(JSON.parse(JSON.stringify(S)));GAL=GAL.slice(
 $('gal').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();GAL.splice(+d.dataset.del,1);saveGal();renderGal();return}const g=e.target.closest('.gi');if(!g)return;S=JSON.parse(JSON.stringify(GAL[+g.dataset.i]));fixTops(S);$('nm').value=S.name||'';sync();window.scrollTo({top:0,behavior:'smooth'})});
 $('gal').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('gi')){e.preventDefault();e.target.click()}});
 const NAMES1=['The','Big','Salty','Late Night','Sunday','Bay','Harbor','Old School','Smoky','Wild'],NAMES2=['Classic','Special','Supreme','Combo','Deluxe','Number Nine','Heater','Favorite','Stack','Situation'];
-$('pick').onclick=()=>{const kinds=MKEYS.filter(k=>k!=='basil').sort(()=>Math.random()-.5).slice(0,2+((Math.random()*2)|0));if(Math.random()<.4)kinds.push('basil');S.drz=Math.random()<.55?[DRIZ[(Math.random()*DRIZ.length)|0][0]]:[];S.crust=(Math.random()*3)|0;S.sauce=['red','red','white','pesto'][(Math.random()*4)|0];S.cheese=2+((Math.random()*2)|0);S.tops=[];
+$('pick').onclick=()=>{const kinds=MKEYS.filter(k=>k!=='basil').sort(()=>Math.random()-.5).slice(0,2+((Math.random()*2)|0));if(Math.random()<.4)kinds.push('basil');S.drz=Math.random()<.55?[DRIZ[(Math.random()*DRIZ.length)|0][0]]:[];S.crust=(Math.random()*3)|0;S.sauce=Math.random()<.5?'red':'og';S.cheese=2+((Math.random()*2)|0);S.tops=[];
   kinds.forEach(k=>{const n=k==='basil'?4:k==='pep'||k==='mozz'||k==='tom'?8:k==='mush'||k==='pepr'?10:7;for(let i=0;i<n;i++)pinch(k,.15+Math.sqrt(Math.random())*.8,.1+Math.random()*.8)});S.name=NAMES1[(Math.random()*10)|0]+' '+NAMES2[(Math.random()*10)|0];$('nm').value=S.name;sync();beep(700,.08,'triangle')};
 function counts(){const m={},seen=new Set();S.tops.forEach(p=>{const k=p.t+'#'+(p.id==null?Math.random():p.id);if(seen.has(k))return;seen.add(k);m[p.t]=(m[p.t]||0)+1});return m}
-function recipe(){const m=counts(),crust=['Thin','Classic sourdough','Thick edge'][S.crust],ch=['no cheese','light cheese','regular cheese','extra cheese'][S.cheese],sa=S.sauce?S.sauce+' sauce':'no sauce';
+function recipe(){const m=counts(),crust=['Thin','Classic sourdough','Thick edge'][S.crust],ch=['no cheese','light cheese','regular cheese','extra cheese'][S.cheese],sa=S.sauce?({red:'red sauce',og:'oil and garlic'}[S.sauce]||S.sauce+' sauce'):'no sauce';
   const t=Object.keys(m).map(k=>`${BN(k).toLowerCase()} x${m[k]}`).join(', ')||'no toppings';
   const dz=(S.drz||[]).map(k=>DN[k][1].toLowerCase()).join(' and ');
   return `${S.name||'My dream slice'}: ${crust} crust, ${sa}, ${ch}, ${t}${dz?', finished with a '+dz+' drizzle':''}. Built in the Slice House Arcade.`}
@@ -221,8 +221,7 @@ $('taste').onclick=()=>{
   if(D.has('pesto')&&m.tom){s+=.4;notes.push('Pesto drizzle and tomato, bright and herby.')}
   if(m.chik&&m.bacon){s+=.5;notes.push('Chicken and bacon, a crowd pleaser.')}
   if(m.ched&&(m.ham||m.bacon)){s+=.3;notes.push('Cheddar brings a sharp edge to the cured meat.')}
-  if(S.sauce==='pesto'&&m.mush){s+=.7;notes.push('Pesto and mushroom is an earthy combo that works.')}
-  if(S.sauce==='white'&&(m.onion||m.olive)){s+=.6;notes.push('White sauce lets the onion and olive stand out.')}
+  if(S.sauce==='og'&&(m.mush||m.yonion)){s+=.6;notes.push('Oil and garlic lets the mushroom and onion stand out.')}
   if(S.cheese===0&&S.sauce){s-=.8;notes.push('No cheese is a choice. A brave one.')}
   if(S.cheese===3){s+=.3;notes.push('Extra cheese, those browned spots are the best part.')}
   if(S.crust===1){s+=.4;notes.push('That long cold ferment shows in the crust.')}
