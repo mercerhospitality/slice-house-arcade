@@ -49,7 +49,7 @@ let css=false;function style(){if(css)return;css=true;const s=document.createEle
 #padCur{position:fixed;left:0;top:0;width:34px;height:34px;margin:-4px 0 0 -4px;z-index:2147483646;pointer-events:none;display:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));transition:transform .06s}
 #padCur.down{transform:scale(.82)}
 .padFocus{outline:3px solid #ffc23a!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(255,194,58,.35)!important}
-#padToast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483645;background:#1e1612;color:#fff;border:2px solid #ffc23a;border-radius:14px;padding:10px 14px;font:600 15px Rubik,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:92vw}
+#padToast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483645;background:#1e1612;color:#fff;border:2px solid #ffc23a;border-radius:14px;padding:10px 14px;font:600 15px Rubik,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:92vw}
 #padToast[hidden]{display:none!important}
 #padToast button{font:600 14px Rubik,system-ui,sans-serif;border:0;border-radius:10px;padding:7px 12px;background:#ffc23a;color:#3a1d00;cursor:pointer}
 #padModal{position:fixed;inset:0;z-index:2147483644;background:rgba(20,10,6,.82);display:grid;place-items:center;padding:14px;font:15px/1.4 Rubik,system-ui,sans-serif}
@@ -93,7 +93,8 @@ function hop(dx,dy){showCur();const root=scope(),els=[...root.querySelectorAll(F
   if(best){setFocus(best[0]);moveTo(best[1],best[2]);if(best[2]<40||best[2]>innerHeight-40)best[0].scrollIntoView({block:'center',behavior:'smooth'});TO(()=>{const r=best[0].getBoundingClientRect();moveTo(r.left+r.width/2,r.top+r.height/2)},260)}
   else{if(dy&&root===document){scrollBy({top:dy*innerHeight*.4,behavior:'smooth'})}else moveTo(cx+dx*60,cy+dy*60)}}
 function setFocus(e){if(focusEl)focusEl.classList.remove('padFocus');focusEl=e;if(e&&e.tagName!=='CANVAS'){e.classList.add('padFocus');try{e.focus({preventScroll:true})}catch(x){}}}
-function snapStart(){const root=scope();const sel=['#go','.btn.pri','button.pri','button'];for(const q of sel){const e=[...root.querySelectorAll(q)].find(vis);if(e){const r=e.getBoundingClientRect();setFocus(e);showCur();moveTo(r.left+r.width/2,r.top+r.height/2);return e}}return null}
+function hideToast(){const t=document.getElementById('padToast');if(t)t.hidden=true}
+function snapStart(){hideToast();const root=scope();const sel=['#go','.btn.pri','button.pri','button'];for(const q of sel){const e=[...root.querySelectorAll(q)].find(vis);if(e){const r=e.getBoundingClientRect();setFocus(e);showCur();moveTo(r.left+r.width/2,r.top+r.height/2);return e}}return null}
 /* ---------- key emulation ---------- */
 const CODE={' ':'Space',Enter:'Enter',Escape:'Escape',Backspace:'Backspace',Shift:'ShiftLeft',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight'};
 function key(type,k,rep){const code=CODE[k]||(/^[a-z]$/i.test(k)?'Key'+k.toUpperCase():/^\d$/.test(k)?'Digit'+k:k);const kc={' ':32,Enter:13,Escape:27,Backspace:8,Shift:16,ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40}[k]||k.toUpperCase().charCodeAt(0);
