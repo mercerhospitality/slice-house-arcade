@@ -1,0 +1,38 @@
+/* PS1-style 3D kit for the test kitchen: low resolution, snapped vertices, small unfiltered textures, light baked into vertex colours. Needs lib/three.min.js and kit.js. */
+const U3={slope:{value:0},curve:{value:0},cz:{value:0},snap:{value:new THREE.Vector2(160,120)}};
+function ps1(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSlope:U3.slope,uCurve:U3.curve,uCz:U3.cz,uSnap:U3.snap});
+  s.vertexShader='uniform float uSlope,uCurve,uCz;uniform vec2 uSnap;\n'+s.vertexShader.replace('#include <project_vertex>',`vec4 wp=modelMatrix*vec4(transformed,1.);float dd=uCz-wp.z;wp.y-=uSlope*dd;wp.x+=uCurve*dd*dd*step(0.,dd);vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;gl_Position.xy=floor(gl_Position.xy/gl_Position.w*uSnap+.5)/uSnap*gl_Position.w;`)};return m}
+const TX={};
+/* tiny canvas texture; draw(x,S,rng) paints it once */
+function tex(name,S,draw){if(TX[name])return TX[name];const c=document.createElement('canvas');c.width=c.height=S;draw(c.getContext('2d'),S,rng(name.length*97+S));const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return TX[name]=t}
+const speck=(x,S,R,n,c,a)=>{for(let i=0;i<n;i++){x.fillStyle=c[(R()*c.length)|0];x.globalAlpha=a||.25;x.fillRect((R()*S)|0,(R()*S)|0,1+(R()*2|0),1)}x.globalAlpha=1};
+const PAINT={
+ plain:(x,S,R)=>{x.fillStyle='#fff';x.fillRect(0,0,S,S);speck(x,S,R,60,['#ddd','#eee'],.5)},
+ brick:(x,S,R)=>{x.fillStyle='#c9b3a4';x.fillRect(0,0,S,S);for(let y=0;y<4;y++)for(let i=-1;i<3;i++){const v=205+R()*50|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(i*S/2+(y%2)*S/4+1,y*S/4+1,S/2-1,S/4-1)}speck(x,S,R,40,['#999','#fff'],.2)},
+ tile:(x,S,R)=>{x.fillStyle='#fff';x.fillRect(0,0,S,S);x.fillStyle='#c9c4bb';x.fillRect(0,0,S,1);x.fillRect(0,0,1,S);x.fillRect(0,S/2,S,1);x.fillRect(S/2,0,1,S);speck(x,S,R,20,['#ddd'],.4)},
+ check:(x,S,R)=>{x.fillStyle='#f6ead6';x.fillRect(0,0,S,S);x.fillStyle='#c8321c';x.fillRect(0,0,S/2,S/2);x.fillRect(S/2,S/2,S/2,S/2);speck(x,S,R,50,['#000','#fff'],.08)},
+ wood:(x,S,R)=>{x.fillStyle='#e6e0d8';x.fillRect(0,0,S,S);for(let y=0;y<4;y++){const v=200+R()*50|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(0,y*S/4,S,S/4-1);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,y*S/4+S/4-1,S,1);x.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<4;k++)x.fillRect(R()*S|0,y*S/4+1+(R()*(S/4-3)|0),6+R()*8|0,1)}},
+ steel:(x,S,R)=>{x.fillStyle='#e9edf0';x.fillRect(0,0,S,S);for(let i=0;i<S;i+=2){x.fillStyle=`rgba(0,0,0,${R()*.08})`;x.fillRect(0,i,S,1)}x.fillStyle='#b9c0c5';x.fillRect(0,S-2,S,2);x.fillStyle='#fff';x.fillRect(0,0,S,2)},
+ crate:(x,S,R)=>{PAINT.wood(x,S,R);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.strokeRect(1.5,1.5,S-3,S-3);x.beginPath();x.moveTo(2,2);x.lineTo(S-2,S-2);x.stroke()},
+ road:(x,S,R)=>{x.fillStyle='#d8d8dc';x.fillRect(0,0,S,S);speck(x,S,R,260,['#fff','#a8a8b0','#888892'],.35)},
+ win:(x,S,R)=>{x.fillStyle='#fff';x.fillRect(0,0,S,S);speck(x,S,R,60,['#d8d0c8'],.4);x.fillStyle='#3c5670';x.fillRect(S*.22,S*.2,S*.56,S*.55);x.fillStyle='#7fb0cc';x.fillRect(S*.22,S*.2,S*.56,S*.2);x.fillStyle='#fff';x.fillRect(S*.48,S*.2,2,S*.55);x.fillRect(S*.18,S*.75,S*.64,2);x.strokeStyle='#8a7a6c';x.strokeRect(S*.22-.5,S*.2-.5,S*.56+1,S*.55+1)}};
+const MT={};
+function mat(name,o){const k=name+JSON.stringify(o||0);if(MT[k])return MT[k];return MT[k]=ps1(new THREE.MeshBasicMaterial({map:tex(name,32,PAINT[name]),vertexColors:true,...(o||{})}))}
+/* geometry builder: many boxes, one mesh per texture */
+class Build{constructor(){this.g={}}
+  _(m){return this.g[m]||(this.g[m]={p:[],c:[],u:[],i:[]})}
+  quad(m,v,col,sh,uw,uh){const g=this._(m),n=g.p.length/3,c=new THREE.Color(col).convertSRGBToLinear();v.forEach(q=>{g.p.push(...q);g.c.push(c.r*sh,c.g*sh,c.b*sh)});g.u.push(0,0,uw,0,uw,uh,0,uh);g.i.push(n,n+1,n+2,n,n+2,n+3)}
+  /* x,y,z is the centre of the bottom face; sc is texture tiles per unit; topCol recolours the lid */
+  box(m,x,y,z,w,h,d,col,o){o=o||{};const s=o.sc||.5,a=x-w/2,b=x+w/2,e=y+h,f=z+d/2,k=z-d/2,t=o.tw||0,l=o.lit?1:0,S=(v)=>l?1:v,A=a+t,B=b-t,F=f-t,K=k+t;
+    this.quad(m,[[a,y,f],[b,y,f],[B,e,F],[A,e,F]],col,S(.8),w*s,h*s);this.quad(m,[[b,y,f],[b,y,k],[B,e,K],[B,e,F]],col,S(.6),d*s,h*s);this.quad(m,[[a,y,k],[a,y,f],[A,e,F],[A,e,K]],col,S(.52),d*s,h*s);
+    this.quad(o.topM||m,[[A,e,F],[B,e,F],[B,e,K],[A,e,K]],o.top||col,1,w*s,d*s);if(o.back)this.quad(m,[[b,y,k],[a,y,k],[A,e,K],[B,e,K]],col,S(.45),w*s,h*s);if(o.bot)this.quad(m,[[a,y,k],[b,y,k],[b,y,f],[a,y,f]],col,.35,w*s,d*s);return this}
+  cyl(m,x,y,z,r,h,col,n,o){n=n||8;o=o||{};const r2=o.r2==null?r:o.r2;for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,s=.55+.35*Math.max(0,Math.sin((a+b)/2))+.1*Math.cos(a);this.quad(m,[[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(a)*r2,y+h,z+Math.sin(a)*r2],[x+Math.cos(b)*r2,y+h,z+Math.sin(b)*r2]],col,s,1,h*.5);if(r2>.02)this.quad(m,[[x,y+h,z],[x+Math.cos(b)*r2,y+h,z+Math.sin(b)*r2],[x+Math.cos(a)*r2,y+h,z+Math.sin(a)*r2],[x,y+h,z]],o.top||col,1,.5,.5)}return this}
+  palm(x,z,h,R){R=R||Math.random;for(let i=0;i<4;i++)this.box('wood',x+i*i*.05,h/4*i,z,.32-.04*i,h/4+.02,.32-.04*i,'#8a6a42');const tx=x+.6;for(let i=0;i<7;i++){const a=i/7*6.28+R()*.4,L=2+R()*.6,c=Math.cos(a),s=Math.sin(a),px=-s*.42,pz=c*.42;this.quad('plain',[[tx,h,z],[tx+c*L*.5+px,h+.45,z+s*L*.5+pz],[tx+c*L,h-.7,z+s*L],[tx+c*L*.5-px,h+.35,z+s*L*.5-pz]],i%2?'#3f8a3a':'#57a84a',i%2?.8:1,1,1)}return this}
+  mesh(o){const grp=new THREE.Group();for(const m in this.g){const g=this.g[m],b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));b.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));b.setIndex(g.i);const q=new THREE.Mesh(b,mat(m,{side:THREE.DoubleSide,...(o||{})}));q.frustumCulled=false;grp.add(q)}return grp}}
+/* flat topping card that faces the camera */
+const CARD=new THREE.PlaneGeometry(1,1);
+function card(k){const t=tex('t_'+k,64,(x,S)=>{const c=document.createElement('canvas');c.width=c.height=128;const y=c.getContext('2d');art(y,k,64,64,k==='olive'||k==='jal'?230:128,0,1);x.drawImage(c,0,0,S,S)});const key='card_'+k;MT[key]=MT[key]||ps1(new THREE.MeshBasicMaterial({map:t,alphaTest:.45,side:THREE.DoubleSide}));const m=new THREE.Mesh(CARD,MT[key]);m.frustumCulled=false;return m}
+/* renderer behind the 2D canvas #c; 2D stays free for text and particles */
+/* if the browser can't do 3D, say so instead of leaving a Play button that does nothing */
+function no3d(m){$('ovT').textContent='This one needs 3D graphics';$('ovP').textContent=m;$('go').textContent='Try again';$('ov').hidden=false;$('go').addEventListener('click',e=>{e.stopImmediatePropagation();location.reload()},true)}
+function stage3(px){const c=$('c'),g=document.createElement('canvas');g.style.imageRendering='pixelated';c.parentNode.insertBefore(g,c);let r;try{r=new THREE.WebGLRenderer({canvas:g,antialias:false,powerPreference:'high-performance'})}catch(e){no3d('Your browser has 3D turned off or is out of graphics memory. Close a few tabs, then try again. The other games will still work.');throw e}g.addEventListener('webglcontextlost',e=>{e.preventDefault();no3d('The graphics were interrupted.')});const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,400),st={r,sc,cam,G:null,fit(){st.G=fit(c);const k=Math.max(1,Math.min(st.G.W,st.G.H)/(px||270)),w=Math.round(st.G.W/k),h=Math.round(st.G.H/k);r.setPixelRatio(1);r.setSize(w,h,false);U3.snap.value.set(w/2,h/2);cam.aspect=w/h;st.onfit&&st.onfit();cam.updateProjectionMatrix()}};new ResizeObserver(()=>st.fit()).observe(c);st.fit();return st}

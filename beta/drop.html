@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Topping Drop</title>
+<meta name="claude:search" content="A merge-drop physics puzzle in a pizza box. Drop toppings, and two of the same kind that touch become the next size up, from an olive all the way to a whole 18-inch pie. Also known as a merge or fruit-drop style game.">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css?v=892a719e">
+<style>.foot{align-items:center}#lad{flex:1;height:44px;background:#b98550;border-radius:10px}.foot .btn{flex:none}</style></head><body>
+<header class="top"><a href="../beta.html">‹ Games</a><h1>Topping Drop</h1></header>
+<div class="hud"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Biggest</span><b id="big">-</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
+<div class="board"><canvas id="c" aria-label="Topping Drop game"></canvas>
+<div class="overlay" id="ov"><div><h2 id="ovT">Topping Drop</h2><p id="ovP">Drop toppings in the box. Two of the same that touch turn into the next one up, all the way to the full 18-inch pie. Keep the pile under the line.</p><div id="ovX"></div><button class="btn pri" id="go">Open the box</button></div></div></div>
+<div class="foot"><canvas id="lad" aria-label="Merge order, smallest to biggest"></canvas><button class="btn" id="shk">Shake x1</button></div>
+<script src="kit.js?v=b3000b82"></script>
+<script>
+{
+const c=$('c'),lad=$('lad');let G=fit(c);
+const VW=360,VH=600,L=16,RR=344,FL=584,LINE=112,HELD=54;
+const N=['Olive','Jalapeño','Pineapple','Mushroom','Pepperoni','Tomato','Fresh mozz','Dough ball','Garlic','Pep pie','18-inch'];
+const WILD=11,RAD=[12,17,22,28,34,41,49,58,69,81,95,25],PTS=[10,30,60,100,150,210,280,360,450,550,700];
+const COL=['#2a2630','#8fbf5e','#f6cf4a','#efe4d0','#c5301c','#ee4a34','#fbf4e0','#ecd2a0','#e6c26a','#c5301c','#ffc23a'];
+/* each piece fills its circle, so what you see is what collides */
+const SP=[];
+function sprite(l){if(SP[l])return SP[l];const S=256,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),h=()=>.5;x.translate(S/2,S/2);const R=rng(l*71+3);
+  const u=k=>x.scale(S/2/k,S/2/k); // k = art radius that should touch the edge
+  if(l===0){u(24.5);ART.olive(x,h)}
+  else if(l===1){u(24.5);ART.jal(x,h)}
+  else if(l===2){u(22);const p=()=>{x.beginPath();x.moveTo(-13,-17);x.quadraticCurveTo(0,-23,13,-17);x.quadraticCurveTo(21,-13,20,-3);x.lineTo(14,16);x.quadraticCurveTo(0,23,-14,16);x.lineTo(-20,-3);x.quadraticCurveTo(-21,-13,-13,-17);x.closePath()};
+    const g=x.createLinearGradient(-20,-20,18,20);g.addColorStop(0,'#fff3a8');g.addColorStop(1,'#efb722');x.fillStyle=g;p();x.fill();x.lineWidth=2;x.strokeStyle='#c98c0c';x.stroke();x.save();p();x.clip();x.strokeStyle='rgba(200,140,15,.5)';x.lineWidth=1.3;for(let i=-4;i<=4;i++){x.beginPath();x.moveTo(i*3,20);x.quadraticCurveTo(i*4.5,0,i*6,-22);x.stroke()}x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2.4;x.beginPath();x.arc(0,2,17,3.7,4.7);x.stroke();x.restore()}
+  else if(l===3){u(36);x.translate(0,-2);ART.mush(x,h)}
+  else if(l===4){u(43);ART.pep(x,R)}
+  else if(l===5){u(41);ART.tom(x,R)}
+  else if(l===6){u(45);x.fillStyle='#ecd9a8';x.beginPath();x.arc(0,0,44,0,7);x.fill();ART.mozz(x,R)}
+  else if(l===7){u(50);const g=x.createRadialGradient(-16,-18,4,0,0,50);g.addColorStop(0,'#fff6e0');g.addColorStop(.6,'#f0d9ab');g.addColorStop(1,'#c99f63');x.fillStyle=g;x.beginPath();x.arc(0,0,49,0,7);x.fill();x.strokeStyle='rgba(150,105,55,.35)';x.lineWidth=2.5;x.lineCap='round';[[10,8,20,.3,1.7],[-8,14,26,.6,1.5],[4,-6,30,3.8,4.9]].forEach(q=>{x.beginPath();x.arc(...q);x.stroke()});x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<26;i++){const a=R()*6.28,d=R()*44;x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a)*d,.6+R()*1.6,0,7);x.fill()}}
+  else if(l===WILD){u(50);const g=x.createRadialGradient(-16,-18,4,0,0,50);g.addColorStop(0,'#fffbe0');g.addColorStop(.5,'#ffcf3a');g.addColorStop(1,'#e08a10');x.fillStyle=g;x.beginPath();x.arc(0,0,49,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const a=i*.6283-1.57,q=i%2?13:31;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}x.fill()}
+  else{const o=l===8?{sauce:'og',tops:['basil'],n:6,k:1.6}:l===9?{tops:['pep'],n:12,k:1.7}:{tops:['pep','saus','mush','pepr','olive','basil'],n:7,k:1.9};const p=pie(120,o);x.drawImage(p,-S/2,-S/2,S,S)}
+  return SP[l]=cv}
+let ord=null,served=0,wildN=0;
+/* an order asks for a few of one piece; filling it earns a golden cheese that upgrades whatever it lands on */
+const newOrd=()=>{const hi=clamp(3+Math.floor(served/2),4,8),l=3+Math.floor(Math.random()*(hi-2));ord={l,n:l<5?3:l<7?2:1,got:0,pop:1}};
+function fill(l,x,y){if(!ord||l!==ord.l)return;ord.got++;ord.pop=1;if(ord.got<ord.n)return;served++;const v=250*ord.l;score+=v;wildN++;setTimeout(()=>floatText(180,200,'Order up! +'+v,'#ffc23a',28),260);sfx('bell',.5);buzz(20);if(served%3===0){shakes++;shkT()}newOrd()}
+let B=[],cur=0,nxt=0,ax=180,cool=0,score=0,top=0,run=false,over=0,chain=0,chainT=0,shakes=1,last=0,acc=0,danger=0,seen=[];
+const newL=()=>{const r=Math.random();return r<.3?0:r<.56?1:r<.77?2:r<.92?3:4};
+function add(l,x,y,grow){B.push({l,x,y,px:x,py:y,vx:0,vy:0,a:rand(0,6),w:0,r:grow?RAD[l]*.72:RAD[l],age:0,hi:0,pop:grow?1:0})}
+function step(h){
+  for(const b of B){const R=RAD[b.l];if(b.r<R)b.r=Math.min(R,b.r+R*h*3.2);b.vy+=1500*h;b.px=b.x;b.py=b.y;b.x+=b.vx*h;b.y+=b.vy*h;b.c=0}
+  for(let it=0;it<3;it++){
+    for(let i=0;i<B.length;i++){const p=B[i];if(p.dead)continue;for(let j=i+1;j<B.length;j++){const q=B[j];if(q.dead)continue;const dx=q.x-p.x,dy=q.y-p.y,s=p.r+q.r,d2=dx*dx+dy*dy;if(d2>=s*s)continue;const d=Math.sqrt(d2)||.01,nx=dx/d,ny=dy/d;
+      if(p.l!==q.l&&(p.l===WILD||q.l===WILD)&&Math.min(p.l,q.l)<10){p.l===WILD?merge(q,p):merge(p,q);break}if(p.l===q.l&&p.l!==WILD&&p.age>.06&&q.age>.06){merge(p,q);break}
+      const mp=RAD[p.l]**2,mq=RAD[q.l]**2,o=Math.min((s-d)*.8,6),kp=mq/(mp+mq),kq=1-kp;p.x-=nx*o*kp;p.y-=ny*o*kp;q.x+=nx*o*kq;q.y+=ny*o*kq;p.c=q.c=1;
+      if(it===0){const rvx=(q.x-q.px-p.x+p.px),rvy=(q.y-q.py-p.y+p.py),t=(rvx*-ny+rvy*nx)*.12;p.x+=-ny*t*kp;p.y+=nx*t*kp;q.x-=-ny*t*kq;q.y-=nx*t*kq;}}}
+    for(const b of B){if(b.x<L+b.r){b.x=L+b.r;b.c=1}if(b.x>RR-b.r){b.x=RR-b.r;b.c=1}if(b.y>FL-b.r){b.y=FL-b.r;b.c=1;if(it===0)b.x-=(b.x-b.px)*.06}}}
+  for(const b of B){b.vx=(b.x-b.px)/h;b.vy=(b.y-b.py)/h;const v=Math.hypot(b.vx,b.vy),m=1100;if(v>m){b.vx*=m/v;b.vy*=m/v}if(b.c){b.vx*=.998;b.vy*=.998;if(v<4){b.vx*=.9}b.w+=(b.vx/b.r-b.w)*.12}b.a+=b.w*h;b.age+=h;b.pop=Math.max(0,b.pop-h*4)}
+  if(B.some(b=>b.dead))B=B.filter(b=>!b.dead);
+  while(Q.length){const m=Q.pop();if(m.l<N.length)add(m.l,clamp(m.x,L+20,RR-20),m.y,1)}}
+const Q=[];
+function merge(p,q){p.dead=q.dead=1;const x=(p.x+q.x)/2,y=(p.y+q.y)/2,l=p.l+1;chain=chainT>0?chain+1:1;chainT=.9;const mult=Math.min(5,chain);
+  const pts=(l<N.length?PTS[l]:2000)*mult;score+=pts;Q.push({l,x,y});burst(x,y,[COL[p.l],'#fff',COL[Math.min(l,10)]],10+l*2,120+l*16);floatText(x,y-RAD[Math.min(l,10)]*.6,'+'+pts+(mult>1?'  x'+mult:''),mult>1?'#ffc23a':'#fff',17+l);
+  beep(262*2**([0,2,4,7,9,12,14,16,19,21,24][Math.min(10,l)]/12)*(1+.06*(mult-1)),.16,'triangle',.07);if(l>=5){shake(l*.8);buzz(12)}
+  if(l>top){top=l;if(l<N.length)$('big').textContent=N[l];if(l>=7){jingle();floatText(180,230,(l>9?'The full 18-inch!':N[l]+'!'),'#ffc23a',34)}}
+  fill(l,x,y);if(l===7){shakes++;shkT()}if(l>=10)celebrate();$('score').textContent=score.toLocaleString();bump($('score'));if(!seen[l]){seen[l]=1;ladder()}}
+function geo(){const s=Math.min(G.W/VW,G.H/VH);return{s,ox:(G.W-VW*s)/2,oy:G.H-VH*s}}
+let boxC=null;
+function box(){const d=Math.min(3,devicePixelRatio||1),{s}=geo(),k=s*d;if(boxC&&boxC._k===k)return boxC;const cv=document.createElement('canvas');cv.width=VW*k;cv.height=VH*k;const x=cv.getContext('2d');x.scale(k,k);cv._k=k;const R=rng(9);
+  // open lid behind, then the box itself
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(6,LINE-14,VW-8,VH);
+  let g=x.createLinearGradient(0,LINE,0,FL);g.addColorStop(0,'#a87643');g.addColorStop(1,'#c4935c');x.fillStyle=g;x.fillRect(L-4,LINE-18,RR-L+8,FL-LINE+22);
+  x.strokeStyle='rgba(110,70,30,.12)';x.lineWidth=1;for(let y=LINE-14;y<FL;y+=5){x.beginPath();x.moveTo(L,y);x.lineTo(RR,y);x.stroke()}
+  x.fillStyle='rgba(120,60,15,.10)';for(let i=0;i<9;i++){x.beginPath();x.ellipse(rand(40,320),rand(200,560),10+R()*26,8+R()*18,R()*3,0,7);x.fill()}
+  x.save();x.globalAlpha=.2;x.fillStyle='#7a2412';x.font='bold 40px '+DISP;x.textAlign='center';x.fillText('Slice House',180,340);x.font='600 15px Rubik,sans-serif';x.fillText('18-inch pies, Panama City',180,366);x.restore();
+  g=x.createLinearGradient(L,0,L+26,0);g.addColorStop(0,'rgba(60,30,8,.4)');g.addColorStop(1,'rgba(60,30,8,0)');x.fillStyle=g;x.fillRect(L,LINE-18,26,FL);g=x.createLinearGradient(RR,0,RR-26,0);g.addColorStop(0,'rgba(60,30,8,.4)');g.addColorStop(1,'rgba(60,30,8,0)');x.fillStyle=g;x.fillRect(RR-26,LINE-18,26,FL);
+  const wall=(a,b,w,h)=>{x.fillStyle='#f4e8d2';x.fillRect(a,b,w,h);x.strokeStyle='#c9a878';x.lineWidth=1.4;x.beginPath();if(h>w)for(let y=b+4;y<b+h;y+=7){x.moveTo(a+2,y);x.lineTo(a+w-2,y+4)}else for(let y=a+4;y<a+w;y+=7){x.moveTo(y,b+2);x.lineTo(y+4,b+h-2)}x.stroke()};
+  wall(L-12,LINE-22,12,FL-LINE+38);wall(RR,LINE-22,12,FL-LINE+38);wall(L-12,FL,RR-L+24,14);return boxC=cv}
+function piece(x,l,px,py,r,a){x.save();x.translate(px,py);x.rotate(a);x.drawImage(sprite(l),-r,-r,r*2,r*2);x.restore()}
+function draw(dt){const {x,W,H}=G,{s,ox,oy}=geo();x.clearRect(0,0,W,H);backdrop(x,W,H,'oven');x.save();x.translate(ox,oy);x.scale(s,s);applyShake(x,dt);x.drawImage(box(),0,0,VW,VH);
+  const hot=danger>0;x.strokeStyle=hot?`rgba(255,80,50,${.6+.4*Math.sin(performance.now()/90)})`:'rgba(255,245,225,.55)';x.lineWidth=hot?3.5:2;x.setLineDash([9,7]);x.beginPath();x.moveTo(L,LINE);x.lineTo(RR,LINE);x.stroke();x.setLineDash([]);
+  if(run&&!over){const r=RAD[cur],px=clamp(ax,L+r,RR-r);x.strokeStyle='rgba(255,250,235,.45)';x.lineWidth=2;x.setLineDash([3,7]);x.beginPath();x.moveTo(px,HELD+r);let ly=FL;for(const b of B)if(Math.abs(b.x-px)<b.r)ly=Math.min(ly,b.y-b.r);x.lineTo(px,Math.max(HELD+r,ly));x.stroke();x.setLineDash([]);
+    x.globalAlpha=cool>0?.35:1;piece(x,cur,px,HELD,r,0);x.globalAlpha=1;
+    x.fillStyle='rgba(28,17,12,.75)';x.beginPath();x.arc(328,30,25,0,7);x.fill();const nr=Math.min(19,RAD[nxt]);piece(x,nxt,328,30,nr,0);x.fillStyle='#fbf1e0';x.font='600 13px Rubik,sans-serif';x.textAlign='center';x.fillText('Next',328,70)}
+  if(run&&ord){ord.pop=Math.max(0,ord.pop-dt*3);x.save();x.translate(62,32);const k=1+ord.pop*.12;x.scale(k,k);x.fillStyle='#fffaf0';x.strokeStyle='#2b1710';x.lineWidth=2;x.beginPath();x.roundRect(-54,-25,108,50,8);x.fill();x.stroke();piece(x,ord.l,-29,1,19,0);x.fillStyle='#b3270f';x.font='600 13px Rubik,sans-serif';x.textAlign='left';x.fillText('Order',-4,-6);x.fillStyle='#2b1710';x.font='bold 18px '+DISP;x.fillText(ord.got+'/'+ord.n,-4,14);x.restore()}
+  for(const b of B){const k=b.r*(1+.14*Math.sin(b.pop*3.14));x.fillStyle='rgba(50,22,5,.28)';x.beginPath();x.arc(b.x+2.5,b.y+3.5,b.r,0,7);x.fill();piece(x,b.l,b.x,b.y,k,b.a)}
+  partsStep(x,dt);floatsStep(x,dt);x.restore()}
+function ladder(){const g=fit(lad),x=g.x;x.clearRect(0,0,g.W,g.H);const w=g.W/N.length;for(let i=0;i<N.length;i++){const r=Math.min(w*.46,8+i*1.1),px=w*i+w/2;x.globalAlpha=seen[i]||i<5?1:.45;piece(x,i,px,g.H/2,r,0);x.globalAlpha=1}}
+function shkT(){$('shk').textContent='Shake x'+shakes;$('shk').disabled=!shakes||!run}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(run){acc+=dt;let n=0;while(acc>1/360&&n++<24){step(1/360);acc-=1/360}cool-=dt;chainT-=dt;
+    let bad=false;for(const b of B){if(b.age>1&&b.y-b.r<LINE&&b.vy>-60){b.hi+=dt;bad=true;if(b.hi>2.2&&!over){over=1;end()}}else b.hi=Math.max(0,b.hi-dt*2)}danger=bad?danger+dt:0}
+  draw(dt);requestAnimationFrame(loop)}
+function drop(){if(!run||over||cool>0)return;const r=RAD[cur];add(cur,clamp(ax,L+r,RR-r)+rand(-.3,.3),HELD);cur=nxt;nxt=wildN>0?(wildN--,WILD):newL();cool=.42;beep(200,.05,'triangle',.05)}
+const vx=e=>{const {s,ox}=geo();return(e.clientX-c.getBoundingClientRect().left-ox)/s};
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);ax=vx(e)});c.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')ax=vx(e)});c.addEventListener('pointerup',e=>{ax=vx(e);drop()});
+addEventListener('keydown',e=>{if(!run)return;if(e.key==='ArrowLeft')ax=clamp(ax-(e.repeat?30:14),L,RR);else if(e.key==='ArrowRight')ax=clamp(ax+(e.repeat?30:14),L,RR);else if(e.key===' '||e.key==='ArrowDown'){e.preventDefault();drop()}else if(e.key==='s')$('shk').click()});
+$('shk').onclick=()=>{if(!run||!shakes)return;shakes--;shkT();shake(16);buzz(40);beep(110,.3,'triangle',.08);for(const b of B){b.vx+=rand(-380,380);b.vy-=rand(150,480)}};
+function start(){Music.play('../music/stack.mp3');B=[];Q.length=PARTS.length=FLOATS.length=0;score=top=over=chain=danger=0;shakes=1;served=wildN=0;newOrd();seen=[1,1,1,1,1];cur=0;nxt=newL();run=true;cool=.2;$('score').textContent=0;$('big').textContent='-';hide();shkT();ladder()}
+function end(){run=false;shkT();const p=best('drop'),b=best('drop',score);$('best').textContent=b.toLocaleString();if(score>p&&score>0)celebrate();else beep(110,.4,'sawtooth');show('Box is full',`Biggest piece: ${N[Math.min(top,10)]}. ${score>p?'That is a new best.':'Best so far is '+b.toLocaleString()+'.'}`,'Play again',`<div class="big">${score.toLocaleString()}</div>`)}
+$('go').onclick=start;$('best').textContent=best('drop').toLocaleString();shkT();
+new ResizeObserver(()=>{G=fit(c);boxC=null;ladder()}).observe(c);requestAnimationFrame(loop);
+window.T={sim(n){let i=0;while(run&&i++<n){ax=rand(20,340);cool=0;drop();for(let k=0;k<180&&run;k++){step(1/360);for(const b of B)if(0);}}return{score,top,served,n:B.length,maxv:Math.max(...B.map(b=>Math.hypot(b.vx,b.vy))),out:B.filter(b=>b.x<0||b.x>360||b.y>600).length}},wild(){wildN=2},set:l=>{add(l,180,300)}};
+}
+</script>
+<script>window.PAD_STORE='shTest.padmap';window.PAD_PROFILE={name:'Topping Drop',arrows:false,keys:{left:'ArrowLeft',right:'ArrowRight',a:' ',x:'s',b:'s'},help:{left:'Move',right:'Move',a:'Drop',b:'Shake',x:'Shake'}}</script><script src="gamepad.js?v=8fb2f2a5" defer></script><script src="beta.js?v=3a20545d" defer></script></body></html>
