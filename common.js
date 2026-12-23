@@ -431,10 +431,10 @@ const HOWTO={
 (function(){const k=(pageFile()||'').replace('.html',''),h=HOWTO[k];if(!h)return;const top=document.querySelector('.top');if(!top)return;
   const b=document.createElement('button');b.type='button';b.className='snd howbtn';b.innerHTML='<span aria-hidden="true">?</span><em> How to play</em>';b.setAttribute('aria-label','How to play');
   const snd=top.querySelector('.snd');snd?top.insertBefore(b,snd):top.appendChild(b);
-  function open(){const d=document.createElement('div');d.className='howto';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','How to play');
+  function open(){if(document.querySelector('.howto'))return;window.shHold&&shHold(true);const d=document.createElement('div');d.className='howto';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','How to play');
     d.innerHTML=`<div class="hbox"><div class="hhead"><img src="logo-red.png" alt=""><h2>How to play</h2></div><p class="goal">${escH(h.goal)}</p><ol>${h.steps.map(s=>`<li>${escH(s)}</li>`).join('')}</ol>
       <div class="ctl2"><p><b>On a phone:</b> ${escH(h.phone)}</p><p><b>On a computer:</b> ${escH(h.keys)}</p></div><p class="sc"><b>Scoring:</b> ${escH(h.score)}</p><button class="btn pri" type="button">Let's play</button></div>`;
-    const close=()=>{d.remove();document.removeEventListener('keydown',esc);b.focus()},esc=e=>{if(e.key==='Escape')close()};
+    const close=()=>{d.remove();window.shHold&&shHold(false);document.removeEventListener('keydown',esc);b.focus()},esc=e=>{if(e.key==='Escape')close()};
     d.addEventListener('click',e=>{if(e.target===d)close()});d.querySelector('button').onclick=()=>{close();const ov=document.getElementById('ov'),go=document.getElementById('go');if(ov&&go&&!ov.hidden&&!document.getElementById('diff'))go.click()};document.addEventListener('keydown',esc);document.body.appendChild(d);const hb=d.querySelector('.hbox');hb.tabIndex=-1;hb.focus({preventScroll:true});hb.scrollTop=0}
   b.onclick=open;let seen=false;try{seen=!!localStorage.getItem('shArcade.how.'+k);localStorage.setItem('shArcade.how.'+k,'1')}catch(e){seen=true}
   if(!seen)setTimeout(open,350)})();
@@ -507,11 +507,15 @@ const TRACKS={index:['index'],dash:['dash','dash-night'],rush:['rush'],eighteen:
 const COUNTER=/^(rush|eighteen|dash|prep|tycoon|season|peel)$/.test(pg), PRIZE=/^(spin|scratch)$/.test(pg);
 let musicOn=true;try{musicOn=localStorage.getItem('shArcade.music')!=='0'}catch(e){}
 const list=TRACKS[pg]||[];let idx=Math.floor(Math.random()*list.length)||0,audio=null,started=false;
-function track(){if(!list.length)return null;if(!audio){audio=new Audio();audio.preload='none';audio.volume=.32;
+function track(){if(!list.length)return null;if(!audio){audio=new Audio();audio.preload='none';audio.volume=VOL;audio.preservesPitch=audio.webkitPreservesPitch=false;
   audio.addEventListener('ended',()=>{idx=(idx+1)%list.length;audio.src='music/'+list[idx]+'.mp3';audio.play().catch(()=>{})})}
   if(!audio.src)audio.src='music/'+list[idx]+'.mp3';audio.loop=list.length===1;return audio}
 function startMusic(){if(!musicOn||document.hidden)return;const a=track();if(a)a.play().then(()=>{started=true}).catch(()=>{})}
 function stopMusic(){if(audio)audio.pause()}
+/* the games set the pace: faster near the end, softer on pause and big moments */
+const VOL=.32;let duckTil=0;
+window.shMusic=(rate,level)=>{if(!audio)return;if(Math.abs(audio.defaultPlaybackRate-rate)>.001||Math.abs(audio.playbackRate-rate)>.001){audio.defaultPlaybackRate=rate;audio.playbackRate=rate}
+  const want=VOL*level*(Date.now()<duckTil?.35:1),v=audio.volume;audio.volume=Math.max(0,Math.min(1,v+(want-v)*.5))};
 /* browsers only allow sound after a tap or key press */
 const kick=()=>{if(!started)startMusic();};
 let cueReady=false;['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,kick,{passive:true}));
@@ -522,7 +526,7 @@ const cache={};let lastCue=0;
 function cue(){}
 window.shCue=cue;
 let celebratedAt=0;
-const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();[392,494,587,740,988].forEach((f,i)=>setTimeout(()=>beep(f,.5,'sine',.045),i*110));return _celebrate.apply(this,arguments)};
+const _celebrate=celebrate;celebrate=function(){celebratedAt=Date.now();duckTil=celebratedAt+1600;[392,494,587,740,988].forEach((f,i)=>setTimeout(()=>beep(f,.5,'sine',.045),i*110));return _celebrate.apply(this,arguments)};
 /* Music on/off button next to Sound */
 addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=document.querySelector('.top')||document.querySelector('.hero');if(!bar)return;
   const b=document.createElement('button');b.className='snd shmus';const set=()=>{b.textContent=innerWidth<600?(musicOn?'♪ On':'♪ Off'):(musicOn?'♪ Music on':'♪ Music off');b.title=musicOn?'Music on':'Music off';b.setAttribute('aria-pressed',String(musicOn))};set();
@@ -530,4 +534,55 @@ addEventListener('DOMContentLoaded',()=>{if(!list.length)return;const bar=docume
   if(bar.classList.contains('hero')){b.style.cssText='position:absolute;top:12px;right:'+(bar.querySelector('.shfs')?(innerWidth<600?64:150):12)+'px;z-index:5'}
   const fs=bar.querySelector('.shfs');fs&&!bar.classList.contains('hero')?bar.insertBefore(b,fs):bar.appendChild(b)});
 
+})();
+
+/* ---- Shared game clock: pause, 3-2-1 countdown, music that follows the game ----
+   Timed games read performance.now(), requestAnimationFrame and setTimeout, so freezing those three
+   freezes the whole game. Real time keeps running for the menus. */
+(()=>{
+const pg=(location.pathname.split('/').pop()||'').replace('.html','');
+const PAUSE=/^(catch|peel|prep|rush|eighteen|stack|toss|dough)$/.test(pg), COUNT=/^(catch|peel|prep|rush|eighteen|stack|toss|dash)$/.test(pg);
+const rNow=performance.now.bind(performance),rRaf=window.requestAnimationFrame.bind(window),rTo=window.setTimeout.bind(window),rInt=window.setInterval.bind(window);
+let ov=null,off=0,frozen=null,raf=[],late=[],mode='',box=null,seq=0,pbtn=null;
+const playing=()=>!!ov&&ov.hidden;
+if(PAUSE||COUNT){
+  performance.now=()=>(frozen===null?rNow():frozen)-off;
+  window.requestAnimationFrame=cb=>{if(frozen!==null){raf.push(cb);return 0}return rRaf(ts=>frozen!==null?raf.push(cb):cb(ts-off))};
+  window.setTimeout=(fn,ms,...a)=>typeof fn!=='function'?rTo(fn,ms):rTo(()=>frozen!==null?late.push(()=>fn(...a)):fn(...a),ms);
+}
+function freeze(){if(frozen===null)frozen=rNow()}
+function thaw(){if(frozen===null)return;off+=rNow()-frozen;frozen=null;const r=raf,l=late;raf=[];late=[];l.forEach(f=>f());r.forEach(f=>window.requestAnimationFrame(f))}
+function clear(){seq++;if(box){box.remove();box=null}mode=''}
+function countdown(){clear();freeze();mode='count';const my=seq,bd=ov.closest('.board')||ov.parentElement;box=document.createElement('div');box.className='shcount';box.setAttribute('aria-live','assertive');bd.appendChild(box);
+  let n=3;(function tick(){if(my!==seq)return;if(n>0){box.innerHTML=`<b>${n}</b>`;beep(523,.12,'triangle',.05);n--;rTo(tick,600)}
+    else{const b=box;box=null;mode='';b.classList.add('go');b.innerHTML='<b>Go!</b>';beep(784,.22,'triangle',.06);thaw();rTo(()=>b.remove(),500)}})()}
+function resume(){if(mode!=='pause')return;if(COUNT)countdown();else{clear();thaw()}}
+function pause(){if(!PAUSE||!playing()||mode==='pause'||document.querySelector('.howto'))return;clear();freeze();mode='pause';box=document.createElement('div');box.className='howto shpause';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Paused');
+  box.innerHTML='<div class="hbox"><h2>Paused</h2><p>Your pie will keep. Pick up right where you left off.</p><button class="btn pri" type="button">Keep playing</button><a class="btn" href="index.html">Back to the arcade</a></div>';
+  box.querySelector('button').onclick=resume;document.body.appendChild(box);box.querySelector('button').focus()}
+/* reading How to play in the middle of a game holds the game too */
+let held='';
+window.shHold=on=>{if(!playing())return;if(pg==='router'){const p=document.getElementById('pz');if(on&&p.textContent==='Pause'){p.click();held='pz'}else if(!on&&held){held='';if(p.textContent!=='Pause')p.click()}return}
+  if(!PAUSE&&!COUNT)return;if(on){clear();freeze();held='c'}else if(held){held='';if(COUNT)countdown();else thaw()}};
+/* while held, keys belong to the menu, not the game */
+if(PAUSE||COUNT)addEventListener('keydown',e=>{if(frozen!==null){if(document.querySelector('.howto:not(.shpause)'))return;
+    if(mode==='pause'&&(e.key==='p'||e.key==='P'||e.key==='Escape')){e.preventDefault();e.stopImmediatePropagation();resume();return}
+    if(mode==='pause'&&/^(Tab|Enter| )$/.test(e.key)){e.stopImmediatePropagation();return}
+    e.stopImmediatePropagation();if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();return}
+  if(PAUSE&&playing()&&!e.repeat&&(e.key==='p'||e.key==='P'||e.key==='Escape')&&!document.querySelector('.howto')&&!e.target.closest('input,textarea')){e.preventDefault();e.stopImmediatePropagation();pause()}},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(PAUSE)pause()});
+const num=id=>{const e=document.getElementById(id);return e?e.textContent:''};
+function mood(){if(!playing()||frozen!==null)return 1;
+  if(/^(catch|peel|eighteen)$/.test(pg)){const t=parseFloat(num('time'));if(t>0&&t<=10)return 1.14}
+  if(/^(prep|dash)$/.test(pg)){const h=(num('lives')||num('hp')||num('hearts')).split('♥').length-1;if(h===1)return 1.07}
+  if(/^(rush|stack|toss|peel)$/.test(pg)){const s=num(pg==='toss'?'tears':pg==='peel'?'burnt':'strikes').split('●').length-1;if(s===2)return 1.07}
+  return 1}
+addEventListener('DOMContentLoaded',()=>{ov=document.getElementById('ov');if(!ov)return;
+  if(PAUSE){pbtn=document.createElement('button');pbtn.type='button';pbtn.className='snd shpz';pbtn.textContent='❚❚';pbtn.title='Pause (P)';pbtn.setAttribute('aria-label','Pause');pbtn.hidden=ov.hidden!==true;pbtn.onclick=pause;const s=document.querySelector('.top .snd');s?s.before(pbtn):document.querySelector('.top')?.appendChild(pbtn)}
+  let was=ov.hidden;new MutationObserver(()=>{const h=ov.hidden;if(h===was)return;was=h;if(pbtn)pbtn.hidden=!h;
+    /* one frame first, so the fresh board is on screen behind the numbers */
+    if(h&&COUNT){const my=++seq;rRaf(()=>rTo(()=>{if(my===seq&&playing()&&mode===''&&frozen===null)countdown()},0))}
+    if(!h&&mode!=='pause')clear()}).observe(ov,{attributes:true,attributeFilter:['hidden']});
+  if(window.shMusic)rInt(()=>window.shMusic(mood(),mode==='pause'||held?.3:1),250)});
+window.__clock=()=>({frozen:frozen!==null,mode,rate:mood()});
 })();

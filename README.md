@@ -14,6 +14,7 @@ Free pizza games from Slice House in Panama City, Florida. No ads, no catch.
 | `index.html` | Arcade home page: menu, covers, leaderboard |
 | `<game>.html` | One page per game |
 | `common.js` / `common.css` | Shared drawing, sound, leaderboards, name filter, rewards, install and visit stats |
+| `common.js` game clock | Shared pause, 3-2-1 countdown and music pacing for timed games (end of the file) |
 | `sw.js` | Offline cache. **Bump `VERSION` on every deploy.** |
 | `manifest.webmanifest`, `icons/` | Add to Home Screen app |
 | `music/` | One background track per game (96 kbps MP3, made in Suno) |
