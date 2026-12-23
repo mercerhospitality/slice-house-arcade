@@ -311,13 +311,23 @@ const mergeRows=(...l)=>{const m=new Map();l.flat().forEach(x=>m.set(x._id||x.ga
 async function arcadeBoard(el,weekly){const tk=el._tk=(el._tk||0)+1;el.innerHTML='<p class="help">Loading champions…</p>';
   try{const by=f=>wixQuery('ArcadeScores',{sort:[{fieldName:f,order:'DESC'}],paging:{limit:1000}});
     const rows=await cleanRows(mergeRows(...await Promise.all([by('_createdDate'),by('score')])));if(tk!==el._tk)return;
+    {const sc=document.getElementById('sauce'),c=sc&&champSauce(rows);if(c&&!sc.firstChild)sc.innerHTML=sauceHTML(c)}
     let H=crownHolders(rows);if(!weekly){H={};rows.sort((a,b)=>b.score-a.score).forEach(x=>{if(!H[x.game])H[x.game]={top:[x]}})}
     const g=Object.keys(GAME_NAMES).filter(k=>H[k]);if(weekly)g.sort((a,b)=>H[b].fresh-H[a].fresh);
     const crowns={};g.forEach(k=>{const n=H[k].top[0].name;crowns[n]=(crowns[n]||0)+1});const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,5);
-    el.innerHTML=g.length?`<p class="help" style="margin:0 0 10px">${weekly?'New week every Monday. If nobody plays a game that week, its champ keeps reigning.':'The best score ever posted in each game.'}</p><div class="champs">${g.map(k=>{const x=H[k].top[0];return `<div class="champ${weekly&&!H[k].fresh?' reign':''}"><span>${escH(GAME_NAMES[k])}</span><b>${escH(x.name)}</b><i>${fmtScore(k,x.score)}</i>${weekly?`<em>${H[k].fresh?'👑 This week’s champ':'🏆 Reigning champ'}</em>`:''}</div>`}).join('')}</div><p class="help" style="margin-top:12px">${weekly?'Most crowns':'Most records'}: ${kings.map(([n,c])=>`${escH(n)} (${c})`).join(', ')}</p>`:`<p class="help">No scores yet. Play a game and grab the first crown.</p>`}
+    el.innerHTML=g.length?`<p class="help" style="margin:0 0 10px">${weekly?'New week every Monday. If nobody plays a game that week, its champ keeps reigning. Finish the week on top of a game you played and get a free dipping sauce the next week.':'The best score ever posted in each game.'}</p><div class="champs">${g.map(k=>{const x=H[k].top[0];return `<div class="champ${weekly&&!H[k].fresh?' reign':''}"><span>${escH(GAME_NAMES[k])}</span><b>${escH(x.name)}</b><i>${fmtScore(k,x.score)}</i>${weekly?`<em>${H[k].fresh?'👑 This week’s champ':'🏆 Reigning champ'}</em>`:''}</div>`}).join('')}</div><p class="help" style="margin-top:12px">${weekly?'Most crowns':'Most records'}: ${kings.map(([n,c])=>`${escH(n)} (${c})`).join(', ')}</p>`:`<p class="help">No scores yet. Play a game and grab the first crown.</p>`}
   catch(e){if(tk===el._tk)el.innerHTML='<p class="help">The live leaderboard shows up on slice.house/arcade.</p>'}}
+/* Champ's sauce: finish a week on top of any game played that week and this device shows a free dipping sauce the next week.
+   One per player per week. Same staff check as the spin prize: live clock, code, mark as used. */
+const SAUCE_FROM=weekOf(new Date('2026-12-21T18:00:00Z'));
+function champSauce(rows,now){const last=weekOf(now||new Date())-7;if(last<SAUCE_FROM)return null;const me=playerId(),H=crownHolders(rows.filter(x=>{const w=rowWhen(x);return w&&weekOf(new Date(w))===last&&GAME_NAMES[x.game]}),now);
+  const won=Object.keys(H).filter(k=>H[k].top[0]&&H[k].top[0].playerId===me);return won.length?{won,week:last,name:H[won[0]].top[0].name}:null}
+function sauceHTML(c){const d=n=>new Date(n*864e5).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'}),code=betaCode(new Date(c.week*864e5).toISOString().slice(0,10),'champ');
+  setTimeout(()=>{betaTick();if(!betaClock)betaClock=setInterval(betaTick,1000)},0);
+  return `<div class="rcard${betaUsed(code)?' used':''}" style="margin:0 0 14px"><span class="kick">👑 Last week’s champ</span><h2>Free dipping sauce</h2><p>${escH(c.name)} won ${escH(c.won.map(k=>GAME_NAMES[k]).join(', '))}, week of ${d(c.week)}.</p><div class="code">${code}</div>
+  <p class="how">Show this screen at any Slice House counter with an order. Good through Sunday, ${d(c.week+13)}.</p><div class="livebar"><span>LIVE</span><b data-live></b></div><p class="help">This live screen only, not a screenshot. One sauce per champ per week. Slice House staff play for bragging rights.</p>${betaUsed(code)?'':`<button class="btn" type="button" data-used="${code}">Staff only: mark as used</button>`}</div>`}
 addEventListener('DOMContentLoaded',()=>{if(pageFile()!=='index.html')return;const first=document.querySelector('main .sec,main #grid');if(!first)return;const s=document.createElement('section');s.className='lbhome';
-  s.innerHTML=`<div class="lbhead"><h2 class="sec" style="margin:0">Hall of Fame</h2><div class="row"><button class="btn on" type="button" data-aw="0" aria-pressed="true">All time</button><button class="btn" type="button" data-aw="1" aria-pressed="false">This week</button></div></div><div id="aboard"></div>`;
+  s.innerHTML=`<div class="lbhead"><h2 class="sec" style="margin:0">Hall of Fame</h2><div class="row"><button class="btn on" type="button" data-aw="0" aria-pressed="true">All time</button><button class="btn" type="button" data-aw="1" aria-pressed="false">This week</button></div></div><div id="sauce"></div><div id="aboard"></div>`;
   first.parentNode.insertBefore(s,first);const el=s.querySelector('#aboard'),h=s.querySelector('h2');s.querySelectorAll('[data-aw]').forEach(b=>b.onclick=()=>{const wk=b.dataset.aw==='1';s.querySelectorAll('[data-aw]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});h.textContent=wk?'This week’s champions':'Hall of Fame';arcadeBoard(el,wk)});arcadeBoard(el,false)});
 
 /* ---------- Slice Rewards: shared by Spin and Win and the scratch card ---------- */
@@ -367,15 +377,22 @@ function rewardCardHTML(res){const p=res.prize||{},exp=res.expires?new Date(res.
   <p class="how">${how}${exp?' Good through '+exp+'.':''}</p>${(res.points||res.redeemed)?`<p class="pts">${res.redeemed?"Used "+(-res.pointsWon)+" points":"+"+(res.pointsWon||0)+" Slice Points today"} · <b>${res.points||0}</b> ${res.redeemed?"left":"total"}</p>`:''}
   ${res.beta?`<div class="livebar"><span>LIVE</span><b data-live></b></div>`:''}<p class="help">${res.beta?'Show this live screen at the counter, not a screenshot. One prize per visit.':res.emailed?'We also emailed this to you.':'Screenshot this. Lost it? The crew can look it up by your email.'} Next spin in ${untilMidnightCT()}.</p>${res.beta&&res.code&&p.where==='store'&&!betaUsed(res.code)?`<button class="btn" type="button" data-used="${escH(res.code)}">Staff only: mark as used</button>`:''}</div>`}
 function rulesHTML(cfg){return `<details class="rules"><summary>Rules and odds</summary><ul>${cfg.rules.map(r=>`<li>${escH(r)}</li>`).join('')}</ul><table><tbody>${cfg.prizes.map(p=>`<tr><td>${escH(p.label)}</td><td>${p.odds}%</td></tr>`).join('')}</tbody></table>${cfg.spinPoints?`<p class="help">Every spin also adds ${cfg.spinPoints} Slice Points.</p>`:''}</details>`}
+/* Sign-ups go to the private ArcadeSignups list in Wix (visitors can add, only site admins can read).
+   A failed save is retried the next time the player opens Spin or Scratch. */
+const SIGNUP_TEXT='Sign me up for Slice Rewards emails and Slice House deals. Unsubscribe anytime.';
+let signupBusy=false;
+async function saveSignup(email,when){const K='shArcade.rewSaved';try{if(when)localStorage.setItem('shArcade.rewAt',when);else when=localStorage.getItem('shArcade.rewAt')||'before Dec 23, 2026 (saved on return visit)';if(signupBusy||!email||localStorage.getItem(K)===email||!WIX_CLIENT_ID)return;signupBusy=true;const t=await wixToken();
+  const r=await fetch('https://www.wixapis.com/wix-data/v2/items',{method:'POST',keepalive:true,headers:{Authorization:t,'Content-Type':'application/json'},body:JSON.stringify({dataCollectionId:'ArcadeSignups',dataItem:{data:{email,consent:true,consentText:SIGNUP_TEXT,signedUpAt:when,game:pageFile().replace('.html',''),playerId:playerId()}}})});
+  if(r.ok)localStorage.setItem(K,email)}catch(e){}finally{signupBusy=false}}
 /* email gate: calls onGo(email) when the player is ready */
-function rewardGate(el,{cta,onGo}){const saved=rewEmail();
+function rewardGate(el,{cta,onGo}){const saved=rewEmail();if(saved)saveSignup(saved);
   el.innerHTML=saved?`<p class="who">Playing as <b>${escH(saved)}</b> · <button class="linkb" type="button" data-chg>change</button></p><button class="btn pri big" type="button" data-go>${escH(cta)}</button><p class="revmsg" role="status"></p>`
    :`<form class="gate"><label>Your email<input type="email" name="e" required autocomplete="email" placeholder="you@example.com"></label>
-     <label class="chk"><input type="checkbox" name="ok" required> Sign me up for Slice Rewards emails and Slice House deals. Unsubscribe anytime.</label>
+     <label class="chk"><input type="checkbox" name="ok" required> ${SIGNUP_TEXT}</label>
      <button class="btn pri big" type="submit">${escH(cta)}</button><p class="revmsg" role="status"></p></form>`;
   const msg=el.querySelector('.revmsg');
   if(saved){el.querySelector('[data-chg]').onclick=()=>{setRewEmail('');rewardGate(el,{cta,onGo})};el.querySelector('[data-go]').onclick=e=>onGo(saved,e.currentTarget,msg)}
-  else el.querySelector('form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,v=f.e.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){msg.textContent='That email does not look right.';return}if(!f.ok.checked){msg.textContent='Check the box to join Slice Rewards first.';return}setRewEmail(v);onGo(v,f.querySelector('[type=submit]'),msg)}}
+  else el.querySelector('form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,v=f.e.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){msg.textContent='That email does not look right.';return}if(!f.ok.checked){msg.textContent='Check the box to join Slice Rewards first.';return}setRewEmail(v);saveSignup(v,new Date().toLocaleString('en-US',{timeZone:'America/Chicago',dateStyle:'medium',timeStyle:'short'})+' Central');onGo(v,f.querySelector('[type=submit]'),msg)}}
 
 /* ---------- shared scene backdrops (drawn once per size, then reused) ---------- */
 const BDC={};

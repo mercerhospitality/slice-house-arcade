@@ -19,6 +19,8 @@ Free pizza games from Slice House in Panama City, Florida. No ads, no catch.
 | `sw.js` | Offline cache. **Bump `VERSION` on every deploy.** |
 | `manifest.webmanifest`, `icons/` | Add to Home Screen app |
 | `sfx/` | Short recorded sounds (made in Suno). `HITS` in `common.js` lists which page loads which; `playHit(name, level, fallback)` plays one |
+| `common.js` champ's sauce | Last week's champs see a free dipping sauce card on the arcade home page, Monday to Sunday. Starts with the week of Dec 21, 2026 |
+| `common.js` sign-ups | Slice Rewards emails save to the private `ArcadeSignups` list in Wix |
 | `music/` | Background songs (96 kbps MP3, about -16 LUFS, made in Suno). The `TRACKS` list in `common.js` sets which songs each game and the lobby rotate through, newest first. |
 | `widget.html` | Home-page leaderboard widget for slice.house (every game's champion, live score ticker) |
 | `CNAME` | Custom domain `arcade.slice.house` |
