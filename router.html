@@ -24,6 +24,10 @@
 .coachp{animation:coachp 1s ease-in-out infinite;box-shadow:0 0 0 0 rgba(255,210,58,.9)}@keyframes coachp{50%{box-shadow:0 0 0 8px rgba(255,210,58,0);transform:scale(1.06)}}
 .rmsg{font-weight:600;min-height:22px;margin:6px 0}
 .rtitle{font:bold 15px "American Typewriter","Courier Prime",ui-monospace,monospace;margin:10px 0 2px}
+.ups{margin:4px auto 14px;max-width:560px}.ups .uph{display:block;color:var(--cheese);font:700 16px 'Courier Prime',monospace;margin-bottom:8px}.ups>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.upc{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff8ec;color:#1e1612;border:3px solid #ffc23a;border-radius:14px;padding:12px 10px;cursor:pointer;font:inherit;box-shadow:0 4px 0 #b8860b}
+.upc:hover,.upc:focus-visible{transform:translateY(-2px);outline:none;border-color:#ff9a3c}.upc .ui{font-size:30px;line-height:1}.upc b{font-size:16px}.upc small{font-size:13px;color:#5a4a3a;line-height:1.3}
+@media(max-width:600px){.upc{padding:9px 6px}.upc small{font-size:12px}}
 </style>
 <main class="wrap">
 <div class="hud"><div class="stat"><span>Night</span><b id="nt">1</b></div><div class="stat"><span>Clock</span><b id="clk">6:00</b></div><div class="stat"><span>On time</span><b id="ot">–</b></div><div class="stat"><span>Tips</span><b id="tp">$0</b></div><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">0</b></div></div>
@@ -101,14 +105,26 @@ const quote=n=>Math.max(30,46-n*2);
 const goal=n=>Math.min(.86,.6+n*.04);
 function spawn(){const used=new Set(orders.filter(o=>o.st!=='done').map(o=>o.node));const N=L.C*L.R,cand=[],first=oid===0;for(let i=0;i<N;i++)if(i!==L.shop&&!used.has(i)&&md(i,L.shop)>=1&&(!first||md(i,L.shop)<=2))cand.push(i);if(!cand.length)return;
   const node=pick(cand),i=node%L.C,j=node/L.C|0;
-  const o={id:++oid,node,addr:`${AVES[i]} & ${STS[j]}`,who:pizzaName(Math.random()),placed:clock,ready:clock+(coach&&oid===1?1.5:oid===1?2.5:rnd(7,12)),promise:clock+quote(night),tip:3+((Math.random()*8)|0),st:'cook',drv:-1};orders.push(o);beep(1200,.04,'sine',.03)}
+  const o={id:++oid,node,addr:`${AVES[i]} & ${STS[j]}`,who:pizzaName(Math.random()),placed:clock,ready:clock+(coach&&oid===1?1.5:oid===1?2.5:rnd(7,12)),promise:clock+quote(night)+3*UP.bag,tip:3+2*UP.tips+((Math.random()*8)|0),st:'cook',drv:-1};orders.push(o);beep(1200,.04,'sine',.03)}
 /* ---------- drivers ---------- */
-function mkDrivers(n){const k=n<=1?1:n<=3?2:n<=5?3:4;drivers=[];for(let i=0;i<k;i++)drivers.push({i,name:DNAME[i],col:DCOL[i],st:'home',stops:[],node:L.shop,next:-1,t:0,dur:1,ang:0,wait:0})}
+/* ---- Upgrade cards: after each night you survive, pick one of two. They last the whole shift. ---- */
+let UP={driver:0,scooter:0,bag:0,green:0,tips:0};
+const CARDS=[
+ {k:'driver',n:'Extra driver',d:'One more driver on the road every night.',ok:()=>UP.driver<2,ic:'🧑'},
+ {k:'scooter',n:'Alley scooter',d:'Your drivers move 15% faster.',ok:()=>UP.scooter<2,ic:'🛵'},
+ {k:'bag',n:'Bigger hot bag',d:'Pies stay hot longer: every quote gets 3 more minutes.',ok:()=>UP.bag<2,ic:'🔥'},
+ {k:'green',n:'Green-light corridor',d:'Jams slow your drivers half as much.',ok:()=>UP.green<1,ic:'🚦'},
+ {k:'tips',n:'Garlic knot freebies',d:'Every on-time order tips $2 more.',ok:()=>UP.tips<3,ic:'🥖'}];
+function upList(){return CARDS.filter(c=>UP[c.k]).map(c=>c.n+(UP[c.k]>1?' x'+UP[c.k]:'')).join(', ')}
+function showCards(){const pool=CARDS.filter(c=>c.ok()).sort(()=>Math.random()-.5).slice(0,2);const box=document.createElement('div');box.id='ups';box.className='ups';
+  box.innerHTML='<b class="uph">Pick one for tomorrow</b><div>'+pool.map(c=>`<button type="button" class="upc" data-k="${c.k}"><span class="ui">${c.ic}</span><b>${c.n}</b><small>${c.d}</small></button>`).join('')+'</div>';
+  $('go').before(box);$('go').hidden=true;dispatchEvent(new Event('resize'));box.querySelectorAll('.upc').forEach(b=>b.onclick=()=>{UP[b.dataset.k]++;beep(880,.06,'square',.04);box.remove();$('go').hidden=false;$('go').focus()})}
+function mkDrivers(n){const k=Math.min(DNAME.length,(n<=1?1:n<=3?2:n<=5?3:4)+UP.driver);drivers=[];for(let i=0;i<k;i++)drivers.push({i,name:DNAME[i],col:DCOL[i],st:'home',stops:[],node:L.shop,next:-1,t:0,dur:1,ang:0,wait:0})}
 function tgt(d){const o=d.stops.map(id=>orders.find(q=>q.id===id)).find(o=>o&&o.st==='out');return o?o.node:L.shop}
 function arrive(d){
   orders.forEach(o=>{if(o.st==='out'&&o.drv===d.i&&o.node===d.node)deliver(o)});
   const t=tgt(d);if(t===L.shop&&d.node===L.shop){d.st='home';d.next=-1;d.stops=[];beep(520,.06,'triangle',.03);return}
-  const p=path(d.node,t);if(!p||p.length<2){d.wait=1;d.next=-1;return}d.wait=0;d.next=p[1];const e=edgeOf(d.node,d.next);d.dur=Math.max(.5,cost(e));d.t=0}
+  const p=path(d.node,t);if(!p||p.length<2){d.wait=1;d.next=-1;return}d.wait=0;d.next=p[1];const e=edgeOf(d.node,d.next);d.dur=Math.max(.5,cost(e)*(e.jam&&UP.green?.67:1)*Math.pow(.85,UP.scooter));d.t=0}
 function deliver(o){o.st='done';o.at=clock;o.late=clock>o.promise;const P0=P(o.node);tot.del++;
   if(!o.late){tot.on++;tips+=o.tip;tot.tips+=o.tip;const pts=Math.round((50+Math.min(40,(o.promise-clock)*2))*(1+.25*(night-1)));score+=pts;floatText(P0.x,P0.y-18,'+$'+o.tip,'#ffd23a',20);burst(P0.x,P0.y,['#ffd23a','#fff','#3fbf5a'],12,160);playHit('cash',.16,()=>beep(988,.07,'triangle',.05))}
   else{score+=Math.round(10*(1+.25*(night-1)));floatText(P0.x,P0.y-18,'Late','#ff5a3c',20);beep(170,.15,'sawtooth',.04)}hud()}
@@ -236,14 +252,14 @@ function startNight(){G=fit(c);genNight(night);layoutMap();clock=0;acc=1;orders=
   say(`Night ${night}: ${drivers.length} driver${drivers.length>1?'s':''}, ${quote(night)} min quotes, boss wants ${Math.round(goal(night)*100)}% on time`,'#ffd23a');if(NEWS[night])setTimeout(()=>{if(running)say(NEWS[night],'#ff9a1f')},2800);ui(true)}
 function endNight(){running=false;const total=orders.length,on=orders.filter(o=>o.st==='done'&&!o.late).length,pct=total?on/total:1,pass=pct>=goal(night);tot.nights+=pass?1:0;
   const bonus=pass?Math.round(250*night*(pct>=.95?2:1)):0;score+=bonus;hud();
-  if(pass){jingle();$('ovT').textContent=`Night ${night} survived`;$('ovP').textContent=`${on} of ${total} orders on time (${Math.round(pct*100)}%). The boss wanted ${Math.round(goal(night)*100)}%. Bonus +${bonus.toLocaleString()}${pct>=.95?' (doubled for 95%+)':''}. Tips tonight are $${tips}. Tomorrow is busier.`;$('go').textContent=`Start night ${night+1}`;$('go').dataset.next='1'}
+  if(pass){jingle();$('ovT').textContent=`Night ${night} survived`;$('ovP').textContent=`${on} of ${total} orders on time (${Math.round(pct*100)}%). The boss wanted ${Math.round(goal(night)*100)}%. Bonus +${bonus.toLocaleString()}${pct>=.95?' (doubled for 95%+)':''}. Tips tonight are $${tips}. Tomorrow is busier.${upList()?' Your upgrades: '+upList()+'.':''}`;$('go').textContent=`Start night ${night+1}`;$('go').dataset.next='1';showCards()}
   else{const prev=getHi('router'),b=setHi('router',score);if(score>prev)celebrate();$('best').textContent=b.toLocaleString();$('ovT').textContent='Shift over';$('ovP').textContent=`Only ${on} of ${total} on time (${Math.round(pct*100)}%) and the boss wanted ${Math.round(goal(night)*100)}%. You made it through ${tot.nights} night${tot.nights===1?'':'s'}, delivered ${tot.del} pies and made $${tot.tips} in tips. Final score ${score.toLocaleString()}.`;$('go').textContent='New shift';$('go').dataset.next=''}
   $('ov').hidden=false}
-$('go').onclick=()=>{if($('go').dataset.next==='1'){night++;tips=0}else{night=1;score=0;tips=0;tot={del:0,on:0,tips:0,nights:0}}$('go').dataset.next='';$('ov').hidden=true;startNight()};
+$('go').onclick=()=>{if($('go').dataset.next==='1'){night++;tips=0}else{night=1;score=0;tips=0;tot={del:0,on:0,tips:0,nights:0};UP={driver:0,scooter:0,bag:0,green:0,tips:0}}$('go').dataset.next='';$('ov').hidden=true;startNight()};
 $('best').textContent=getHi('router').toLocaleString();
 new ResizeObserver(()=>{G=fit(c);if(L)layoutMap()}).observe(c);
 G=fit(c);genNight(1);layoutMap();clock=20;mkDrivers(1);mkNPCs();requestAnimationFrame(frame);
-window.__rr={get L(){return L},get orders(){return orders},get drivers(){return drivers},get clock(){return clock},set clock(v){clock=v},get score(){return score},toggle,send,step,endNight,get build(){return build}};
+window.__rr={get L(){return L},get UP(){return UP},get orders(){return orders},get drivers(){return drivers},get clock(){return clock},set clock(v){clock=v},get score(){return score},toggle,send,step,endNight,get build(){return build}};
 }
 
 /* tablet and computer fit (common.js) */
