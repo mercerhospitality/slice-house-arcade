@@ -23,6 +23,8 @@
 .gb{background:linear-gradient(#ff7c5e,#de4024 48%,#c22f17 52%,#cf3a20);border:1px solid #8f1f10;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 5px rgba(0,0,0,.2);border-radius:10px;font:700 15px Rubik,sans-serif;padding:9px 16px;min-height:44px;cursor:pointer}
 .gb.grn{background:linear-gradient(#8fdc6e,#4fa83a 48%,#3d922c 52%,#47a033);border-color:#2b6b1f}
 .gb.gry{background:linear-gradient(light-dark(#ffffff,#4a3c33),light-dark(#e4ddd4,#33271f) 50%,light-dark(#d8cfc4,#2b2019) 52%,light-dark(#e1d9cf,#30241d));border-color:var(--line);color:var(--ink);text-shadow:none}
+.gb.hrd{background:linear-gradient(#5a4a40,#2e231c 48%,#1e1612 52%,#2a1f19);border-color:#120c09}
+#ov .row{gap:8px;flex-wrap:wrap;justify-content:center}
 .gb.big{font-size:20px;padding:14px 24px;min-height:58px}
 .gb:disabled{filter:grayscale(.8);opacity:.5;cursor:default}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
@@ -74,7 +76,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:5px 2px;bord
 <div class="th"><div class="stat"><span>Day</span><b id="hDay">1 of 30</b></div><div class="stat"><span>Cash</span><b id="hCash">$0</b></div><div class="stat"><span>Rating</span><b id="hRep" class="stars">★★★</b></div><div class="stat"><span>Loan</span><b id="hLoan">$0</b></div><div class="stat"><span>Clock</span><b id="hClock">9:30 AM</b></div></div>
 <div class="board scene"><canvas id="sc" aria-label="Animated Slice House storefront with customers and staff"></canvas><div class="toast" id="toast"></div>
 <div class="overlay ttl" id="title"><div><img src="logo.png" alt="" style="width:64px;height:auto"><h2>Slice House Operator</h2><p>Run Slice House for 30 days. Price the menu, prep sourdough a day ahead, hire a crew, buy upgrades and keep the reviews hot. Finish with the most money you can.</p>
-<div class="row" style="margin-bottom:10px"><button class="gb grn" data-new="easy">New game, easy</button><button class="gb" data-new="normal">New game, normal</button><button class="gb gry" data-new="hard">Hard</button></div><button class="gb gry" id="cont" hidden>Continue saved game</button></div></div>
+<div class="row" style="margin-bottom:10px"><button class="gb grn" data-new="easy">New game, easy</button><button class="gb" data-new="normal">New game, normal</button><button class="gb hrd" data-new="hard">New game, hard</button></div><button class="gb gry" id="cont" hidden>Continue saved game</button></div></div>
 </div>
 
 <section class="panel" id="plan" hidden><div class="ph"><h2 id="planT">Good morning</h2><button class="gb grn big" id="open">Open the doors</button></div>
