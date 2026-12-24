@@ -33,8 +33,9 @@ function buildSprites(){if(TSPR.ok)return;TSPR.ok=1;const R=rng(42);
     x.fillStyle='rgba(30,6,0,.35)';for(let i=0;i<8;i++){const a=R()*7,d=R()*r*.7;x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a)*d,1+R()*2,0,7);x.fill()}
     g=x.createRadialGradient(-12,-14,1,-12,-14,22);g.addColorStop(0,'rgba(255,190,120,.55)');g.addColorStop(1,'rgba(255,190,120,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();
     if(v%2){x.fillStyle='rgba(255,170,60,.5)';x.beginPath();x.ellipse(4,6,r*.45,r*.3,.4,0,7);x.fill()}});
-  for(let v=0;v<3;v++)mk('mush',v,(x)=>{x.rotate(v*.7);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(3,4,34,28,0,0,7);x.fill();
-    const g=x.createLinearGradient(0,-30,0,30);g.addColorStop(0,'#efe2c8');g.addColorStop(1,'#c9b08a');x.fillStyle=g;x.beginPath();x.moveTo(-34,-2);x.bezierCurveTo(-34,-34,34,-34,34,-2);x.lineTo(14,-2);x.lineTo(12,28);x.quadraticCurveTo(0,34,-12,28);x.lineTo(-14,-2);x.closePath();x.fill();
+  for(let v=0;v<3;v++)mk('mush',v,(x)=>{x.rotate(v*.7);const mp=(ox,oy)=>{x.beginPath();x.moveTo(-34+ox,-2+oy);x.bezierCurveTo(-34+ox,-34+oy,34+ox,-34+oy,34+ox,-2+oy);x.lineTo(14+ox,-2+oy);x.lineTo(12+ox,28+oy);x.quadraticCurveTo(ox,34+oy,-12+ox,28+oy);x.lineTo(-14+ox,-2+oy);x.closePath()};
+    /* shadow follows the mushroom's own shape (it used to be a big oval that poked out past the stem) */x.fillStyle='rgba(0,0,0,.2)';mp(3,4);x.fill();
+    const g=x.createLinearGradient(0,-30,0,30);g.addColorStop(0,'#efe2c8');g.addColorStop(1,'#c9b08a');x.fillStyle=g;mp(0,0);x.fill();
     x.strokeStyle='#8a6d48';x.lineWidth=3;x.stroke();x.strokeStyle='rgba(110,80,50,.55)';x.lineWidth=1.5;for(let i=-3;i<=3;i++){x.beginPath();x.moveTo(i*8,-4);x.lineTo(i*4,-22+Math.abs(i)*3);x.stroke()}
     x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(-12,-18,10,4,-.4,0,7);x.fill()});
   for(let v=0;v<3;v++)mk('olive',v,(x)=>{const sx=1+v*.08;x.scale(sx,1/sx);x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.arc(3,4,26,0,7);x.fill();x.fillStyle='#1d1a19';x.beginPath();x.arc(0,0,26,0,7);x.moveTo(11,0);x.arc(0,0,11,0,7,true);x.fill('evenodd');
@@ -42,8 +43,11 @@ function buildSprites(){if(TSPR.ok)return;TSPR.ok=1;const R=rng(42);
   for(let v=0;v<3;v++)mk('pepr',v,(x)=>{x.rotate(v*1.1);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=13;x.beginPath();x.arc(3,14,30,Math.PI*1.12,Math.PI*1.88);x.stroke();
     x.strokeStyle='#2a6f2a';x.lineWidth=15;x.beginPath();x.arc(0,10,30,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#5fae4a';x.lineWidth=6;x.beginPath();x.arc(0,8,32,Math.PI*1.18,Math.PI*1.82);x.stroke();
     x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(0,6,34,Math.PI*1.3,Math.PI*1.6);x.stroke()});
-  for(let v=0;v<4;v++)mk('saus',v,(x)=>{const R2=rng(7+v);x.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<5;i++){x.beginPath();x.arc(3+(R2()-.5)*30,4+(R2()-.5)*30,10+R2()*6,0,7);x.fill()}
-    for(let i=0;i<5;i++){const cx=(R2()-.5)*30,cy=(R2()-.5)*30,r=10+R2()*7;const g=x.createRadialGradient(cx-3,cy-3,1,cx,cy,r);g.addColorStop(0,'#9a6440');g.addColorStop(1,'#5e3620');x.fillStyle=g;x.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,rr=r*(.75+R2()*.35);x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()}
+  for(let v=0;v<4;v++)mk('saus',v,(x)=>{const R2=rng(7+v);R2();R2();R2();R2();R2();R2();R2();R2();R2();R2();R2();R2();R2();R2();R2();
+    /* crumbles first, then each shadow sits right under its own crumble (they used to land in different spots) */const cr=[];for(let i=0;i<5;i++){const cx=(R2()-.5)*30,cy=(R2()-.5)*30,r=10+R2()*7,pts=[];for(let k=0;k<9;k++)pts.push(r*(.75+R2()*.35));cr.push({cx,cy,r,pts})}
+    const cp=(c,ox,oy)=>{x.beginPath();c.pts.forEach((rr,k)=>{const a=k/9*Math.PI*2;x.lineTo(c.cx+ox+Math.cos(a)*rr,c.cy+oy+Math.sin(a)*rr)});x.closePath()};
+    x.fillStyle='rgba(0,0,0,.25)';cr.forEach(c=>{cp(c,2,3);x.fill()});
+    cr.forEach(c=>{const g=x.createRadialGradient(c.cx-3,c.cy-3,1,c.cx,c.cy,c.r);g.addColorStop(0,'#9a6440');g.addColorStop(1,'#5e3620');x.fillStyle=g;cp(c,0,0);x.fill()});
     x.fillStyle='#e8d9a0';for(let i=0;i<6;i++){x.fillRect((R2()-.5)*36,(R2()-.5)*36,3,1.5)}x.fillStyle='rgba(255,220,180,.3)';x.beginPath();x.arc(-8,-8,4,0,7);x.fill()});
   for(let v=0;v<3;v++)mk('onion',v,(x)=>{x.rotate(v*1.3);x.lineCap='round';x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=6;x.beginPath();x.arc(3,18,34,Math.PI*1.1,Math.PI*1.9);x.stroke();
     x.strokeStyle='#c9a64e';x.lineWidth=8;x.beginPath();x.arc(0,14,34,Math.PI*1.1,Math.PI*1.9);x.stroke();x.strokeStyle='#fbf3d6';x.lineWidth=4;x.beginPath();x.arc(0,14,29,Math.PI*1.12,Math.PI*1.88);x.stroke();x.strokeStyle='#e3cf8c';x.lineWidth=2;x.beginPath();x.arc(0,14,25,Math.PI*1.15,Math.PI*1.85);x.stroke()})
