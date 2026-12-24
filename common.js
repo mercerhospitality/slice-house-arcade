@@ -723,7 +723,12 @@ addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');
       const ends=[el,...(o.end?[...document.querySelectorAll(o.end)]:[])].filter(vis);
       const sc=coarse&&!!document.getElementById('ov'),top=sc?(hud&&vis(hud)?hud:el).getBoundingClientRect().top+scrollY:0,bot=Math.max(...ends.map(e=>e.getBoundingClientRect().bottom))+scrollY;
       const r=el.getBoundingClientRect(),extra=(bot-top)-r.height,head=0;
-      let t=vh-extra-head-(o.pad==null?14:o.pad);t=Math.max(o.min||260,Math.min(o.max||1e4,t));
+      let t=vh-extra-head-(o.pad==null?14:o.pad);
+      /* short computer windows: let the title bar scroll away instead of squashing the playfield */
+      if(!sc&&hud&&vis(hud)&&t<380){const t2=t+(hud.getBoundingClientRect().top+scrollY);if(t2>t)t=Math.min(t2,380)}
+      /* never smaller than the start card (title, mode buttons, start button), so it can't get cut off */
+      const ovc=el.parentElement&&el.parentElement.querySelector('.overlay:not([hidden])>div');if(ovc)f.need=Math.max(f.need||0,ovc.scrollHeight+40);
+      t=Math.max(o.min||260,f.need||0,Math.min(o.max||1e4,t));
       if(!el.dataset.fit){f.h0=el.style.height;f.w0=el.style.maxWidth;el.dataset.fit='1'}
       if(o.mode==='width'){const ratio=r.width/Math.max(1,r.height),pw=el.parentElement.clientWidth,w=Math.min(pw,Math.round(t*ratio));
         if(Math.abs((parseFloat(el.style.maxWidth)||pw)-w)>2){el.style.maxWidth=w+'px';el.style.marginLeft=el.style.marginRight='auto';changed=true}}
