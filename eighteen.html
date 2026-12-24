@@ -135,5 +135,10 @@ window.__e18=()=>({get L(){return L},get me(){return me},get them(){return them}
 }
 
 /* tablet and computer fit (common.js) */
+/* tickets keep one height (room for a 4-topping combo and a warning) so the pies don't jump up and down mid-round */
+function lockTk(){document.querySelectorAll('.tk').forEach(el=>{if(!el.offsetParent)return;const c=el.cloneNode(false);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;min-height:0;width:'+el.getBoundingClientRect().width+'px';
+  c.innerHTML='<h4>Your ticket #10<small>4-topping combo</small></h4>'+'<div class="ln"><span class="ic"><canvas></canvas></span><span>Green pepper</span><span class="pbar"><i></i></span></div>'.repeat(4)+'<div class="warn">Green pepper is not on this ticket</div>';
+  el.parentElement.appendChild(c);const h=Math.ceil(c.getBoundingClientRect().height);c.remove();el.style.minHeight=h+'px'})}
+lockTk();addEventListener('resize',()=>{clearTimeout(lockTk.t);lockTk.t=setTimeout(lockTk,80)});document.fonts&&document.fonts.ready.then(lockTk);
 shFit(document.getElementById('ec'),{end:'#bins',min:220,max:900});
 </script></body></html>

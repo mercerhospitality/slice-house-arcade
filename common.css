@@ -152,3 +152,5 @@ canvas{display:block;touch-action:none}
 .top .snd,.top .howbtn{min-height:44px}
 @media(max-width:600px){.top .snd,.top .howbtn{min-height:44px}.shplaying .top .snd,.shplaying .top .howbtn{min-height:40px}}
 .hud .shpz.hudpz{min-height:48px;min-width:60px;align-self:center;margin-left:auto;background:var(--red);color:#fff;font-size:16px;border-radius:12px}
+/* dragging across a game must not leave text highlighted on the score row or the end card */
+.overlay h2,.overlay p,.overlay .big,.hud,.hud *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
