@@ -32,7 +32,7 @@ input:focus-visible{outline:3px solid var(--cheese)}
 <div class="panel">
 <div class="lbl">Crust</div><div class="row" data-g="crust"><button class="btn" data-v="0">Thin</button><button class="btn" data-v="1">Classic sourdough</button><button class="btn" data-v="2">Thick edge</button></div>
 <div class="lbl">Sauce</div><div class="row" data-g="sauce"><button class="btn" data-v="red">Red Sauce</button><button class="btn" data-v="og">Oil &amp; Garlic</button></div>
-<div class="lbl">Shredded mozzarella</div><div class="row" data-g="cheese"><button class="btn" data-v="0">None</button><button class="btn" data-v="1">Light</button><button class="btn" data-v="2">Regular</button><button class="btn" data-v="3">Extra</button></div>
+<div class="lbl">Shredded mozzarella</div><div class="row" data-g="cheese"><button class="btn" data-v="1">Light</button><button class="btn" data-v="2">Regular</button><button class="btn" data-v="3">Extra</button></div>
 <div class="lbl">Toppings</div><div class="row" id="tray"></div>
 <div class="row" style="margin-top:10px"><button class="btn" id="sprinkle">Sprinkle a handful</button><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear toppings</button></div>
 <div class="lbl">Drizzles <span style="font-weight:400;opacity:.75">(after the bake, pick up to 3)</span></div><div class="row" id="drz"></div>
@@ -51,7 +51,7 @@ input:focus-visible{outline:3px solid var(--cheese)}
 const $=id=>document.getElementById(id);
 const c=$('bc');let G=fit(c),sel='pep',geo=null;
 let S={crust:1,sauce:'red',cheese:2,tops:[],name:''};
-try{const s=JSON.parse(localStorage.getItem('shArcade.build')||'null');if(s&&Array.isArray(s.tops))S=Object.assign(S,s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('shArcade.build')||'null');if(s&&Array.isArray(s.tops))S=Object.assign(S,s);if(!(+S.cheese>0))S.cheese=1;if(S.sauce!=='og')S.sauce='red'}catch(e){}
 $('nm').value=S.name||'';
 /* Slice House core menu. Sprites for items the shared art doesn't have are drawn here. */
 const MENU=[['pep','Pepperoni'],['ham','Ham'],['saus','Sausage'],['bacon','Bacon crumbles'],['chik','Shredded chicken'],['ched','Shredded cheddar'],['mozz','Fresh mozzarella (sliced)'],['pepr','Green pepper'],['yonion','Yellow onion'],['olive','Black olive'],['mush','White mushroom'],['jal','Jalapeño'],['tom','Tomato'],['pine','Pineapple'],['basil','Fresh basil']];
