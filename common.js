@@ -457,7 +457,7 @@ function backdrop(x,W,H,kind){const d=Math.min(2,window.devicePixelRatio||1),key
     else if(kind==='kitchen'){b.fillStyle='#f1ebe0';b.fillRect(0,0,W,H);b.strokeStyle='rgba(120,100,80,.16)';b.lineWidth=1;
       for(let y=0,r=0;y<H*.72;y+=16,r++){b.beginPath();b.moveTo(0,y);b.lineTo(W,y);b.stroke();for(let xx=(r%2)*16;xx<W;xx+=32){b.beginPath();b.moveTo(xx,y);b.lineTo(xx,y+16);b.stroke()}}
       g=b.createRadialGradient(W*.5,H*.1,5,W*.5,H*.1,W*.6);g.addColorStop(0,'rgba(255,240,200,.5)');g.addColorStop(1,'rgba(255,240,200,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
-      b.fillStyle='#7a4a2c';b.fillRect(W*.06,H*.2,W*.26,6);[['#c8321c',.08],['#e0a91f',.15],['#f4ead6',.22]].forEach(([c,fx])=>{b.fillStyle=c;b.fillRect(W*fx,H*.2-26,W*.05,26);b.fillStyle='rgba(255,255,255,.4)';b.fillRect(W*fx+3,H*.2-22,3,18)});
+      b.fillStyle='#7a4a2c';b.fillRect(W*.06,H*.2,W*.26,6);[['#c8321c',.08],['#e0a91f',.15],['#f4ead6',.22]].forEach(([c,fx])=>{b.fillStyle=c;b.fillRect(W*fx,H*.2-26,W*.05,26);b.strokeStyle='rgba(70,40,20,.55)';b.lineWidth=1.5;b.strokeRect(W*fx+.75,H*.2-25.25,W*.05-1.5,24.5);b.fillStyle='rgba(70,40,20,.35)';b.fillRect(W*fx,H*.2-26,W*.05,4);b.fillStyle='rgba(255,255,255,.4)';b.fillRect(W*fx+3,H*.2-20,3,16)});
       g=b.createLinearGradient(0,H*.72,0,H*.76);g.addColorStop(0,'#e9edf1');g.addColorStop(1,'#9aa3ab');b.fillStyle=g;b.fillRect(0,H*.72,W,H*.04);
       g=b.createLinearGradient(0,H*.76,0,H);g.addColorStop(0,'#c99a62');g.addColorStop(1,'#a87645');b.fillStyle=g;b.fillRect(0,H*.76,W,H*.24);
       b.strokeStyle='rgba(90,55,25,.25)';for(let xx=0;xx<W;xx+=28){b.beginPath();b.moveTo(xx,H*.76);b.lineTo(xx,H);b.stroke()}
