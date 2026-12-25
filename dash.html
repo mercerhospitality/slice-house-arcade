@@ -290,16 +290,23 @@ function start(){bestAtStart=getHi('dash');passedBest=false;distPts=0;dIdx=0;set
   running=true;$('ov').hidden=true;$('pz').hidden=false;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){if(!running)return;running=false;$('pz').hidden=true;const prev=getHi('dash'),b=setHi('dash',score);$('best').textContent=b;const nb=score>prev&&score>0;
   $('ovT').textContent='Shift over';$('ovP').innerHTML=(nb?'<span class="newbest">New best</span><br>':'')+`You rode ${Math.floor(meters)} meters, made ${dels} deliveries (${ST.hot} hot) and scored ${score}. ${nb?'':'Best so far is '+b+'.'}<span class="mrecap">${missions.map(m=>`<span class="${m.done?'ok':''}">${m.done?'✓':'✗'} ${m.t}</span>`).join('')}</span>${missions.every(m=>m.done)?'<b>All three missions. Employee of the month.</b>':''}`;$('go').textContent='Back on the scooter';$('ov').hidden=false;$('go').focus();if(nb)celebrate()}
-/* scooter engine: a soft low putter that rises with speed; silent when paused, muted, hidden or between runs */
-const ENG={on:false};function engTick(){requestAnimationFrame(engTick);const want=running&&!paused&&!muted&&!document.hidden;
+/* scooter engine: a looped moped recording (sfx/scooter-engine.wav, made in Suno, seamless loop) that revs with speed and turbo;
+   falls back to a soft synth putter if the file can't load. Silent when paused, muted, hidden or between runs. */
+const ENG={on:false,buf:null,tried:false};
+function engLoad(){if(ENG.tried||!AC)return;ENG.tried=true;fetch('sfx/scooter-engine.wav').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>AC.decodeAudioData(d)).then(b=>{ENG.buf=b}).catch(()=>{ENG.buf=false})}
+function engBuild(){const f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.Q.value=.7;g.gain.value=0;f.connect(g);g.connect(AC.destination);
+  if(ENG.buf){const s=AC.createBufferSource();s.buffer=ENG.buf;s.loop=true;s.connect(f);s.start();Object.assign(ENG,{s,f,g,rec:true});return}
+  const o=AC.createOscillator(),o2=AC.createOscillator(),am=AC.createGain(),l=AC.createOscillator(),ld=AC.createGain();
+  o.type='sawtooth';o2.type='square';am.gain.value=.65;l.frequency.value=22;ld.gain.value=.35;
+  o.connect(am);o2.connect(am);am.connect(f);l.connect(ld);ld.connect(am.gain);o.start();o2.start();l.start();Object.assign(ENG,{o,o2,l,f,g,rec:false})}
+function engTick(){requestAnimationFrame(engTick);const want=running&&!paused&&!muted&&!document.hidden;
   if(!want){if(ENG.on){const t=AC.currentTime;ENG.g.gain.cancelScheduledValues(t);ENG.g.gain.setTargetAtTime(0,t,.08)}return}
-  if(!AC||AC.state!=='running')return;
-  if(!ENG.o){try{const o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),am=AC.createGain(),l=AC.createOscillator(),ld=AC.createGain();
-    o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=420;f.Q.value=.7;g.gain.value=0;am.gain.value=.65;l.frequency.value=22;ld.gain.value=.35;
-    o.connect(f);o2.connect(f);f.connect(am);am.connect(g);g.connect(AC.destination);l.connect(ld);ld.connect(am.gain);o.start();o2.start();l.start();Object.assign(ENG,{o,o2,f,g,l})}catch(e){return}}
-  const v=Math.max(0,speed()/G.H-.62),t=AC.currentTime,hz=50+v*38+(turbo>0?14:0);
-  ENG.o.frequency.setTargetAtTime(hz,t,.15);ENG.o2.frequency.setTargetAtTime(hz*.5,t,.15);ENG.l.frequency.setTargetAtTime(18+v*14+(turbo>0?6:0),t,.15);ENG.f.frequency.setTargetAtTime(380+v*260+(turbo>0?200:0),t,.2);
-  ENG.g.gain.setTargetAtTime(turbo>0?.03:.022,t,.12);ENG.on=true}
+  if(!AC||AC.state!=='running')return;engLoad();
+  if(!ENG.g){if(ENG.buf===null&&performance.now()-(ENG.t0||(ENG.t0=performance.now()))<1500)return;try{engBuild()}catch(e){return}}
+  const v=Math.max(0,speed()/G.H-.62),t=AC.currentTime,tb=turbo>0;
+  if(ENG.rec){ENG.s.playbackRate.setTargetAtTime(.82+v*.42+(tb?.22:0),t,.2);ENG.f.frequency.setTargetAtTime(1500+v*1200+(tb?900:0),t,.2);ENG.g.gain.setTargetAtTime(tb?.13:.1,t,.12)}
+  else{const hz=50+v*38+(tb?14:0);ENG.o.frequency.setTargetAtTime(hz,t,.15);ENG.o2.frequency.setTargetAtTime(hz*.5,t,.15);ENG.l.frequency.setTargetAtTime(18+v*14+(tb?6:0),t,.15);ENG.f.frequency.setTargetAtTime(380+v*260+(tb?200:0),t,.2);ENG.g.gain.setTargetAtTime(tb?.03:.022,t,.12)}
+  ENG.on=true}
 requestAnimationFrame(engTick);window.__eng=ENG;
 function togglePause(){if(!running)return;paused=!paused;$('pz').textContent=paused?'▶ Ride on':'❚❚ Pause';if(!paused)last=performance.now()}
 $('go').onclick=start;$('lb').onclick=()=>move(-1);$('rb').onclick=()=>move(1);$('pz').onclick=togglePause;
