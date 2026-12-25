@@ -3,7 +3,7 @@ window.K.boot(function(){
 const K=window.K,T=K.town,$=K.$,clamp=K.clamp,lerp=K.lerp,wrap=K.wrap,TAU=Math.PI*2;
 K.sounds=['bell','cash','crash','crowd','doorbell','horn','screech','splat','boxclose','whoosh','gameover','highscore','coin','shopbell','clank'];K.song='rush';
 // small delivery hatchback. Name recordings from snd/ here to replace the built-in sounds: idle, low, high, skid, start
-K.car={pitch:1.12,idle:900,red:5400,gears:[8,15,22.5,33],vol:.55,files:{}};
+K.car={pitch:1.12,idle:900,red:5400,gears:[8,15,22.5,33],vol:.3,files:{}};
 const R=K.view();if(!R){$('#load').textContent='This browser can\'t show 3D graphics. Try another one.';return}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.5,620);
 /* ================= TOWN ================= */

@@ -3,7 +3,7 @@ window.K.boot(function(){
 const K=window.K,T=K.town,$=K.$,clamp=K.clamp,lerp=K.lerp,wrap=K.wrap,TAU=Math.PI*2;
 K.sounds=['bell','crowd','doorbell','horn','splat','boxclose','whoosh','gameover','highscore','coin','clank','crash'];K.song='st-andrews-bossa';
 // old delivery van, lower and lazier. Name recordings from snd/ here to replace the built-in sounds: idle, low, high, start
-K.car={pitch:.82,idle:680,red:3400,gears:[5,11],vol:.7,files:{}};
+K.car={pitch:.82,idle:680,red:3400,gears:[5,11],vol:.5,files:{}};
 const R=K.view();if(!R){$('#load').textContent='This browser can\'t show 3D graphics. Try another one.';return}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,4,260),A=T.art();scene.background=new THREE.Color('#bfe6ee');
 const hemi=new THREE.HemisphereLight('#dff2ff','#b89a70',2),sun=new THREE.DirectionalLight('#fff0d0',2.4);sun.position.set(-26,46,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-42,right:42,top:40,bottom:-40,near:5,far:130});sun.shadow.bias=-.0012;sun.shadow.normalBias=.12;scene.add(hemi,sun,sun.target);

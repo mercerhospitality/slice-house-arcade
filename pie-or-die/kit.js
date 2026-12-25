@@ -82,7 +82,7 @@ window.PAD_PROFILE={name:document.title,keys:{left:'ArrowLeft',right:'ArrowRight
 let ac=null,master,mus,sfx,el=null,eng=null,skid=null;const buf={};
 K.audio=()=>{if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{ac=new A()}catch(e){return}
-  master=ac.createGain();master.connect(ac.destination);mus=ac.createGain();sfx=ac.createGain();mus.connect(master);sfx.connect(master);K.volume();
+  master=ac.createGain();const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.004;lim.release.value=.18;master.connect(lim);lim.connect(ac.destination);mus=ac.createGain();sfx=ac.createGain();mus.connect(master);sfx.connect(master);K.volume();
   for(const n of K.sounds||[])fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>buf[n]=b).catch(()=>{});
   if(K.song){el=new Audio('snd/'+K.song+'.mp3');el.loop=true;try{ac.createMediaElementSource(el).connect(mus)}catch(e){}el.play().catch(()=>{})}
   carSound()};
@@ -92,8 +92,8 @@ const REVS=[0,.38,.9];
 function firing(rpm,secs){const sr=ac.sampleRate,per=sr/(rpm/30),n=Math.max(4,Math.round(secs*rpm/120)*4),len=Math.round(n*per),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),C=K.car,p=C.pitch,L=Math.round(sr*.055),tpl=new Float32Array(L);
   // one cylinder firing: a soft thump that rings through the exhaust
   for(let i=0;i<L;i++){const t=i/sr,at=Math.min(1,t/.0012);tpl[i]=at*(Math.sin(6.283*88*p*t)*Math.exp(-t*62)+.62*Math.sin(6.283*196*p*t+.5)*Math.exp(-t*85)+.34*Math.sin(6.283*415*p*t+1)*Math.exp(-t*130)+.12*Math.sin(6.283*890*p*t)*Math.exp(-t*210))}
-  const cyl=[1,.86,.95,.8];let z=0;
-  for(let e=0;e<n;e++){const o=Math.round(e*per+(Math.random()-.5)*per*.05),g=cyl[e%4]*(.93+Math.random()*.14);for(let i=0;i<L;i++)d[(o+i+len)%len]+=tpl[i]*g}
+  const cyl=[1,.97,.99,.96];let z=0; // nearly even: uneven cylinders turn into a rattle on small speakers
+  for(let e=0;e<n;e++){const o=Math.round(e*per+(Math.random()-.5)*per*.012),g=cyl[e%4]*(.98+Math.random()*.04);for(let i=0;i<L;i++)d[(o+i+len)%len]+=tpl[i]*g}
   for(let i=0;i<len;i++){z+=(Math.random()*2-1-z)*.12;d[i]+=z*.09*Math.sin(Math.PI*i/len)}
   let m=0,s=0;for(let i=0;i<len;i++)m+=d[i]/len;for(let i=0;i<len;i++){d[i]-=m;s+=d[i]*d[i]}s=.2/Math.sqrt(s/len);for(let i=0;i<len;i++)d[i]*=s;return b}
 /* any recording becomes a loop without a click: quiet ends cut off, the last part faded into the first */
@@ -115,7 +115,9 @@ function carSound(){const C=K.car=Object.assign({pitch:1,idle:850,red:5200,gears
 for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,()=>K.audio(),true);
 K.volume=()=>{if(!ac)return;const off=document.hidden;mus.gain.value=opt.music&&!off?.34:0;sfx.gain.value=opt.sound&&!off?1:0;if(el){if(off||!opt.music)el.pause();else el.play().catch(()=>{})}};
 K.duck=v=>{if(ac&&opt.music)mus.gain.setTargetAtTime(v?.14:.34,ac.currentTime,.15)};
-K.play=(n,v=.6,rate=1)=>{if(!ac||!buf[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(sfx);s.start()};
+/* the same sound never starts twice within a moment, so a scrape along a wall is one crash and not a pile of them */
+const last={},GAP={crash:.28,screech:.5,splat:.22,clank:.2};
+K.play=(n,v=.6,rate=1)=>{if(!ac||!buf[n]||ac.currentTime-(last[n]==null?-9:last[n])<(GAP[n]||.08))return;last[n]=ac.currentTime;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(sfx);s.start()};
 K.tone=(f,d=.12,type='triangle',v=.16,when=0,to)=>{if(!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(sfx);o.start(t);o.stop(t+d+.02)};
 /* speed in metres a second, gas 0 to 1. The car changes gear by itself: revs climb, dip and climb again, and always take a moment to get there */
 K.engine=(v,gas,vol,air)=>{if(!eng||ac.state!=='running')return;const E=eng,C=E.C,t=ac.currentTime,dt=Math.min(.1,Math.max(0,t-E.t)),G=C.gears;E.t=t;v=Math.abs(v);
@@ -127,7 +129,7 @@ K.engine=(v,gas,vol,air)=>{if(!eng||ac.state!=='running')return;const E=eng,C=E.
   E.calm=Math.abs(to-r)<.03&&v>3?Math.min(1,E.calm+dt/2.5):Math.max(0,E.calm-dt*2);
   const rpm=C.idle+r*(C.red-C.idle);let w=[0,0,0];if(r<REVS[1])w=[1-r/REVS[1],r/REVS[1],0];else{const q=Math.min(1,(r-REVS[1])/(REVS[2]-REVS[1]));w=[0,1-q,q]}
   E.L.forEach((o,i)=>{o.n.playbackRate.setTargetAtTime(Math.min(2.2,Math.max(.45,rpm/o.rpm)),t,.03);o.g.gain.setTargetAtTime(Math.sqrt(w[i]),t,.04)});
-  E.f.frequency.setTargetAtTime(420+r*900+pull*900,t,.08);E.g.gain.setTargetAtTime(vol*C.vol*(.2+pull*.2+r*.06)*(1-.45*E.calm),t,.07);
+  E.f.frequency.setTargetAtTime(420+r*900+pull*900,t,.08);E.g.gain.setTargetAtTime(vol*C.vol*(.2+pull*.2+r*.06)*(.45+.55*Math.min(1,r/.18))*(1-.45*E.calm),t,.07);
   const s=Math.min(1,v/28);E.rf.frequency.setTargetAtTime(260+s*700,t,.1);E.rg.gain.setTargetAtTime(air?.01:vol*s*s*.06,t,.1)};
 K.skid=v=>{if(!skid||ac.state!=='running')return;const t=ac.currentTime,wob=1+Math.sin(t*23)*.025+Math.sin(t*7.3)*.03;skid.g.gain.setTargetAtTime(v*.14,t,v?.05:.09);for(const o of skid.S)o.bf.frequency.setTargetAtTime(o.hz*wob*(.92+v*.1),t,.03)};
 K.buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}try{for(const g of navigator.getGamepads())g&&g.vibrationActuator&&mode==='pad'&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms*3,strongMagnitude:Math.min(1,ms/60),weakMagnitude:.4})}catch(e){}};
