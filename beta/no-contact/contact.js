@@ -2,6 +2,8 @@
 window.K.boot(function(){
 const K=window.K,T=K.town,$=K.$,clamp=K.clamp,lerp=K.lerp,wrap=K.wrap,TAU=Math.PI*2;
 K.sounds=['bell','crowd','doorbell','horn','splat','boxclose','whoosh','gameover','highscore','coin','clank','crash'];K.song='st-andrews-bossa';
+// old delivery van, lower and lazier. Name recordings from snd/ here to replace the built-in sounds: idle, low, high, start
+K.car={pitch:.82,idle:680,red:3400,gears:[5,11],vol:.7,files:{}};
 const R=K.view();if(!R){$('#load').textContent='This browser can\'t show 3D graphics. Try another one.';return}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,4,260),A=T.art();scene.background=new THREE.Color('#bfe6ee');
 const hemi=new THREE.HemisphereLight('#dff2ff','#b89a70',2),sun=new THREE.DirectionalLight('#fff0d0',2.4);sun.position.set(-26,46,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-42,right:42,top:40,bottom:-40,near:5,far:130});sun.shadow.bias=-.0012;sun.shadow.normalBias=.12;scene.add(hemi,sun,sun.target);
@@ -95,7 +97,7 @@ let hud0='';function draw(al,dt){const x=lerp(v.px,v.x,al),z=lerp(v.pz,v.z,al),h
   if(ph==='fly'||ph==='done'){const q=S.fly;bx.visible=true;const k=Math.min(1,q.t);bx.position.set(lerp(q.x0,q.x1,k),lerp(1.4,q.y+.02,k)+Math.sin(k*Math.PI)*2.8,lerp(q.z0,q.z1,k));if(L.boat&&ph==='done')bx.position.x=g.x+(q.x1-(S.bx||(S.bx=g.x)));bx.rotation.set(0,k*6.28,0)}else{bx.visible=false}
   if(dogR){const lo=S.dog||0;dogR.material.color.set(lo>.25?'#ff7a5c':'#fff7e6');dogR.material.opacity=S.near?.85:.4}
   if(fan.visible)fan.position.y=.05+Math.abs(Math.sin(performance.now()/160))*.3;if(shOn){R.shadowMap.needsUpdate=true}
-  K.engine(state==='play'?.12+Math.abs(v.v)/11:0,K.input.gas*.6,state==='play'?.75:0);if(pl)hud();R.render(scene,cam)}
+  K.engine(v.v,Math.max(K.input.gas,v.v<-.1||K.input.brake&&v.v<.3?K.input.brake:0)*.7,state==='play'?1:0);if(pl)hud();R.render(scene,cam)}
 let shOn=true;K.onq=q=>{shOn=q<2;van.body.castShadow=shOn;blob.visible=!shOn;shadow()};
 function hud(){const b=$('#bul'),k=S.con+'|'+li;if(hud0!==k){hud0=k;b.innerHTML=[0,1,2].map(i=>'<svg viewBox="0 0 24 24" class="'+(i<S.con?'on':'')+'"><path d="M12 2a7 7 0 0 0-4 12.700V17h8v-2.300A7 7 0 0 0 12 2zM8.500 19h7v2.500h-7z"/></svg>').join('');b.setAttribute('aria-label','Contacts '+S.con+' of 3')}
   const t=Math.floor(S.t);if(S.ct!==t){S.ct=t;$('#clk').innerHTML=t+'<small>goal '+L.par+'s</small>'}let h='';if(state==='play'){if(S.phase==='drive'){const q=S.q||{};h=q.ok?'Stop right there':q.wrong?'Nose to the street':q.in&&q.crook?'Straighten up':S.near&&Math.abs(v.v)>3?'Slow down, he can hear you':S.t<5?(L.bay.nose?'Back into the yellow spot':'Park in the yellow spot'):''}else if(S.phase==='aim')h='Aim with '+K.prompt('steer')+', then '+(K.mode()==='touch'?'tap TOSS':K.prompt('act'))}if(S.hh!==h){S.hh=h;$('#hint').innerHTML=h}}
@@ -105,7 +107,7 @@ const prog=()=>K.store.get('nc.stops',{});const open=i=>i===0||K.store.get('nc.a
 const show=id=>{for(const o of document.querySelectorAll('.overlay'))o.hidden=o.id!==id;$('#hud').hidden=!!id&&id!=='pau';$('#pz').hidden=!!id;K.showControls(!id)};
 K.playing=()=>state==='play';
 function note(i){K.audio();if(i!==li||!L)loadStop(i);else resetStop();state='menu';$('.note q').textContent=L.note;$('.note cite').textContent='- '+L.who;$('.note em').textContent='Stop '+(i+1)+' of 12. '+L.tip;$('#tag').textContent=L.tag;show('nt');K.duck(false);if(K.mode()!=='touch')$('#ok').focus()}
-function begin(){resetStop();K.release();hud0='';$('#msg').className='ts';state='play';show(null);K.duck(false);$('#tag').textContent=L.tag}
+function begin(){resetStop();K.release();hud0='';$('#msg').className='ts';state='play';show(null);K.duck(false);K.play('carstart',.4);$('#tag').textContent=L.tag}
 function pause(){if(state!=='play')return;state='pause';K.release();K.duck(true);K.engine(0,0,0);$('#pn').textContent='The note says: '+L.note;show('pau')}
 function resume(){state='play';K.release();K.duck(false);show(null)}
 K.onhide=pause;

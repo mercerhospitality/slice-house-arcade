@@ -2,6 +2,8 @@
 window.K.boot(function(){
 const K=window.K,T=K.town,$=K.$,clamp=K.clamp,lerp=K.lerp,wrap=K.wrap,TAU=Math.PI*2;
 K.sounds=['bell','cash','crash','crowd','doorbell','horn','screech','splat','boxclose','whoosh','gameover','highscore','coin','shopbell','clank'];K.song='rush';
+// small delivery hatchback. Name recordings from snd/ here to replace the built-in sounds: idle, low, high, skid, start
+K.car={pitch:1.12,idle:900,red:5400,gears:[8,15,22.5,33],vol:.55,files:{}};
 const R=K.view();if(!R){$('#load').textContent='This browser can\'t show 3D graphics. Try another one.';return}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.5,620);
 /* ================= TOWN ================= */
@@ -197,7 +199,7 @@ function draw(al,dt){const x=lerp(c.px,c.x,al),z=lerp(c.pz,c.z,al),h=c.ph+wrap(c
   else{const sp=Math.abs(c.v),vh=sp>4&&c.v>0?h+wrap(Math.atan2(c.vx,c.vz)-h)*.45:h;camH+=wrap(vh-camH)*(1-Math.exp(-dt*(sp>2?5.4:2.6)));const tall=K.H>K.W,D=(tall?10.6:9.2)+sp*.09,Hh=(tall?6.4:4.7)+sp*.03;let cx=x-Math.sin(camH)*D,cz=z-Math.cos(camH)*D,up=0;const l=hits(cx,cz);if(l)for(const o of l)if(!o.r&&o.tag!=='median'&&o.tag!=='hedge'&&o.tag!=='fence'&&Math.abs(cx-o.x)<o.hw+.8&&Math.abs(cz-o.z)<o.hd+.8)up=5;c.up=(c.up||0)+(up-(c.up||0))*Math.min(1,dt*5);
     const sh=K.opt.shake&&!K.calm?shake*shake*1.4:0;shake=Math.max(0,shake-dt*1.7);cam.position.set(cx+(Math.random()-.5)*sh,Hh+c.up+(Math.random()-.5)*sh,cz+(Math.random()-.5)*sh);cam.lookAt(x+Math.sin(camH)*6,1.3,z+Math.cos(camH)*6);cam.fov+=((K.fov||60)+clamp(sp-14,0,12)*.55-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}
   sky.position.copy(cam.position);clouds.position.set(cam.position.x,0,cam.position.z);
-  const on=state==='play';K.engine(on?.25+((Math.abs(c.v)%9.5)/9.5)*.6+Math.min(3,Math.floor(Math.abs(c.v)/9.5))*.12:0,on?K.input.gas:0,on?1:0);K.skid(on&&c.drift?1:on&&Math.abs(c.slip)>3?.5:0);
+  const on=state==='play';K.engine(on?c.v:0,on?K.input.gas:0,on?1:0,false);K.skid(on&&c.drift?1:on&&Math.abs(c.slip)>3?.5:0);
   if(state==='play')hud();R.render(scene,cam)}
 function onWalk(x,z){const a=Math.abs(x-Math.round(x/P)*P),b=Math.abs(z-Math.round(z/P)*P);return a>HALF&&b>HALF&&z<WORLD.d&&z>0&&x>0&&x<WORLD.w}
 /* the same width of street shows on every screen: tall screens get a taller view, not a zoomed one */
@@ -206,7 +208,7 @@ K.onq=q=>{scene.fog.near=q>=2?70:90;scene.fog.far=q>=3?200:q>=2?260:330;cam.far=
 /* ================= FLOW ================= */
 const show=id=>{for(const o of document.querySelectorAll('.overlay'))o.hidden=o.id!==id;const p=!id;$('#hud').hidden=!(p||id==='pau');$('#pz').hidden=!p;K.showControls(p)};
 K.playing=()=>state==='play';
-function start(){K.audio();reset();K.release();state='play';show(null);K.duck(false);K.play('horn',.3);pop('Go!','g',S.tgt.name?'First stop: '+S.tgt.name:'')}
+function start(){K.audio();reset();K.release();state='play';show(null);K.duck(false);K.play('horn',.3);K.play('carstart',.4);pop('Go!','g',S.tgt.name?'First stop: '+S.tgt.name:'')}
 function pause(){if(state!=='play')return;state='pause';K.release();K.duck(true);K.engine(0,0,0);K.skid(0);show('pau')}
 function resume(){state='play';K.release();K.duck(false);show(null)}
 K.onhide=pause;

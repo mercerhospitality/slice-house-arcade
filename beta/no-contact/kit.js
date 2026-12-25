@@ -82,17 +82,51 @@ K.audio=()=>{if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
   master=ac.createGain();master.connect(ac.destination);mus=ac.createGain();sfx=ac.createGain();mus.connect(master);sfx.connect(master);K.volume();
   for(const n of K.sounds||[])fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>buf[n]=b).catch(()=>{});
   if(K.song){el=new Audio('snd/'+K.song+'.mp3');el.loop=true;try{ac.createMediaElementSource(el).connect(mus)}catch(e){}el.play().catch(()=>{})}
-  // engine: two detuned oscillators through a filter; tyres: looped noise
-  const o1=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o1.type='sawtooth';o2.type='square';f.type='lowpass';g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);g.connect(sfx);o1.start();o2.start();eng={o1,o2,f,g};
-  const nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const n=ac.createBufferSource(),bf=ac.createBiquadFilter(),sg=ac.createGain();n.buffer=nb;n.loop=true;bf.type='bandpass';bf.frequency.value=1500;bf.Q.value=1.4;sg.gain.value=0;n.connect(bf);bf.connect(sg);sg.connect(sfx);n.start();skid={g:sg,f:bf}};
+  carSound()};
+/* Car sound. Three steady engine loops (idle, cruising, flat out) are mixed by revs, so the tone changes instead of one note sliding up and down.
+   The loops are made here. To use recordings, put steady loops in snd/ and name them in K.car.files, for example {idle:'car-idle',low:'car-low',high:'car-high',skid:'car-skid',start:'car-start'}. Any slot left out keeps the built-in sound. */
+const REVS=[0,.38,.9];
+function firing(rpm,secs){const sr=ac.sampleRate,per=sr/(rpm/30),n=Math.max(4,Math.round(secs*rpm/120)*4),len=Math.round(n*per),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),C=K.car,p=C.pitch,L=Math.round(sr*.055),tpl=new Float32Array(L);
+  // one cylinder firing: a soft thump that rings through the exhaust
+  for(let i=0;i<L;i++){const t=i/sr,at=Math.min(1,t/.0012);tpl[i]=at*(Math.sin(6.283*88*p*t)*Math.exp(-t*62)+.62*Math.sin(6.283*196*p*t+.5)*Math.exp(-t*85)+.34*Math.sin(6.283*415*p*t+1)*Math.exp(-t*130)+.12*Math.sin(6.283*890*p*t)*Math.exp(-t*210))}
+  const cyl=[1,.86,.95,.8];let z=0;
+  for(let e=0;e<n;e++){const o=Math.round(e*per+(Math.random()-.5)*per*.05),g=cyl[e%4]*(.93+Math.random()*.14);for(let i=0;i<L;i++)d[(o+i+len)%len]+=tpl[i]*g}
+  for(let i=0;i<len;i++){z+=(Math.random()*2-1-z)*.12;d[i]+=z*.09*Math.sin(Math.PI*i/len)}
+  let m=0,s=0;for(let i=0;i<len;i++)m+=d[i]/len;for(let i=0;i<len;i++){d[i]-=m;s+=d[i]*d[i]}s=.2/Math.sqrt(s/len);for(let i=0;i<len;i++)d[i]*=s;return b}
+/* any recording becomes a loop without a click: quiet ends cut off, the last part faded into the first */
+function seamless(src){const d=src.getChannelData(0),sr=src.sampleRate;let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<.01)a++;while(z>a&&Math.abs(d[z])<.01)z--;const f=Math.min(Math.round(sr*.25),(z-a)>>2),n=z-a-f;if(n<sr*.2)return null;
+  const b=ac.createBuffer(1,n,sr),o=b.getChannelData(0);let s=0;for(let i=0;i<n;i++){o[i]=d[a+i];if(i<f){const w=i/f;o[i]=d[a+i]*Math.sqrt(w)+d[a+n+i]*Math.sqrt(1-w)}s+=o[i]*o[i]}s=.2/Math.sqrt(s/n||1);for(let i=0;i<n;i++)o[i]*=s;return b}
+function carSound(){const C=K.car=Object.assign({pitch:1,idle:850,red:5200,gears:[8,15,23,33],vol:1,files:{}},K.car),F=C.files;
+  const loop=(b,to)=>{const n=ac.createBufferSource();n.buffer=b;n.loop=true;n.connect(to);n.start();return n};
+  const swap=(name,put)=>name&&fetch('snd/'+name+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(put).catch(()=>{});
+  const f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=600;f.Q.value=.3;g.gain.value=0;f.connect(g);g.connect(sfx);
+  const L=REVS.map((at,i)=>{const lg=ac.createGain(),rpm=C.idle+at*(C.red-C.idle),o={at,rpm,g:lg};lg.gain.value=i?0:1;lg.connect(f);o.n=loop(firing(rpm,1.6),lg);
+    swap(F[['idle','low','high'][i]],b=>{const s=seamless(b);if(!s)return;o.n.stop();o.n=loop(s,lg)});return o});
+  // road and wind: a soft hush that grows with speed. Tyres: two squeaky notes inside a little noise
+  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const rf=ac.createBiquadFilter(),rg=ac.createGain();rf.type='lowpass';rf.frequency.value=300;rg.gain.value=0;loop(nb,rf);rf.connect(rg);rg.connect(sfx);
+  const sg=ac.createGain();sg.gain.value=0;sg.connect(sfx);let S=[[760,14,1.5],[1130,18,1.1],[1500,.8,.12]].map(([hz,q,v])=>{const bf=ac.createBiquadFilter(),bg=ac.createGain();bf.type='bandpass';bf.frequency.value=hz;bf.Q.value=q;bg.gain.value=v;const n=loop(nb,bf);bf.connect(bg);bg.connect(sg);return{n,bf,bg,hz}});
+  swap(F.skid,b=>{const s=seamless(b);if(!s)return;S.forEach(o=>{o.n.stop();o.bg.disconnect()});S=skid.S=[];loop(s,sg)});
+  if(F.start)swap(F.start,b=>buf.carstart=b);
+  skid={g:sg,S};eng={L,f,g,rf,rg,rev:0,gear:0,sh:0,calm:0,t:ac.currentTime,C}}
 for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,()=>K.audio(),true);
 K.volume=()=>{if(!ac)return;const off=document.hidden;mus.gain.value=opt.music&&!off?.34:0;sfx.gain.value=opt.sound&&!off?1:0;if(el){if(off||!opt.music)el.pause();else el.play().catch(()=>{})}};
 K.duck=v=>{if(ac&&opt.music)mus.gain.setTargetAtTime(v?.14:.34,ac.currentTime,.15)};
 K.play=(n,v=.6,rate=1)=>{if(!ac||!buf[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(sfx);s.start()};
 K.tone=(f,d=.12,type='triangle',v=.16,when=0,to)=>{if(!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(sfx);o.start(t);o.stop(t+d+.02)};
-K.engine=(rpm,load,vol)=>{if(!eng||ac.state!=='running')return;const t=ac.currentTime;eng.o1.frequency.setTargetAtTime(38+rpm*92,t,.04);eng.o2.frequency.setTargetAtTime(19.3+rpm*46,t,.04);eng.f.frequency.setTargetAtTime(240+rpm*700+load*620,t,.06);eng.g.gain.setTargetAtTime(vol*(.045+load*.04),t,.06)};
-K.skid=v=>{if(skid&&ac.state==='running'){skid.g.gain.setTargetAtTime(v*.13,ac.currentTime,.04);skid.f.frequency.setTargetAtTime(1100+v*700,ac.currentTime,.05)}};
+/* speed in metres a second, gas 0 to 1. The car changes gear by itself: revs climb, dip and climb again, and always take a moment to get there */
+K.engine=(v,gas,vol,air)=>{if(!eng||ac.state!=='running')return;const E=eng,C=E.C,t=ac.currentTime,dt=Math.min(.1,Math.max(0,t-E.t)),G=C.gears;E.t=t;v=Math.abs(v);
+  if(!vol){E.g.gain.setTargetAtTime(0,t,.05);E.rg.gain.setTargetAtTime(0,t,.05);E.rev=E.gear=E.sh=E.calm=0;return}
+  E.sh=Math.max(0,E.sh-dt);if(!E.sh&&!air){if(E.gear<G.length-1&&v>G[E.gear]*.93){E.gear++;E.sh=.22}else if(E.gear&&v<G[E.gear-1]*.72){E.gear--;E.sh=.12}}
+  const pull=E.sh>0?0:gas;let to=.95*v/G[E.gear];if(E.gear===0)to=Math.max(to,pull*.34);if(air)to=Math.max(to,.35+pull*.6);to=Math.min(1,to+pull*.05);
+  E.rev+=(to-E.rev)*(1-Math.exp(-dt/(to>E.rev?.13:.2)));const r=E.rev;
+  // holding one speed for a while settles the engine down, so a long straight never drones
+  E.calm=Math.abs(to-r)<.03&&v>3?Math.min(1,E.calm+dt/2.5):Math.max(0,E.calm-dt*2);
+  const rpm=C.idle+r*(C.red-C.idle);let w=[0,0,0];if(r<REVS[1])w=[1-r/REVS[1],r/REVS[1],0];else{const q=Math.min(1,(r-REVS[1])/(REVS[2]-REVS[1]));w=[0,1-q,q]}
+  E.L.forEach((o,i)=>{o.n.playbackRate.setTargetAtTime(Math.min(2.2,Math.max(.45,rpm/o.rpm)),t,.03);o.g.gain.setTargetAtTime(Math.sqrt(w[i]),t,.04)});
+  E.f.frequency.setTargetAtTime(420+r*900+pull*900,t,.08);E.g.gain.setTargetAtTime(vol*C.vol*(.2+pull*.2+r*.06)*(1-.45*E.calm),t,.07);
+  const s=Math.min(1,v/28);E.rf.frequency.setTargetAtTime(260+s*700,t,.1);E.rg.gain.setTargetAtTime(air?.01:vol*s*s*.06,t,.1)};
+K.skid=v=>{if(!skid||ac.state!=='running')return;const t=ac.currentTime,wob=1+Math.sin(t*23)*.025+Math.sin(t*7.3)*.03;skid.g.gain.setTargetAtTime(v*.14,t,v?.05:.09);for(const o of skid.S)o.bf.frequency.setTargetAtTime(o.hz*wob*(.92+v*.1),t,.03)};
 K.buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}try{for(const g of navigator.getGamepads())g&&g.vibrationActuator&&mode==='pad'&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms*3,strongMagnitude:Math.min(1,ms/60),weakMagnitude:.4})}catch(e){}};
 
 /* ================= VIEW + LOOP + ADAPTIVE DETAIL ================= */
