@@ -83,8 +83,8 @@ function drawBackground(){const {x,W,H}=G;backdrop(x,W,H,'kitchen');
   const pans=prep.length?prep:[];const pw=Math.min(70,W*.12);
   pans.forEach((q,i)=>{const px=i<pans.length/2?12+i*(pw+8):W-12-(pans.length-i)*(pw+8),py=ty+8;x.fillStyle='#e8ecef';x.fillRect(px,py,pw,H-py-8);x.fillStyle='#7f878d';x.fillRect(px+4,py+4,pw-8,H-py-16);
     const fillH=(H-py-16)*Math.min(1,q.have/q.need);x.save();x.beginPath();x.rect(px+4,H-12-fillH,pw-8,fillH);x.clip();for(let j=0;j<14;j++){x.save();x.translate(px+8+((j*23)%(pw-14)),H-14-((j*11)%Math.max(4,fillH)));flesh(x,q.k,8);x.restore()}x.restore()})}
-function drawPrepList(){const {x,W}=G;if(!prep.length)return;const pw=Math.min(210,W*.46),lh=19,ph=34+lh*prep.length,px=10,py=10;
-  x.save();x.rotate(-.015);x.fillStyle=listFlash>0?'#fff3b8':'#fffdf6';x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=8;x.shadowOffsetY=3;x.fillRect(px,py,pw,ph);x.shadowColor='transparent';x.fillStyle='#c8321c';x.fillRect(px,py,pw,5);
+function drawPrepList(){const {x}=G;if(!prep.length)return;const ls=Math.max(1,Math.min(1.5,G.W/520)),W=G.W/ls,pw=Math.min(210,W*.46),lh=19,ph=34+lh*prep.length,px=10,py=10;
+  x.save();x.scale(ls,ls);x.rotate(-.015);x.fillStyle=listFlash>0?'#fff3b8':'#fffdf6';x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=8;x.shadowOffsetY=3;x.fillRect(px,py,pw,ph);x.shadowColor='transparent';x.fillStyle='#c8321c';x.fillRect(px,py,pw,5);
   x.fillStyle='#1e1612';x.font='bold 14px "American Typewriter","Courier Prime",monospace';x.textAlign='left';x.fillText('PREP LIST #'+(lists+1),px+10,py+23);
   prep.forEach((q,i)=>{const yy=py+42+i*lh,done=q.have>=q.need;x.save();x.translate(px+19,yy-5);flesh(x,q.k,6.5);x.restore();x.fillStyle=done?'#3f8a3a':'#1e1612';x.font=(done?'bold ':'')+'12.5px Rubik,sans-serif';x.fillText(VEG[q.k].n,px+32,yy);x.textAlign='right';x.fillText(done?'✓':q.have+'/'+q.need,px+pw-10,yy);x.textAlign='left';
     if(done){x.strokeStyle='#3f8a3a';x.lineWidth=1.5;x.beginPath();x.moveTo(px+32,yy-4);x.lineTo(px+32+x.measureText(VEG[q.k].n).width,yy-4);x.stroke()}});x.restore()}
