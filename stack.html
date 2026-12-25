@@ -65,7 +65,9 @@ function hold(){if(!running||!canHold||fast)return;canHold=false;if(held){[held,
 function start(){elapsed=0;tins=[[],[],[],[]];score=pies=strikes=0;held=null;canHold=true;streak=0;PARTS.length=0;FLOATS.length=0;lane=1;p=0;fast=false;cur=pick();nxt=pick();running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){running=false;const prev=getHi('stack'),b=setHi('stack',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;
   $('ovT').textContent='Kitchen closed';$('ovP').textContent=`You finished ${pies} pies for ${score} points. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Play again';$('ov').hidden=false;$('go').focus()}
-$('go').onclick=start;$('lb').onclick=()=>move(-1);$('rb').onclick=()=>move(1);$('db').onclick=slam;$('hb').onclick=hold;
+$('go').onclick=start;let ovAt=performance.now();new MutationObserver(()=>{if(!$('ov').hidden)ovAt=performance.now()}).observe($('ov'),{attributes:true,attributeFilter:['hidden']});
+/* tap anywhere on the card, or press Space or Enter, to start (short wait after a game ends so a last tap doesn't restart) */
+const ovGo=()=>!running&&!$('ov').hidden&&performance.now()-ovAt>700;$('ov').addEventListener('click',e=>{if(e.target.closest('a,button'))return;if(ovGo())start()});addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&ovGo()&&document.activeElement!==$('go')&&!e.target.closest('input,textarea,button,a,select')){e.preventDefault();start()}});$('lb').onclick=()=>move(-1);$('rb').onclick=()=>move(1);$('db').onclick=slam;$('hb').onclick=hold;
 addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();move(-1)}else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();move(1)}else if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();slam()}else if(e.key==='h'||e.key==='Shift'){hold()}});
 c.addEventListener('pointerdown',e=>{if(!running)return;const l=Math.floor((e.clientX-c.getBoundingClientRect().left)/geo().lw);if(l===lane)slam();else{lane=Math.max(0,Math.min(3,l));draw()}});
 $('best').textContent=getHi('stack');
