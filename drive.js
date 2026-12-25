@@ -71,6 +71,7 @@ if (card) {
   guard(ps);
   const inp = ps.querySelector('input'), btn = ps.querySelector('button'), msg = ps.querySelector('.m');
   inp.value = store.get('shArcade.name') || '';
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); btn.click() } });
   btn.onclick = async () => {
     if (!last || last.posted) return;
     const name = inp.value.replace(/\s+/g, ' ').trim();
