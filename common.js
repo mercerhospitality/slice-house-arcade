@@ -225,7 +225,7 @@ addEventListener('DOMContentLoaded',()=>{const main=document.querySelector('main
 
 /* ---- Leaderboards (scores saved to slice.house) ---- */
 const SCORE_CAP={prep:200000,rush:300000,weeds:450000,eighteen:60000,dough:3000,stack:500000,dash:500000,toss:100000,peel:100000,catch:50000,memory:20000,trivia:20000,ferment:5000,router:500000,tycoon:5000000,season:50000000};
-const GAME_NAMES={prep:'Prep Ninja',rush:'Slice Rush',weeds:'Slice Rush: In the Weeds',eighteen:'The 18-Inch Challenge',dough:'Dough Master',stack:'Slice Stack',dash:'Delivery Dash',toss:'Dough Toss',peel:'Peel Pull',catch:'Topping Catch',memory:'Topping Memory',trivia:'Pizza Trivia',ferment:'Guess the Ferment',router:'Rush Hour Router',tycoon:'Slice House Operator',season:'Slice House Simulator'};
+const GAME_NAMES={prep:'Prep Ninja',rush:'Slice Rush',weeds:'Slice Rush: In the Weeds',eighteen:'The 18-Inch Challenge',dough:'Dough Master',stack:'Slice Stack',dash:'Delivery Dash',toss:'Dough Toss',peel:'Peel Pull',catch:'Topping Catch',memory:'Topping Memory',trivia:'Pizza Trivia',ferment:'Guess the Ferment',router:'Rush Hour Router',tycoon:'Slice House Operator',season:'Slice House Simulator',pie:'Pie or Die',nocontact:'No Contact'};
 const MONEY_GAMES={tycoon:1,season:1};
 const fmtScore=(g,v)=>(MONEY_GAMES[g]?'$':'')+Math.round(v).toLocaleString();
 const escH=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
