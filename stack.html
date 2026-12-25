@@ -50,10 +50,11 @@ function draw(dt){const {x,W,H}=G,{lw,R,cy,top}=geo();x.clearRect(0,0,W,H);x.sav
     x.fillStyle='#fff';x.font='600 14px Rubik,sans-serif';x.textAlign='center';if(y>4)x.fillText(name(cur),cx,Math.max(16,y-6))}
   partsStep(x,dt||0);floatsStep(x,dt||0);x.restore()}
 function hud(){$('hold').textContent=held?name(held):'-';$('lvl').textContent=level();$('score').textContent=score;$('pies').textContent=pies;$('strikes').textContent='●'.repeat(strikes)+'○'.repeat(3-strikes);$('next').textContent=nxt?name(nxt):'-'}
+function vib(m){try{navigator.vibrate&&navigator.vibrate(m)}catch(e){}}
 function land(){const t=tins[lane];t.push(cur);const ks=new Set(t.filter(k=>k!=='cheese')),{lw,R,cy}=geo(),cx=lw*lane+lw/2;canHold=true;
-  if(ks.size>2){strikes++;streak=0;tins[lane]=[];flash[lane]=500;flashC[lane]='#c8321c';playHit('crash',.26,()=>beep(110,.35,'sawtooth'),.85);shake(12);burst(cx,cy,['#1e1612','#c8321c'],24,240);floatText(cx,cy-R,'Ruined','#ff6a4a',26)}
-  else if(t.length===6){const lv0=level();streak++;const pts=((ks.size<=1?600:225)+(level()-1)*100)*Math.min(3,streak);score+=pts;pies++;burst(cx,cy,['#ffc23a','#c8321c','#3f8a3a','#fff'],36,300);floatText(cx,cy-R-10,(ks.size<=1?'Perfect pie +':'Half and half +')+pts,'#ffc23a',22);if(streak>1)floatText(G.W/2,G.H*.35,'Streak x'+Math.min(3,streak),'#fff',30);bump($('score'));if(level()>lv0){floatText(G.W/2,G.H*.25,'Level '+level()+', faster','#ffc23a',30);jingle()}tins[lane]=[];flash[lane]=500;flashC[lane]=ks.size<=1?'#ffc23a':'#7fbf6a';playHit('boxclose',.32);beep(660,.1);setTimeout(()=>beep(990,.15),90)}
-  else{score+=10;playHit('clank',.13,()=>beep(300,.05),vary())}
+  if(ks.size>2){strikes++;streak=0;tins[lane]=[];flash[lane]=500;flashC[lane]='#c8321c';playHit('crash',.26,()=>beep(110,.35,'sawtooth'),.85);shake(12);burst(cx,cy,['#1e1612','#c8321c'],24,240);floatText(cx,cy-R,'Ruined','#ff6a4a',26);vib(70)}
+  else if(t.length===6){const lv0=level();streak++;const pts=((ks.size<=1?600:225)+(level()-1)*100)*Math.min(3,streak);score+=pts;pies++;burst(cx,cy,['#ffc23a','#c8321c','#3f8a3a','#fff'],36,300);floatText(cx,cy-R-10,(ks.size<=1?'Perfect pie +':'Half and half +')+pts,'#ffc23a',22);if(streak>1)floatText(G.W/2,G.H*.35,'Streak x'+Math.min(3,streak),'#fff',30);bump($('score'));if(level()>lv0){floatText(G.W/2,G.H*.25,'Level '+level()+', faster','#ffc23a',30);jingle()}tins[lane]=[];flash[lane]=500;flashC[lane]=ks.size<=1?'#ffc23a':'#7fbf6a';vib(ks.size<=1?[30,40,60]:40);playHit('boxclose',.32);beep(660,.1);setTimeout(()=>beep(990,.15),90)}
+  else{score+=10;vib(12);playHit('clank',.13,()=>beep(300,.05),vary())}
   cur=nxt;nxt=pick();p=0;fast=false;hud();if(strikes>=3)end()}
 function loop(now){if(!running)return;const dt=Math.max(0,Math.min(50,now-last));last=now;elapsed+=dt;
   p+=dt/dropMs()*(fast?9:1);for(let i=0;i<4;i++)flash[i]=Math.max(0,flash[i]-dt);
