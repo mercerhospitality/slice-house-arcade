@@ -83,7 +83,7 @@ const GAMES=[
  {s:'Slice Rewards',f:'scratch.html',k:null,n:'Scratch the Lid',d:'Daily scratch card for 5 to 20% off. Rub the foil to reveal it. Made for a QR on the box.',t:'onion',art:'brick',tag:'New'}];
 const SEC=['Arcade','Brain games','Behind the counter','Slice Rewards'];
 const g=document.getElementById('grid');
-const FAV=['dash','rush','prep','eighteen'];
+const FAV=['pie','dash','rush','prep'];
 const cardHTML=(x,big)=>`<a class="card${big?' big':''}" href="${x.f}">${x.img?`<img class="thumb" src="${x.img}" alt="" loading="lazy" width="640" height="440">`:`<canvas class="thumb" data-art="${x.art||'kitchen'}" data-t="${x.t}" data-f="${x.f}" aria-hidden="true"></canvas>`}${x.tag?`<span class="tag">${x.tag}</span>`:''}<h3><span class="dot" style="background:${TOPS[x.t].c}"></span>${x.n}</h3><p>${x.d}</p><div class="ft"><span>${x.k?'Best: '+(x.money?'$':'')+getHi(x.k).toLocaleString():'No score'}</span><span class="play">Play</span></div></a>`;
 /* phones: a strip of quick-play tiles right under the hero, so a game is on the first screen */
 {const QP=['dash','pie','rush','prep','eighteen','stack'];const qp=document.createElement('nav');qp.className='qp';qp.setAttribute('aria-label','Quick play');
