@@ -60,3 +60,5 @@ kbd{font:800 13px Rubik,sans-serif;background:#fff;color:var(--ink);border:2px s
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 header.top{position:absolute;left:calc(12px + var(--sal));right:calc(12px + var(--sar));top:calc(10px + var(--sat));display:flex;gap:10px;align-items:center;z-index:2;font-size:15px}
 header.top a,header.top button{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:99px;background:rgba(30,18,12,.78);color:#fff;text-decoration:none}
+/* sideways phones: wide, short cards so nothing important sits below the fold */
+@media(max-height:460px) and (min-width:560px){.card{width:min(100%,700px)}.set{grid-template-columns:1fr 1fr;column-gap:26px;margin:4px 0}.set button{min-height:46px;font-size:15px}}
