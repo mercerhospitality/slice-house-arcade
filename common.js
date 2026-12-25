@@ -750,3 +750,11 @@ addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');
   addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');if(!ov||!coarse)return;
     const go=()=>{if(!ov.hidden||innerWidth<=600)return;const t=document.querySelector('.hud');if(t)T(()=>t.scrollIntoView({block:'start',behavior:'instant'}),30)};
     new MutationObserver(go).observe(ov,{attributes:true,attributeFilter:['hidden']});addEventListener('resize',()=>T(go,120))})})();
+
+/* start card: tap anywhere on it, or press Space or Enter, when it holds just one button (the Start or Play again button).
+   Waits 0.7 s after the card appears so a last tap in a game doesn't restart it, and only clicks if the game hasn't already started. */
+addEventListener('DOMContentLoaded',()=>{const ov=document.getElementById('ov');if(!ov)return;let at=performance.now();
+  new MutationObserver(()=>{if(!ov.hidden)at=performance.now()}).observe(ov,{attributes:true,attributeFilter:['hidden']});
+  const one=()=>{if(ov.hidden||performance.now()-at<700)return null;const bs=[...ov.querySelectorAll('button')].filter(b=>b.offsetParent);return bs.length===1&&!ov.querySelector('input,select,textarea,a[href]')?bs[0]:null};
+  ov.addEventListener('click',e=>{if(e.target.closest('a,button,input,label,select'))return;const b=one();if(b)b.click()});
+  addEventListener('keydown',e=>{if(e.key!==' '&&e.key!=='Enter')return;if(e.target.closest&&e.target.closest('input,textarea,button,a,select,[contenteditable]'))return;const b=one();if(!b)return;e.preventDefault();setTimeout(()=>{if(!ov.hidden&&one()===b)b.click()},0)})});
