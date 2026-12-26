@@ -215,6 +215,9 @@ class Signs{constructor(){this.p=[];this.n=[];this.u=[]}
     const[mc,ms]=b.m,nx=up?0:s,nz=up?0:c,N=[nx*mc+nz*ms,up?1:0,-nx*ms+nz*mc];for(const i of[0,1,2,0,2,3]){this.p.push(q[i][0],q[i][1],q[i][2]);this.n.push(...N);this.u.push(q[i][3],q[i][4])}}
   mesh(lit){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(this.p),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(this.n),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(this.u),2));const m=new THREE.Mesh(g,lit?K.signLit:K.signMat);m.receiveShadow=!lit;return m}}
 K.Signs=Signs;
+/* cut one big still mesh into map squares, so the parts behind the camera are skipped */
+K.tiles=(m,size=110)=>{const g=m.geometry,at=Object.entries(g.attributes),p=g.attributes.position.array,cells={};for(let i=0;i<p.length;i+=9){const k=Math.floor((p[i]+p[i+3]+p[i+6])/3/size)+','+Math.floor((p[i+2]+p[i+5]+p[i+8])/3/size);(cells[k]||(cells[k]=[])).push(i/9)}
+  return Object.values(cells).map(L=>{const h=new THREE.BufferGeometry();for(const[n,a]of at){const w=a.itemSize*3,o=new Float32Array(L.length*w);L.forEach((t,j)=>o.set(a.array.subarray(t*w,t*w+w),j*w));h.setAttribute(n,new THREE.BufferAttribute(o,a.itemSize))}h.computeBoundingSphere();const q=m.clone();q.geometry=h;return q})};
 /* particles: one pooled instanced mesh, thinned out when the device struggles */
 K.puffs=(scene,max=140)=>{const b=new Bld();b.blob(0,0,0,.5,'#ffffff',{rows:3,n:5});const g=b.geo();g.deleteAttribute('color');const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({emissive:0x333333}),max);m.frustumCulled=false;m.count=0;m.setColorAt(0,new THREE.Color(1,1,1));scene.add(m);const L=[];const M=new THREE.Matrix4();
   return{add(x,y,z,o){if(L.length>=(K.q.low?max*.35:max))return;L.push(Object.assign({x,y,z,vx:0,vy:0,vz:0,g:0,t:0,life:.6,s:.5,grow:1,c:new THREE.Color('#ffffff')},o))},
