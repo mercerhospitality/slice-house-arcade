@@ -8,7 +8,9 @@
 .lay{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:center}
 #wc{width:100%;aspect-ratio:1;max-width:540px;margin:0 auto;display:block}
 .intro h2{margin:0 0 6px;font-size:clamp(24px,4vw,34px)}.intro p{margin:0 0 14px}
-.wheelbox{position:relative}
+.wheelbox{position:relative;container-type:inline-size}
+/* the stamp is sized to the wheel, not the window, so it stays on the wheel at every screen size */
+@supports (font-size:1cqw){.stamp{font-size:clamp(14px,7.2cqw,40px)!important}}
 .uc{position:relative;margin:0 0 18px;border-radius:14px;overflow:hidden;border:3px solid #1e1612;background:#ffd23a;color:#1e1612}
 .uc .tape{height:16px;background:repeating-linear-gradient(-45deg,#1e1612 0 14px,#ffd23a 14px 28px)}
 .uc .in{display:flex;gap:12px;align-items:center;padding:10px 14px;font:600 15px/1.35 Rubik,sans-serif}
@@ -20,7 +22,7 @@
 .beta.tst{background:#ffd23a;color:#1e1612;border:2px solid #1e1612}
 @media(max-width:760px){.lay{grid-template-columns:1fr}}
 /* phones: smaller banner and wheel so the email box and Spin button sit closer to the first screen */
-@media(max-width:600px){#wc{max-width:min(300px,76vw)}.uc{margin-bottom:12px}.uc .tape{height:9px}.uc .in{font-size:13.5px;padding:7px 12px}.uc .in b{font-size:16.5px}.uc .cone{font-size:24px}.stamp{font-size:clamp(17px,5vw,24px);border-width:4px;padding:4px 12px}.lay{gap:12px}}
+@media(max-width:600px){#wc{max-width:min(300px,76vw)}.uc{margin-bottom:12px}.uc .tape{height:9px}.uc .in{font-size:13.5px;padding:7px 12px}.uc .in b{font-size:16.5px}.uc .cone{font-size:24px}.stamp{border-width:4px;padding:4px 12px}.lay{gap:12px}}
 </style>
 <main class="wrap">
 <div class="uc" role="note"><div class="tape"></div><div class="in"><span class="cone" aria-hidden="true">🧪</span><div><b>YOU'RE A BETA TESTER</b>Spin once a day for a little discount. Show your prize screen at any Slice House counter with your order and we'll take it off.</div></div><div class="tape"></div></div>
