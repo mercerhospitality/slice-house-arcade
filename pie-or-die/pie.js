@@ -12,7 +12,7 @@ const HOUSE=66*0+0,LAY=['HCHPH','CMHCG','HCSHC','HPCHM'];let SHOP=null;const sig
 const NAMES=['Big Dale','Aunt Bev','Captain Ron-ish','Tammy Jo','Mr. Whiskers','Coach Kyle','Peg','Lil Hank','Doris','The Hendersons','Skeeter','Nana Lou','DJ Mullet','Gus','Marcy','Two-Shirt Tim','Earl','The Book Club'];
 let nameI=0,shopI=0;
 /* real places by block row, column and side: the Beck Avenue block sits across the street from the Slice House */
-const BECK={'3,2,1':[['sunjammers',-15.6],['museum',0],['hunts',15.6]],'0,1,0':[['artscenter',-15.2],['martin',0],null],'3,2,0':[['standys',-15.4],['drews',0],['amavida',15.4]]};
+const BECK={'3,2,1':[['moonjammers',-15.6],['museum',0],['hunchs',15.6]],'0,1,0':[['artscenter',-15.2],['martin',0],null],'3,2,0':[['strandys',-15.4],['blues',0],['mochavida',15.4]]};
 const G=new K.Bld(); // ground, flat colour, layered a few cm apart
 {const W=(NX-1)*P,D=(NZ-1)*P;G.flat(W/2,-150,900,300,-.06,'#6a9a4c');G.flat(W/2,D/2-20,900,D+80,-.05,'#8dbb58');G.flat(W/2,D+22,900,34,-.03,'#f0dba6');G.flat(W/2,D+41,900,8,-.045,'#d9c08a');
  const road='#5b5d66',walk='#d9d0c0',line='#f7e3a0';
@@ -56,11 +56,11 @@ function finish(t){boxes.push(...t.boxes);circs.push(...t.circs);const m=t.b.mes
  b.push(P*2.5,D+34);b.box(0,.6,20,7,.35,60,'#a98a63',{top:'#c7a678'});for(let k=0;k<9;k++)for(const s of[1,-1]){b.box(s*3.3,-1.6,-8+k*7,.4,3.6,.4,'#7a5f42')}b.push(0,40);T.shop(t,{w:9,d:8,h:4.2,top:0,sign:A.bay,c:'#a9cfe0',awn:'#24506e'});b.pop();b.pop();T.solid(t,P*2.5,D+34+18,7.4,60);
  T.boat(t,60,D+62,1.1);T.boat(t,120,D+75,-.6,'#fbf6ea','#c8321c');T.boat(t,245,D+66,2.2,'#e7e2d6','#ffc23a');T.boat(t,300,D+85,.4);
  finish(t);const bd=[[W/2,-16,W+60,10],[-16,D/2,10,D+80],[W+16,D/2,10,D+80]];for(const[x,z,w,d]of bd)boxes.push({x,z,hw:w/2,hd:d/2,tag:'woods'})}
-/* the bayfront, facing the beach road: Oaks by the Bay Park, Uncle Ernie's, the Pelican Tree and the marina */
+/* the bayfront, facing the beach road: Oaks by the Bay Park, Uncle Bernie's, the Pelican Tree and the marina */
 {const t=T.make(false,91),b=t.b,D=(NZ-1)*P,Q=T.places,at=(x,z,r,fn)=>{b.push(x,D+z,r);fn();b.pop()};t.s=signs;t.g=b;t.art=A;
  b.flat(118,D+21,44,22,-.012,'#86bb58');b.flat(228,D+22,76,24,-.012,'#b8b0a0');b.flat(202,D+24,22,18,.0,'#8dbb58');
  Q.sentry(t,121,D+23,1.25);Q.lion(t,108,D+17);Q.picnic(t,112,D+27,.3);Q.picnic(t,132,D+26,-.4);Q.tent(t,101,D+22,'#e2442c');at(116,13,Math.PI,()=>Q.street(t,'Oaks by the Bay',0,0,0));
- at(200,24,Math.PI,()=>Q.ernies(t));Q.traps(t,209.5,D+19,4);Q.pelicanTree(t,222,D+18,1.35);Q.marinaSign(t,233,D+14,Math.PI);
+ at(200,24,Math.PI,()=>Q.bernies(t));Q.traps(t,209.5,D+19,4);Q.pelicanTree(t,222,D+18,1.35);Q.marinaSign(t,233,D+14,Math.PI);
  const pier=(x,z,w,l)=>{b.box(x,.35,z,w,.3,l,'#a98a63',{top:'#c7a678'});for(let k=0;k<=l;k+=6)for(const s of[1,-1])b.cyl(x+s*(w/2+.1),-1.6,z-l/2+k,.3,3.3,'#7a5f42',{n:6})};pier(250,D+62,5,58);pier(228,D+89,40,5);T.solid(t,250,D+62,5.6,58);
  Q.kayaks(t,240,D+24);Q.traps(t,245,D+30,3);for(const[x,z,s]of[[247.6,52,.9],[252.4,70,1],[236,86.8,.8]])Q.pelican(t,x,1.75,D+z,s,2.6);
  b.y-=.55;[[241.4,60,0,'#fbf6ea','#2f6b45'],[259,58,Math.PI,'#e9eef0','#a8432f'],[259,79,Math.PI,'#fbf6ea','#24506e']].forEach(([x,z,r,c,k])=>Q.shrimper(t,x,D+z,r,c,k,1.45));for(const[x,z,r,k]of[[226,80,.1,'#ffc23a'],[218,80,-.1,'#1f7f86'],[210,95,3,'#c8321c']])T.boat(t,x,D+z,r,'#fbf6ea',k);Q.schooner(t,150,D+128,1.9,2);b.y+=.55;finish(t)}
