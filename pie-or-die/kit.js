@@ -87,7 +87,8 @@ K.audio=()=>{if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
   if(K.song){el=new Audio('snd/'+K.song+'.mp3');el.loop=true;try{ac.createMediaElementSource(el).connect(mus)}catch(e){}el.play().catch(()=>{})}
   carSound()};
 /* Car sound. Three steady engine loops (idle, cruising, flat out) are mixed by revs, so the tone changes instead of one note sliding up and down.
-   The loops are made here. To use recordings, put steady loops in snd/ and name them in K.car.files, for example {idle:'car-idle',low:'car-low',high:'car-high',skid:'car-skid',start:'car-start'}. Any slot left out keeps the built-in sound. */
+   The loops are made here. To use recordings, put steady loops in snd/ and name them in K.car.files, for example {idle:'car-idle',low:'car-low',high:'car-high',skid:'car-skid',start:'car-start'}. Any slot left out keeps the built-in sound.
+   skid can be a list, and the skids then take turns. K.car.others names one loop for each kind of vehicle nearby, for example {cart:'cart',pickup:'truck',van:'van',sedan:'car'}; a kind left out stays silent. */
 const REVS=[0,.38,.9];
 function firing(rpm,secs){const sr=ac.sampleRate,per=sr/(rpm/30),n=Math.max(4,Math.round(secs*rpm/120)*4),len=Math.round(n*per),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),C=K.car,p=C.pitch,L=Math.round(sr*.055),tpl=new Float32Array(L);
   // one cylinder firing: a soft thump that rings through the exhaust
@@ -109,9 +110,10 @@ function carSound(){const C=K.car=Object.assign({pitch:1,idle:850,red:5200,gears
   const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const rf=ac.createBiquadFilter(),rg=ac.createGain();rf.type='lowpass';rf.frequency.value=300;rg.gain.value=0;loop(nb,rf);rf.connect(rg);rg.connect(sfx);
   const sg=ac.createGain();sg.gain.value=0;sg.connect(sfx);let S=[[760,14,1.5],[1130,18,1.1],[1500,.8,.12]].map(([hz,q,v])=>{const bf=ac.createBiquadFilter(),bg=ac.createGain();bf.type='bandpass';bf.frequency.value=hz;bf.Q.value=q;bg.gain.value=v;const n=loop(nb,bf);bf.connect(bg);bg.connect(sg);return{n,bf,bg,hz}});
-  swap(F.skid,b=>{const s=seamless(b);if(!s)return;S.forEach(o=>{o.n.stop();o.bg.disconnect()});S=skid.S=[];loop(s,sg)});
+  const clips=[];for(const n of[].concat(F.skid||[]))swap(n,b=>{const s=seamless(b);if(!s)return;if(!clips.length){S.forEach(o=>{o.n.stop();o.bg.disconnect()});S=skid.S=[]}clips.push(s)});
+  for(const q in C.others||{})swap(C.others[q],b=>{const s=seamless(b);if(!s)return;const n=ac.createGain();n.gain.value=0;n.connect(sfx);near[q]={g:n,n:loop(s,n),v:0}});
   if(F.start)swap(F.start,b=>buf.carstart=b);
-  skid={g:sg,S};eng={L,f,g,rf,rg,rev:0,gear:0,sh:0,calm:0,t:ac.currentTime,C}}
+  skid={g:sg,S,clips,i:-1,on:0,n:null};eng={L,f,g,rf,rg,rev:0,gear:0,sh:0,calm:0,t:ac.currentTime,C}}
 for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,()=>K.audio(),true);
 K.volume=()=>{if(!ac)return;const off=document.hidden;mus.gain.value=opt.music&&!off?.34:0;sfx.gain.value=opt.sound&&!off?1:0;if(el){if(off||!opt.music)el.pause();else el.play().catch(()=>{})}};
 K.duck=v=>{if(ac&&opt.music)mus.gain.setTargetAtTime(v?.14:.34,ac.currentTime,.15)};
@@ -131,7 +133,12 @@ K.engine=(v,gas,vol,air)=>{if(!eng||ac.state!=='running')return;const E=eng,C=E.
   E.L.forEach((o,i)=>{o.n.playbackRate.setTargetAtTime(Math.min(2.2,Math.max(.45,rpm/o.rpm)),t,.03);o.g.gain.setTargetAtTime(Math.sqrt(w[i]),t,.04)});
   E.f.frequency.setTargetAtTime(420+r*900+pull*900,t,.08);E.g.gain.setTargetAtTime(vol*C.vol*(.2+pull*.2+r*.06)*(.45+.55*Math.min(1,r/.18))*(1-.45*E.calm),t,.07);
   const s=Math.min(1,v/28);E.rf.frequency.setTargetAtTime(260+s*700,t,.1);E.rg.gain.setTargetAtTime(air?.01:vol*s*s*.06,t,.1)};
-K.skid=v=>{if(!skid||ac.state!=='running')return;const t=ac.currentTime,wob=1+Math.sin(t*23)*.025+Math.sin(t*7.3)*.03;skid.g.gain.setTargetAtTime(v*.14,t,v?.05:.09);for(const o of skid.S)o.bf.frequency.setTargetAtTime(o.hz*wob*(.92+v*.1),t,.03)};
+/* engines of the other vehicles: pass the distance in metres to the nearest one of each kind. Only recordings play here */
+const near={};K.near=d=>{if(!ac||ac.state!=='running')return;for(const q in near){const o=near[q],m=d&&d[q],v=m!=null&&m<34?(1-m/34)**2*.5:0;if(Math.abs(v-o.v)>.004||!v&&o.v){o.v=v;o.g.gain.setTargetAtTime(v,ac.currentTime,.12)}}};
+K.skids=()=>skid?skid.clips.length:0;K.sndInfo=()=>({skid:skid&&skid.i,on:skid&&skid.on,near:Object.fromEntries(Object.entries(near).map(([a,b])=>[a,+b.v.toFixed(2)]))});
+K.skid=v=>{if(!skid||ac.state!=='running')return;const t=ac.currentTime;
+  if(skid.clips.length){if(v&&!skid.on){skid.i=(skid.i+1)%skid.clips.length;if(skid.n)skid.n.stop();const n=skid.n=ac.createBufferSource();n.buffer=skid.clips[skid.i];n.loop=true;n.connect(skid.g);n.start();skid.off=0}if(v)skid.off=0;else if(skid.on&&!skid.off)skid.off=t;/* a short gap in one slide is still the same skid */skid.on=v||skid.on&&t-skid.off<.25?1:0;skid.g.gain.setTargetAtTime(v*.5,t,v?.04:.09);return}
+  const wob=1+Math.sin(t*23)*.025+Math.sin(t*7.3)*.03;skid.g.gain.setTargetAtTime(v*.14,t,v?.05:.09);for(const o of skid.S)o.bf.frequency.setTargetAtTime(o.hz*wob*(.92+v*.1),t,.03)};
 K.buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}try{for(const g of navigator.getGamepads())g&&g.vibrationActuator&&mode==='pad'&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms*3,strongMagnitude:Math.min(1,ms/60),weakMagnitude:.4})}catch(e){}};
 
 /* ================= VIEW + LOOP + ADAPTIVE DETAIL ================= */
@@ -196,11 +203,11 @@ K.Bld=Bld;K.lam=new THREE.MeshLambertMaterial({vertexColors:true,shadowSide:THRE
   const t=new THREE.DataTexture(d,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
   K.grit=K.lam.clone();K.grit.onBeforeCompile=s=>{s.uniforms.grit={value:t};s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=abs(normal.y)>.7?vec3(position.xz*.105,.34):vec3((position.x+position.z)*.13,position.y*.13,.15);');s.fragmentShader='uniform sampler2D grit;varying vec3 vG;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.+(texture2D(grit,vG.xy).r-.5)*vG.z;')}}
 /* one shared picture sheet for every sign, drawn once */
-const AT=1024;K.sheet=document.createElement('canvas');K.sheet.width=K.sheet.height=AT;const X=K.sheet.getContext('2d');let ax=0,ay=0,ah=0;
+const AT=1024;K.sheet=document.createElement('canvas');K.sheet.width=K.sheet.height=AT;const X=K.sheet.getContext('2d');let ax=0,ay=0,ah=0;const gaps=[];
 K.tex=new THREE.CanvasTexture(K.sheet);K.tex.colorSpace=THREE.SRGBColorSpace;K.tex.anisotropy=4;
 K.signMat=new THREE.MeshLambertMaterial({map:K.tex,alphaTest:.45,emissive:'#ffffff',emissiveMap:K.tex,emissiveIntensity:.28});K.signLit=new THREE.MeshBasicMaterial({map:K.tex,alphaTest:.45});
-K.art=(w,h,fn)=>{if(ax+w>AT){ax=0;ay+=ah+4;ah=0}const r={x:ax,y:ay,w,h};X.save();X.translate(ax,ay);X.beginPath();X.rect(0,0,w,h);X.clip();fn(X,w,h);X.restore();ax+=w+4;ah=Math.max(ah,h);K.tex.needsUpdate=true;return r};
-K.words=(txt,bg,fg,o={})=>K.art(o.w||256,o.h||64,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);if(o.edge){x.strokeStyle=o.edge;x.lineWidth=6;x.strokeRect(3,3,w-6,h-6)}x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';let s=o.size||h*.6;do{x.font=o.font?o.font.replace('$',s):s+'px Bowlby,Impact,sans-serif';s-=2}while(x.measureText(txt).width>w-18&&s>8);x.fillText(txt,w/2,h/2+h*.04)});
+K.art=(w,h,fn)=>{let r;const g=gaps.find(g=>g.w>=w&&g.h>=h);if(g){r={x:g.x,y:g.y,w,h};g.y+=h+4;g.h-=h+4}else{if(ax+w>AT){gaps.push({x:ax,y:ay,w:AT-ax,h:ah});ax=0;ay+=ah+4;ah=0}r={x:ax,y:ay,w,h};ax+=w+4;ah=Math.max(ah,h)}if(r.y+h>AT)console.warn('sign sheet is full');X.save();X.translate(r.x,r.y);X.beginPath();X.rect(0,0,w,h);X.clip();fn(X,w,h);X.restore();K.tex.needsUpdate=true;return r};
+K.words=(txt,bg,fg,o={})=>Object.assign(K.art(o.w||256,o.h||64,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);if(o.edge){x.strokeStyle=o.edge;x.lineWidth=6;x.strokeRect(3,3,w-6,h-6)}x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';let s=o.size||h*.6;do{x.font=o.font?o.font.replace('$',s):s+'px Bowlby,Impact,sans-serif';s-=2}while(x.measureText(txt).width>w-18&&s>8);x.fillText(txt,w/2,h/2+h*.04)}),{txt});
 class Signs{constructor(){this.p=[];this.n=[];this.u=[]}
   /* picture r on a wall: centre x,y,z in builder b's current frame, size w,h, facing angle f (0 = +z); up=true lays it flat */
   add(b,r,x,y,z,w,h,f=0,up){const u0=r.x/AT,u1=(r.x+r.w)/AT,v1=1-r.y/AT,v0=1-(r.y+r.h)/AT,c=Math.cos(f),s=Math.sin(f);
@@ -215,7 +222,7 @@ K.puffs=(scene,max=140)=>{const b=new Bld();b.blob(0,0,0,.5,'#ffffff',{rows:3,n:
     step(dt){for(let i=L.length;i--;){const p=L[i];p.t+=dt;if(p.t>p.life){L[i]=L[L.length-1];L.pop();continue}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.g&&p.y<.1){p.y=.1;p.vy*=-.35;p.vx*=.7;p.vz*=.7}}
       m.count=L.length;for(let i=0;i<L.length;i++){const p=L[i],k=p.t/p.life,s=p.s*(1+p.grow*k*1.6)*(k>.6?(1-k)/.4:1);M.makeScale(s,s,s);M.setPosition(p.x,p.y,p.z);m.setMatrixAt(i,M);m.setColorAt(i,p.c)}m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true},clear(){L.length=0;m.count=0}}};
 /* settings rows, used on the pause card */
-K.settings=box=>{const rows=[['music','Music'],['sound','Sound effects'],['autogas','Auto gas'],['swap','Swap sides (steer on the right)'],['shake','Camera shake'],['tilt','Tilt steering']];
+K.settings=box=>{const rows=[['music','Music'],['sound','Sound effects'],['autogas','Auto gas'],['swap','Swap sides (steer on the right)'],['shake','Camera shake'],['tilt','Tilt steering'],...(K.rows||[])];
   const draw=msg=>{box.innerHTML=rows.map(([k,n])=>'<button type="button" data-k="'+k+'" aria-pressed="'+!!opt[k]+'"><span>'+n+(k==='tilt'?'<br><small style="font-weight:400">'+(msg||(opt.tilt?'Level is how you held it just now':'Off unless you want it'))+'</small>':'')+'</span><b>'+(opt[k]?'On':'Off')+'</b></button>').join('')+(opt.tilt?'<button type="button" data-k="cal"><span>Set level again</span><b>Set</b></button>':'')};
   box.className='set';draw();box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;let msg='';if(k==='cal'){K.recenter();msg='Level set'}else if(k==='tilt'){const on=!opt.tilt;if(!await K.tilt(on)&&on)msg='Not available on this device or page'}else{opt[k]=!opt[k];K.saveOpt()}draw(msg);const f=box.querySelector('[data-k='+k+']');f&&f.focus()}};
 document.body.dataset.mode=mode;document.body.dataset.swap=opt.swap?1:0;

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pie or Die</title>
-<meta name="claude:search" content="A 3D arcade pizza delivery car game in a sunny made-up Gulf Coast town. Race hot pies from the Slice House to porches, take quick clean turns, and keep the pizza from sliding apart in its box. Works with touch, keyboard and game controllers.">
+<meta name="claude:search" content="A 3D arcade pizza delivery car game in a sunny arcade version of St. Andrews in Panama City, Florida, with Panama City Beach across the bay. Race hot pies from the Slice House to porches, take quick clean turns, and keep the pizza from sliding apart in its box. Works with touch, keyboard and game controllers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#c8321c">
 <link rel="icon" href="logo-red.png"><link rel="stylesheet" href="kit.css?v=b753cb3f">
 <style>
@@ -9,6 +9,7 @@
 #time b{display:block;font:400 calc(46px*var(--h,1))/1 Bowlby,Impact,sans-serif}
 #time.low b{color:#ff6b4e;animation:pul .5s infinite alternate}@keyframes pul{to{transform:scale(1.12)}}
 #to{display:inline-flex;align-items:center;gap:8px;margin-top:6px;background:rgba(30,18,12,.78);border-radius:99px;padding:5px 14px 5px 7px;font-size:calc(15px*var(--h,1));white-space:nowrap}
+#to em{font-style:normal;text-align:left;line-height:1.15}#to em>*{display:block}#to small{font-size:.86em;color:#ffe2a6}#to small:empty{display:none}#to.sp small{color:#5a3a1c}@media(orientation:portrait) and (max-width:599px){#time{left:59%}}
 #to.sp{background:#ffc23a;color:#1e1612}#to.sp svg{fill:#c8321c}#to svg{width:26px;height:26px;fill:var(--cheese)}
 #pie{display:block;margin-top:8px;width:calc(104px*var(--h,1));height:calc(104px*var(--h,1))}
 #cond{font-size:calc(14px*var(--h,1));margin-top:2px}
@@ -36,16 +37,24 @@
 .tal{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tal div{flex:1 1 28%;background:#f3e7d0;border-radius:12px;padding:9px 6px;text-align:center;font-size:13px;line-height:1.2}.tal.n4 div{flex-basis:40%}.tal b{display:block;font:400 24px/1.1 Bowlby,Impact,sans-serif;color:var(--red)}
 @media(min-width:900px) and (min-height:461px) and (orientation:landscape){#ttl{align-items:center;background:linear-gradient(90deg,rgba(110,22,8,.82) 12%,rgba(110,22,8,0) 58%)}.tb{width:min(42vw,520px);margin:auto auto auto clamp(8px,3vw,60px)}}
 @media(max-height:460px) and (min-width:560px){#ex.tal div{flex-basis:12%}#howt{columns:2;column-gap:26px}#howt p{break-inside:avoid;margin:0 0 9px;font-size:15px}#ttl p{text-shadow:0 1px 4px #000,0 0 14px rgba(0,0,0,.7)}}
+#ttl .tri{grid-template-columns:repeat(3,1fr);gap:8px}#ttl .tri .btn{padding:8px 4px;font-size:16px;line-height:1.1}
+#shop .card{margin:auto auto 0;padding:16px}#shop h2,#shop p{margin:0 0 6px}#shop .btn.pri{min-height:52px;font-size:20px}
+#sws{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sws button{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:12px;background:#f3e7d0;color:inherit;text-align:left;padding:6px 10px;font-weight:800;font-size:15px;line-height:1.15}#sws small{display:block;font-weight:600;font-size:13px}#sws i{flex:none;width:30px;height:30px;border-radius:50%;border:5px solid}#sws button[aria-pressed=true]{outline:3px solid var(--red)}#sws button:disabled i{opacity:.45}
+#shopb{grid-column:1/3}#shopb.new{background:var(--cheese);color:#2b1a10}
+@media(orientation:landscape){#shop .card{margin:auto 0 auto auto;width:min(48%,440px)}}
+@media(max-height:460px) and (min-width:560px){#end .two{grid-template-columns:repeat(3,1fr)}#shopb{grid-column:auto}#end .big b{font-size:40px}#end .tal{margin:6px 0}#end p{margin:4px 0}}
+@media(max-height:460px){#shop .card{padding:10px 14px}#shop p{display:none}#sws{gap:5px}#sws button{min-height:46px;padding:3px 8px;font-size:14px}#sws small{font-size:12px}#sws i{width:24px;height:24px;border-width:4px}#shop .btn.pri{min-height:46px}}
 </style></head>
 <body><div id="app"><canvas id="gl" aria-label="The town and your delivery car"></canvas>
 <div id="hud" hidden><div id="cash" class="ts">$0</div><div id="bag"></div><canvas id="pie" width="208" height="208" aria-label="Your pizza sliding in its box"></canvas><div id="cond" class="ts"></div><div id="dead" class="ts"></div>
-<div id="time" class="ts"><b>60</b><span id="to"><svg viewBox="-12 -12 24 24"><path d="M0-11 9 9 0 4-9 9z"/></svg><span></span></span></div><div id="pop" class="ts" aria-live="polite"></div><div id="hint" aria-live="polite"></div></div>
+<div id="time" class="ts"><b>60</b><span id="to"><svg viewBox="-12 -12 24 24"><path d="M0-11 9 9 0 4-9 9z"/></svg><em><span></span><small></small></em></span></div><div id="pop" class="ts" aria-live="polite"></div><div id="hint" aria-live="polite"></div></div>
 <button id="pz" aria-label="Pause" hidden><i></i></button>
-<div class="overlay" id="ttl"><header class="top"><a href="../index.html">← Back</a></header><div class="tb"><h1>Pie<span>or</span>Die</h1><p>Drive fast. Turn clean. The pizza is loose in the box, and it has feelings.</p><button class="btn pri" id="go">Start the shift</button><div class="two"><button class="btn" data-open="how">How to play</button><button class="btn" data-open="opts">Settings</button></div></div></div>
+<div class="overlay" id="ttl"><header class="top"><a href="../index.html">← Back</a></header><div class="tb"><h1>Pie<span>or</span>Die</h1><p>Panama City, Florida. Drive fast, turn clean. The pizza is loose in the box, and it has feelings.</p><button class="btn pri" id="go">Start the shift</button><div class="two tri"><button class="btn" data-open="how">How to play</button><button class="btn" id="shopt">Paint shop</button><button class="btn" data-open="opts">Settings</button></div></div></div>
+<div class="overlay" id="shop" hidden><div class="card"><h2>Paint shop</h2><p>One good shift earns each color.</p><div id="sws"></div><button class="btn pri" id="shopx">Done</button></div></div>
 <div class="overlay" id="how" hidden><div class="card"><h2>Keep the pie alive</h2><div id="howt"></div><button class="btn pri" data-close>Got it</button></div></div>
 <div class="overlay" id="opts" hidden><div class="card"><h2>Settings</h2><div class="sets"></div><button class="btn pri" data-close>Done</button></div></div>
 <div class="overlay" id="pau" hidden><div class="card"><h2>Engine off</h2><p>The pie is steaming up the windows.</p><button class="btn pri" id="res">Keep driving</button><div class="two"><button class="btn" id="rst">Restart</button><button class="btn" id="quit">Quit shift</button></div><div class="sets"></div></div></div>
-<div class="overlay" id="end" hidden><div class="card"><h2 id="et"></h2><p id="ep"></p><div class="big"><b id="es"></b><span id="eb"></span></div><div class="tal" id="ex"></div><button class="btn pri" id="again">Drive again</button><div class="two"><button class="btn" id="home">Title screen</button><a class="btn" href="../index.html">More games</a></div></div></div>
+<div class="overlay" id="end" hidden><div class="card"><h2 id="et"></h2><p id="ep"></p><div class="big"><b id="es"></b><span id="eb"></span></div><div class="tal" id="ex"></div><button class="btn pri" id="again">Drive again</button><div class="two"><button class="btn" id="shopb">Paint shop</button><button class="btn" id="home">Title screen</button><a class="btn" href="../index.html">More games</a></div></div></div>
 <div id="load">Warming up the car</div></div>
-<script src="../lib/three.min.js"></script><script src="kit.js?v=3342ee75"></script><script src="town.js?v=97fa0663"></script><script src="places.js?v=098ee840"></script><script src="pie.js?v=adf2e9a3"></script><script src="gamepad.js?v=5f866ea9"></script>
+<script src="../lib/three.min.js"></script><script src="kit.js?v=935ce6d8"></script><script src="town.js?v=97fa0663"></script><script src="places.js?v=00764ded"></script><script src="pie.js?v=a44a825b"></script><script src="gamepad.js?v=5f866ea9"></script>
 <script src="../drive.js" defer></script></body></html>
