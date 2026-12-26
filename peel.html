@@ -17,7 +17,7 @@
 const $=id=>document.getElementById(id);const c=$('pc');let G=fit(c);
 let combo=0,flare=0,flareIn=12,rushIn=0;
 let slots,score=0,burnt=0,perf=0,running=false,last=0,t0=0,spawn=0,fx=[];
-function cells(){const {W,H}=G,cols=W<600?2:3,rows=6/cols,cw=W/cols,ch=H/rows,R=Math.min(cw,ch)*.33;return slots.map((s,i)=>({cx:cw*(i%cols)+cw/2,cy:ch*Math.floor(i/cols)+ch/2,R}))}
+function cells(){const {W,H}=G,cols=(W<600||H>W*1.15)?2:3,rows=6/cols,cw=W/cols,ch=H/rows,R=Math.min(cw,ch)*.33;return slots.map((s,i)=>({cx:cw*(i%cols)+cw/2,cy:ch*Math.floor(i/cols)+ch/2,R}))}
 /* oven deck: baking stones with seams, char and flour, painted once per size */
 let deckC=null;function deck(W,H){if(deckC&&deckC.w===W&&deckC.h===H)return deckC.c;const c=document.createElement('canvas'),d=Math.min(2,devicePixelRatio||1);c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);const R=rng(7);
   x.fillStyle='#3a2418';x.fillRect(0,0,W,H);const sw=Math.max(90,W/4),sh=sw*.62;
