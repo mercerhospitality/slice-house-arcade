@@ -36,7 +36,7 @@ function drawDough(x,W,H,h,seed){x.clearRect(0,0,W,H);const R=rng(seed),cx=W/2,w
   x.fillStyle='rgba(120,80,40,.25)';for(let i=0;i<5;i++)x.fillRect(cx-w/2-14+i*(w+28)/5,base+2,(w+28)/7,1);
   x.fillStyle='rgba(70,45,20,.22)';x.beginPath();x.ellipse(cx,base+1,w*.52,6,0,0,7);x.fill();
   x.save();x.beginPath();x.moveTo(cx-w/2,base);x.bezierCurveTo(cx-w/2,base-tall*1.05,cx+w/2,base-tall*1.05,cx+w/2,base);x.closePath();
-  const g=x.createLinearGradient(0,base-tall,0,base);g.addColorStop(0,`hsl(38,${45+h/3}%,${86-h/9}%)`);g.addColorStop(1,`hsl(36,${40+h/3}%,${80-h/10}%)`);x.fillStyle=g;x.fill();x.clip();
+  const g=x.createLinearGradient(0,base-tall,0,base);g.addColorStop(0,`hsl(38,${45+h/3}%,${86-h/9}%)`);g.addColorStop(1,`hsl(36,${40+h/3}%,${80-h/10}%)`);x.fillStyle=g;x.fill();x.clip();{/* soft light from the upper left and a little shade along the bottom, so the ball reads round */const hl=x.createRadialGradient(cx-w*.18,base-tall*.8,2,cx-w*.18,base-tall*.8,w*.42);hl.addColorStop(0,'rgba(255,252,240,.38)');hl.addColorStop(1,'rgba(255,252,240,0)');x.fillStyle=hl;x.fillRect(cx-w/2,base-tall*1.1,w,tall*1.1);const sh=x.createLinearGradient(0,base-tall*.35,0,base);sh.addColorStop(0,'rgba(120,80,40,0)');sh.addColorStop(1,'rgba(120,80,40,.2)');x.fillStyle=sh;x.fillRect(cx-w/2,base-tall*.35,w,tall*.35)}
   /* bubbles scale with the dough, so the reference doughs read like the big one. Past about 50 hours the
      small bubbles merge: fewer of them, and some become big torn holes you can see into. */
   const k=Math.max(.35,w/320),n=Math.round((30+peak*90)*(1-over*.55)),sz=(1.5+peak*6+over*6)*k,T=rng(seed+3),torn=[];
