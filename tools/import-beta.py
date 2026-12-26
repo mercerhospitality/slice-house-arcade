@@ -2,6 +2,7 @@
 """Copy the pizza test games into beta/ and get them ready for the public beta page.
 
     python3 tools/import-beta.py <test-kitchen folder> [<850 games folder>] [<driving games folder>]
+    python3 tools/import-beta.py --beck <Beck Avenue game folder>
 
 Run it again whenever a test game changes, then bump VERSION in sw.js.
 It only writes inside beta/. Songs the arcade already has are played from music/.
@@ -14,7 +15,23 @@ GAMES = ['rail', 'last', 'proof', 'pinball', 'counter', 'bandit', 'twotag', 'pat
 DRIVING = ['pie-or-die', 'no-contact']
 SHARED = ['kit.css', 'kit.js', 'kit3.js', 'gamepad.js', 'charts.js', 'lib/three.min.js', 'logo.png']
 
+def beck(src):
+    """Slice Quest: Beck Avenue, one folder that uses the gamepad.js already in beta/."""
+    dst = OUT / 'beck'
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    shutil.move(dst / 'cover.jpg', OUT / 'covers' / 'beck.jpg')
+    page = dst / 'index.html'
+    h = page.read_text().replace('href="../"', 'href="../../beta.html"', 1)
+    h = h.replace('</body>', '<script src="../beta.js" defer></script></body>', 1)
+    def stamp(m):
+        return f'{m.group(1)}"{m.group(2)}?v={hashlib.sha1((dst / m.group(2)).read_bytes()).hexdigest()[:8]}"'
+    page.write_text(re.sub(r'(src=|href=)"([\w./-]+\.(?:js|css))"', stamp, h))
+    print('Beck Avenue copied into beta/')
+
 def main():
+    if sys.argv[1] == '--beck':
+        return beck(pathlib.Path(sys.argv[2]))
     src = pathlib.Path(sys.argv[1])
     tag = {}
     for name in SHARED:

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Slice Quest: Beck Avenue</title>
+<meta name="claude:search" content="A top-down 16-bit style adventure set on Beck Avenue in St. Andrews, Panama City. Explore the real street layout from 15th Street to the park, collect six pizza slices and fifteen toppings, meet neighbors, find a hidden speakeasy and beat five bosses. Touch, keyboard and controller.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c1220">
+<link rel="stylesheet" href="beck.css?v=98146602"></head><body>
+<header class="top"><a href="../../beta.html">&lsaquo; Back</a><h1>Slice Quest: Beck Avenue</h1></header>
+<main id="play"><canvas id="c" aria-label="Game screen"></canvas>
+<div id="ui" hidden>
+ <div id="stick"></div><div id="nub"><i></i></div>
+ <div id="mbtn"><button type="button" id="bmap">Map</button><button type="button" id="bm">Bag</button></div>
+ <div id="pads"><button type="button" id="bc" aria-label="Switch item" hidden>&#8635;</button><button type="button" id="bb" aria-label="Use item" hidden><i></i><span>B</span></button><button type="button" id="ba" aria-label="Talk, open or swing">A</button></div>
+</div>
+<div id="dlg" hidden><div class="dbox"><b id="dn"></b><p id="dt" aria-live="polite"></p><div id="dc"></div><i id="dm" aria-hidden="true"></i></div></div>
+<div id="ttl" class="overlay"><div class="tcard"><h2><span>Slice Quest</span>Beck Avenue</h2>
+ <p>The gulls stole the Golden Pie. Six slices are scattered from 15th Street to the park. Go get them back.</p>
+ <div id="looks" role="group" aria-label="Pick your hero"></div>
+ <button type="button" class="btn pri" id="cont" hidden>Keep playing</button><button type="button" class="btn pri" id="go">Play</button>
+ <p class="fine">Beta. Your game saves on this device. Street layout &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Shops and people are made up.</p></div></div>
+<div id="menu" class="overlay" hidden><div class="mcard"><div id="tabs"><button type="button" data-t="bag">Errands</button><button type="button" data-t="map">Map</button><button type="button" data-t="stuff">Stuff</button></div><div id="mb" class="scroll"></div>
+ <div class="mrow"><button type="button" class="btn pri" id="res">Keep going</button><button type="button" class="btn snd">Sound: on</button><button type="button" class="btn" id="quit">Save and quit</button></div></div></div>
+<div id="end" class="overlay" hidden><div class="card tcard"><h2><span>The pie is whole</span>You did it!</h2><p id="es"></p><p id="et"></p><button type="button" class="btn pri" id="eg">Keep exploring</button></div></div>
+</main>
+<script>
+const M='../../music/';window.SONGS={main:M+'mix/delivery-dash-quest-for-the-golden-pie.mp3',cellar:'music/wine-cellar.mp3',boss:M+'mix/arcade-boss-night.mp3'};
+window.PAD_PROFILE={name:'Slice Quest',keys:{a:' ',b:'x',x:'x',y:'c',l:'c',r:'c',select:'m'},arrows:true,help:{a:'Talk, open, swing (hold to spin)',b:'Use item',y:'Switch item',start:'Bag',select:'Map'}};
+</script>
+<script src="base.js?v=41a6fe94"></script><script src="art.js?v=6870c98d"></script><script src="world.js?v=943e0b80"></script><script src="ground.js?v=f26179e2"></script><script src="game.js?v=d611b316"></script><script src="story.js?v=ea0ad7f8"></script><script src="../gamepad.js?v=8fb2f2a5" defer></script>
+<script src="../beta.js?v=f5580318" defer></script></body></html>
