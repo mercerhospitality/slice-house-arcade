@@ -19,6 +19,8 @@
 #out{position:relative}#out:not(:empty)::after{content:"BETA PRIZE · SHOW AT THE COUNTER";position:absolute;top:10px;right:-6px;transform:rotate(8deg);background:#d2361c;color:#fff;font:bold 12px Rubik,sans-serif;letter-spacing:.06em;padding:5px 10px;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .beta.tst{background:#ffd23a;color:#1e1612;border:2px solid #1e1612}
 @media(max-width:760px){.lay{grid-template-columns:1fr}}
+/* phones: smaller banner and wheel so the email box and Spin button sit closer to the first screen */
+@media(max-width:600px){#wc{max-width:min(300px,76vw)}.uc{margin-bottom:12px}.uc .tape{height:9px}.uc .in{font-size:13.5px;padding:7px 12px}.uc .in b{font-size:16.5px}.uc .cone{font-size:24px}.stamp{font-size:clamp(17px,5vw,24px);border-width:4px;padding:4px 12px}.lay{gap:12px}}
 </style>
 <main class="wrap">
 <div class="uc" role="note"><div class="tape"></div><div class="in"><span class="cone" aria-hidden="true">🧪</span><div><b>YOU'RE A BETA TESTER</b>Spin once a day for a little discount. Show your prize screen at any Slice House counter with your order and we'll take it off.</div></div><div class="tape"></div></div>
@@ -64,12 +66,12 @@ function landOn(idx,done){free=2;cancelAnimationFrame(freeRaf);const P=CFG.prize
     if(t<1)return requestAnimationFrame(f);spinning=false;free=0;draw();done()})(t0)}
 function stopFree(){free=2;cancelAnimationFrame(freeRaf);spinning=false;free=0;draw()}
 function showWin(res){$('out').innerHTML=rewardCardHTML(res);$('intro').hidden=true}
-async function go(email,btn,msg){if(spinning)return;msg.textContent='';btn.disabled=true;$('out').innerHTML='';free=1;freeSpin();
+async function go(email,btn,msg){if(spinning)return;msg.textContent='';btn.disabled=true;$('out').innerHTML='';free=1;freeSpin();{/* phones: the wheel sits above the Spin button, so bring it into view while it spins */const r=$('wc').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$('wc').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
   const [res]=await Promise.all([claimReward(email,'spin'),new Promise(r=>setTimeout(r,1300))]);
   if(!res.ok&&res.already){const w=lastWin();landOn(Math.floor(Math.random()*CFG.prizes.length),()=>{btn.disabled=false;if(w)showWin(w);rewardGate($('gate'),{cta:'Spin again for fun',onGo:go});const m=$('gate').querySelector('.revmsg');if(m)m.textContent='Just for fun. Your prize for today is already locked in. Next real spin in '+untilMidnightCT()+'.'});return}
   if(!res.ok){stopFree();btn.disabled=false;if(res.already)rewardGate($('gate'),{cta:'Spin the wheel',onGo:go}),msg=$('gate').querySelector('.revmsg');msg.textContent=res.error||'Something went wrong.';if(res.already){const w=lastWin();if(w)showWin(w);msg.textContent='You already spun today. Next spin in '+untilMidnightCT()+'.'}return}
   const idx=Math.max(0,CFG.prizes.findIndex(p=>p.key===res.prize.key));
-  landOn(idx,()=>{saveWin(res);showWin(res);btn.disabled=false;mountLadder($('ladder'),CFG,res.points,r=>{showWin(r);celebrate()});rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});celebrate()})}
+  landOn(idx,()=>{saveWin(res);showWin(res);btn.disabled=false;mountLadder($('ladder'),CFG,res.points,r=>{showWin(r);celebrate()});rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});celebrate();setTimeout(()=>{const o=$('out'),r=o.getBoundingClientRect();if(r.height&&(r.top<0||r.bottom>innerHeight))o.scrollIntoView({block:r.height>innerHeight?'start':'nearest',behavior:'smooth'})},900)})}
 rewardsConfig().then(cfg=>{CFG=cfg;WC.key='';draw();$('rules').innerHTML=rulesHTML(cfg);loadLadder($('ladder'),cfg,r=>{showWin(r);celebrate()})});
 rewardGate($('gate'),{cta:'Spin the wheel',onGo:go});
 {const w=lastWin();if(w)showWin(w)}
