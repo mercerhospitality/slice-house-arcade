@@ -129,7 +129,7 @@ function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last
   halves=halves.filter(h=>h.y<H+90);fx.forEach(f=>{f.t-=dt*1000;f.y-=dt*30});fx=fx.filter(f=>f.t>0);draw(dt);requestAnimationFrame(loop)}
 function start(){items=[];halves=[];bits=[];fx=[];PARTS.length=0;score=0;lives=5;bestCombo=0;lists=0;elapsed=0;spawn=.4;running=true;newList();$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
 function end(){if(!running)return;running=false;const prev=getHi('prep'),b=setHi('prep',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Shift over';
-  $('ovP').textContent=`You scored ${score}, cleared ${lists} prep list${lists===1?'':'s'} and hit a best combo of ${bestCombo}. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Prep again';$('ov').hidden=false;$('go').focus()}
+  $('ovP').textContent=score===0?`Nothing got prepped this shift. Swipe right through the toppings while they're in the air, and skip anything that looks rotten.${b>0?' Best so far is '+b+'.':''}`:`You scored ${score}, cleared ${lists} prep list${lists===1?'':'s'} and hit a best combo of ${bestCombo}. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Prep again';$('ov').hidden=false;$('go').focus()}
 $('go').onclick=start;$('best').textContent=getHi('prep');
 /* title screen: show the lineup on the table */
 function idle(){if(running)return;draw();const {x,W,H}=G,t=performance.now()/1000;const n=VK.length,sp=W/(n+1),r=Math.min(sp*.34,H*.06);VK.forEach((k,i)=>{x.save();x.translate(sp*(i+1),H*.8-r*.9+Math.sin(t*2+i)*3);skin(x,k,r*VEG[k].s);x.restore()})}
