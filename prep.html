@@ -75,7 +75,7 @@ function r0(p){return p.r}
 function star(x,cx,cy,s){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?s*.35:s;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()}
 function drawHalf(h,t){const {x}=G;x.save();x.translate(h.x,h.y);x.rotate(h.a);x.beginPath();x.rect(-h.r*2,h.side<0?-h.r*2:0,h.r*4,h.r*2);x.clip();
   if(h.bad){skin(x,h.k,h.r);rot(x,h.k,h.r,h.seed,t)}else{skin(x,h.k,h.r);x.save();x.beginPath();x.rect(-h.r*2,h.side<0?-h.r*.12:-h.r*.0,h.r*4,h.r*.12);x.restore();x.save();x.scale(1,.9);flesh(x,h.k,h.r*.97);x.restore()}x.restore()}
-function drawBackground(){const {x,W,H}=G;backdrop(x,W,H,'kitchen');
+function drawBackground(){const {x,W,H}=G;backdrop(x,W,H,'kitchenR');
   /* stainless prep table and a cutting board */
   const ty=H*.86;const g=x.createLinearGradient(0,ty,0,H);g.addColorStop(0,'#d9dde0');g.addColorStop(.15,'#b8bec4');g.addColorStop(1,'#8f969c');x.fillStyle=g;x.fillRect(0,ty,W,H-ty);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(0,ty,W,2);
   const bw=Math.min(W*.5,340),bx=(W-bw)/2;x.fillStyle='#c8a06a';x.beginPath();x.roundRect?x.roundRect(bx,ty+6,bw,H-ty-10,8):x.rect(bx,ty+6,bw,H-ty-10);x.fill();x.strokeStyle='rgba(120,80,40,.35)';x.lineWidth=1;for(let i=1;i<6;i++){x.beginPath();x.moveTo(bx+6,ty+6+i*(H-ty-10)/6);x.lineTo(bx+bw-6,ty+6+i*(H-ty-10)/6);x.stroke()}
@@ -92,7 +92,7 @@ function draw(dt){const {x,W,H}=G,t=performance.now()/1000;x.clearRect(0,0,W,H);
   halves.forEach(h=>drawHalf(h,t));items.forEach(p=>drawItem(p,t));
   bits.forEach(b=>{x.save();x.translate(b.x,b.y);x.rotate(b.a);x.globalAlpha=Math.min(1,b.life*2);flesh(x,b.k,b.s);x.restore()});x.globalAlpha=1;
   if(trail.length>1){x.lineCap='round';for(let i=1;i<trail.length;i++){x.strokeStyle=`rgba(235,245,255,${i/trail.length})`;x.lineWidth=2+i/trail.length*7;x.beginPath();x.moveTo(trail[i-1].x,trail[i-1].y);x.lineTo(trail[i].x,trail[i].y);x.stroke()}}
-  partsStep(x,dt||0);fx.forEach(f=>{x.globalAlpha=Math.max(0,f.t/900);x.fillStyle=f.c;x.font='bold '+(f.big?32:24)+'px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(30,20,15,.6)';x.strokeText(f.s,f.x,f.y);x.fillText(f.s,f.x,f.y);x.globalAlpha=1});x.restore();drawPrepList()}
+  partsStep(x,dt||0);fx.forEach(f=>{x.globalAlpha=Math.max(0,f.t/900);x.fillStyle=f.c;x.font='bold '+(f.big?32:24)+'px "American Typewriter","Courier Prime",ui-monospace,monospace';x.textAlign='center';x.lineWidth=5;x.lineJoin='round';x.strokeStyle='rgba(30,20,15,.85)';x.strokeText(f.s,f.x,f.y);x.fillText(f.s,f.x,f.y);x.globalAlpha=1});x.restore();drawPrepList()}
 
 /* ---------- game ---------- */
 function newList(){const n=Math.min(4,2+Math.floor(lists/2)),pool=VK.slice().sort(()=>Math.random()-.5).slice(0,n);prep=pool.map(k=>({k,need:k==='pine'?2+Math.floor(lists/3):3+Math.floor(Math.random()*2)+Math.floor(lists/2),have:0}))}
