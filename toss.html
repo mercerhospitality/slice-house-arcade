@@ -66,7 +66,7 @@ function loop(now){if(!running)return;const dt=Math.max(0,Math.min(.05,(now-last
   else spin+=dt*2;
   msgT-=dt*1000;tear-=dt*1000;draw(dt);requestAnimationFrame(loop)}
 function start(){off=0;played=0;size=8;tosses=tears=pies=score=streak=bestStreak=0;PARTS.length=0;FLOATS.length=0;m=0;air=0;t0=0;running=true;$('ov').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
-function end(){if(!running)return;running=false;const prev=getHi('toss'),b=setHi('toss',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Apron off';$('ovP').textContent=`You stretched ${pies} full pies for ${score} points with a best streak of ${bestStreak}. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Toss again';$('ov').hidden=false;$('go').focus()}
+function end(){if(!running)return;running=false;const prev=getHi('toss'),b=setHi('toss',score);if(score>prev&&score>0)celebrate();$('best').textContent=b;$('ovT').textContent='Apron off';$('ovP').textContent=score===0?`No points this time. Tap, click or press Space when the meter is in the green. Yellow stretches a little and red tears the dough.${b>0?' Best so far is '+b+'.':''}`:`You stretched ${pies} full pies for ${score} points with a best streak of ${bestStreak}. ${score>=b&&score>0?'New best.':'Best so far is '+b+'.'}`;$('go').textContent='Toss again';$('ov').hidden=false;$('go').focus()}
 $('go').onclick=start;c.addEventListener('pointerdown',toss);
 addEventListener('keydown',e=>{if(running&&(e.key===' '||e.key==='Enter')){e.preventDefault();toss()}});
 $('best').textContent=getHi('toss');const ro=new ResizeObserver(()=>{G=fit(c);draw()});ro.observe(c);hud();draw();
