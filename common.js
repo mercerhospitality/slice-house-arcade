@@ -569,7 +569,7 @@ addEventListener('DOMContentLoaded',()=>{shNav();
 /* visit stats: one row per page view with seconds spent, sent when the page is hidden */
 const page=(location.pathname.split('/').pop()||'index.html').replace('.html','')||'index';
 const t0=Date.now();let active=0,lastShow=document.visibilityState==='visible'?Date.now():0,sent=false;
-const src=standalone?'home-screen app':inFrame?'slice.house embed':'arcade.slice.house';
+const src=inFrame?'slice.house embed':standalone?'home-screen app':'arcade.slice.house';
 let ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
 if(typeof WIX_CLIENT_ID!=='undefined'&&WIX_CLIENT_ID)wixToken().catch(()=>{});
 function logVisitNow(){if(sent||page==='board')return;if(lastShow){active+=Date.now()-lastShow;lastShow=0}
